@@ -1,0 +1,205 @@
+/**
+ * LLM API 后端代理
+ *
+ * 所有 LLM API 调用都通过此代理，确保 API Key 不暴露在前端
+ */
+
+import { NextRequest, NextResponse } from "next/server";
+import { getLLMConfigFromEnv } from "@/lib/llm-client";
+import { rateLimit } from "@/lib/api-security";
+import { getUserFromRequest } from "@/lib/auth";
+
+function getClientIP(request: NextRequest): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  return forwarded ? forwarded.split(",")[0].trim() : "unknown";
+}
+
+async function checkAuth(request: NextRequest): Promise<{ user: any | null; error: NextResponse | null }> {
+  const user = await getUserFromRequest(request);
+  
+  if (!user) {
+    return {
+      user: null,
+      error: NextResponse.json(
+        { error: "未授权：请先登录" },
+        { status: 401 }
+      ),
+    };
+  }
+  
+  return { user, error: null };
+}
+
+/**
+ * POST /api/proxy/llm
+ * LLM API 统一代理接口
+ */
+export async function POST(request: NextRequest) {
+  const authResult = await checkAuth(request);
+  if (authResult.error) {
+    return authResult.error;
+  }
+
+  const rateLimitResult = await rateLimit({ windowMs: 60000, maxRequests: 60 })(request);
+  if (!rateLimitResult.allowed) {
+    return NextResponse.json(
+      { error: "请求过于频繁，请稍后再试", retryAfter: Math.ceil(rateLimitResult.resetIn / 1000) },
+      { status: 429, headers: { "Retry-After": Math.ceil(rateLimitResult.resetIn / 1000).toString() } }
+    );
+  }
+
+  try {
+    const body = await request.json();
+    const { messages, model, temperature, max_tokens, stream } = body;
+
+    if (!messages || !Array.isArray(messages)) {
+      return NextResponse.json(
+        { error: "无效的请求参数" },
+        { status: 400 }
+      );
+    }
+
+    // 获取 LLM 配置
+    const config = getLLMConfigFromEnv();
+    const targetModel = model || config.model;
+
+    // 构建请求到 LLM API
+    const isOllama = config.endpoint.includes("localhost:11434") ||
+                     config.endpoint.includes("ollama");
+
+    let apiUrl = config.endpoint;
+    if (isOllama && !apiUrl.endsWith("/api/chat")) {
+      apiUrl = apiUrl + "/api/chat";
+    }
+
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+
+    // 添加认证信息（仅在后端添加，不暴露给前端）
+    if (!isOllama && config.apiKey) {
+      headers["Authorization"] = `Bearer ${config.apiKey}`;
+    }
+
+    const requestBody: any = {
+      model: targetModel,
+      messages: messages,
+      stream: stream || false,
+    };
+
+    if (!isOllama) {
+      if (temperature !== undefined) requestBody.temperature = temperature;
+      if (max_tokens) requestBody.max_tokens = max_tokens;
+    }
+
+    // 发起请求
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      logger.error("LLM API 请求失败", { status: response.status, endpoint: apiUrl.replace(/\?.*$/, '') });
+      return NextResponse.json(
+        { error: `LLM API 错误: ${response.status}` },
+        { status: response.status }
+      );
+    }
+
+    // 如果是流式响应
+    if (stream) {
+      const stream = new ReadableStream({
+        async start(controller) {
+          const reader = response.body?.getReader();
+          const decoder = new TextDecoder();
+
+          if (!reader) {
+            controller.close();
+            return;
+          }
+
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+
+              const chunk = decoder.decode(value);
+              controller.enqueue(value);
+            }
+          } catch (error) {
+            console.error("Stream error:", error);
+          } finally {
+            controller.close();
+          }
+        },
+      });
+
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache",
+          "Connection": "keep-alive",
+        },
+      });
+    }
+
+    // 非流式响应
+    const data = await response.json();
+    return NextResponse.json(data);
+
+  } catch (error) {
+    console.error("Proxy error:", error);
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "代理请求失败" },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * GET /api/proxy/llm/models
+ * 获取可用的模型列表
+ */
+export async function GET(request: NextRequest) {
+  const authResult = await checkAuth(request);
+  if (authResult.error) {
+    return authResult.error;
+  }
+
+  try {
+    const config = getLLMConfigFromEnv();
+    const isOllama = config.endpoint.includes("localhost:11434") ||
+                     config.endpoint.includes("ollama");
+
+    if (isOllama) {
+      const response = await fetch(`${config.endpoint}/api/tags`);
+      if (response.ok) {
+        const data = await response.json();
+        return NextResponse.json({
+          success: true,
+          models: data.models || [],
+          provider: "ollama",
+        });
+      }
+    }
+
+    // 返回配置的模型
+    return NextResponse.json({
+      success: true,
+      models: [{
+        name: config.model,
+        provider: isOllama ? "ollama" : "openai-compatible",
+      }],
+      provider: isOllama ? "ollama" : "openai-compatible",
+    });
+
+  } catch (error) {
+    console.error("Models fetch error:", error);
+    return NextResponse.json(
+      { error: "获取模型列表失败" },
+      { status: 500 }
+    );
+  }
+}

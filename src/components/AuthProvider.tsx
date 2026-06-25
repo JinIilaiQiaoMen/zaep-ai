@@ -1,0 +1,318 @@
+"use client";
+
+import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { logger } from "@/lib/logger";
+import { apiGet, apiPost, ApiResponse } from "@/lib/api-client";
+
+// ============================================
+// 类型定义
+// ============================================
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  permissions: string[];
+  avatar?: string;
+}
+
+export interface AuthState {
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  error: string | null;
+}
+
+export interface AuthContextType extends AuthState {
+  login: (email: string, password: string) => Promise<boolean>;
+  logout: () => void;
+  refreshToken: () => Promise<boolean>;
+  hasPermission: (permission: string) => boolean;
+  hasRole: (roles: string[]) => boolean;
+}
+
+// ============================================
+// Context 创建
+// ============================================
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+// ============================================
+// Provider 组件
+// ============================================
+
+interface AuthProviderProps {
+  children: ReactNode;
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // 从localStorage加载用户信息
+  useEffect(() => {
+    const storedUser = localStorage.getItem("user");
+    const accessToken = localStorage.getItem("accessToken");
+    
+    if (storedUser && accessToken) {
+      try {
+        setUser(JSON.parse(storedUser));
+      } catch {
+        localStorage.removeItem("user");
+        localStorage.removeItem("accessToken");
+        localStorage.removeItem("refreshToken");
+      }
+    }
+    setIsLoading(false);
+  }, []);
+
+  // 登录函数
+  const login = useCallback(async (email: string, password: string): Promise<boolean> => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await apiPost<{ user: User; token: string }>("/auth/login", {
+        email,
+        password,
+      });
+
+      if (!response.success) {
+        setError(response.error as string);
+        setIsLoading(false);
+        return false;
+      }
+
+      const { user: userData, token } = response.data!;
+      
+      // 保存到localStorage
+      localStorage.setItem("user", JSON.stringify(userData));
+      localStorage.setItem("accessToken", token);
+      
+      setUser(userData);
+      setIsLoading(false);
+      return true;
+    } catch (err) {
+      setError("登录失败，请检查网络连接");
+      setIsLoading(false);
+      return false;
+    }
+  }, []);
+
+  // 登出函数
+  const logout = useCallback(() => {
+    localStorage.removeItem("user");
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
+    setUser(null);
+  }, []);
+
+  // 刷新令牌
+  const refreshToken = useCallback(async (): Promise<boolean> => {
+    try {
+      const response = await apiPost<{ user: User; token: string }>("/auth/refresh");
+      
+      if (!response.success) {
+        logout();
+        return false;
+      }
+
+      const { user: userData, token } = response.data!;
+      localStorage.setItem("user", JSON.stringify(userData));
+      localStorage.setItem("accessToken", token);
+      setUser(userData);
+      return true;
+    } catch {
+      logout();
+      return false;
+    }
+  }, [logout]);
+
+  // 权限检查
+  const hasPermission = useCallback((permission: string): boolean => {
+    if (!user) return false;
+    if (user.permissions.includes("*")) return true;
+    return user.permissions.includes(permission);
+  }, [user]);
+
+  // 角色检查
+  const hasRole = useCallback((roles: string[]): boolean => {
+    if (!user) return false;
+    return roles.includes(user.role);
+  }, [user]);
+
+  const value: AuthContextType = {
+    user,
+    isAuthenticated: !!user,
+    isLoading,
+    error,
+    login,
+    logout,
+    refreshToken,
+    hasPermission,
+    hasRole,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+// ============================================
+// Hook
+// ============================================
+
+export function useAuth(): AuthContextType {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
+}
+
+// ============================================
+// 登录状态守卫组件
+// ============================================
+
+interface ProtectedRouteProps {
+  children: ReactNode;
+  redirectTo?: string;
+  requiredRole?: string;
+  requiredPermission?: string;
+}
+
+export function ProtectedRoute({
+  children,
+  redirectTo = "/login",
+  requiredRole,
+  requiredPermission,
+}: ProtectedRouteProps) {
+  const { isAuthenticated, isLoading, hasRole, hasPermission, user } = useAuth();
+
+  // 加载中显示加载状态
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="text-muted-foreground">加载中...</div>
+      </div>
+    );
+  }
+
+  // 未登录重定向到登录页
+  if (!isAuthenticated) {
+    window.location.href = redirectTo;
+    return null;
+  }
+
+  // 角色检查
+  if (requiredRole && !hasRole([requiredRole])) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-medium">权限不足</h1>
+          <p className="mt-2 text-muted-foreground">
+            您需要 {requiredRole} 角色才能访问此页面
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // 权限检查
+  if (requiredPermission && !hasPermission(requiredPermission)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-medium">权限不足</h1>
+          <p className="mt-2 text-muted-foreground">
+            您需要 {requiredPermission} 权限才能访问此页面
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+// ============================================
+// 公共路由（未登录可访问）
+// ============================================
+
+interface PublicRouteProps {
+  children: ReactNode;
+  redirectTo?: string;
+  onlyGuest?: boolean;
+}
+
+export function PublicRoute({
+  children,
+  redirectTo = "/",
+  onlyGuest = false,
+}: PublicRouteProps) {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="text-muted-foreground">加载中...</div>
+      </div>
+    );
+  }
+
+  // 如果是仅访客访问的页面，已登录用户重定向
+  if (onlyGuest && isAuthenticated) {
+    window.location.href = redirectTo;
+    return null;
+  }
+
+  return <>{children}</>;
+}
+
+// ============================================
+// 权限要求组件
+// ============================================
+
+interface RequirePermissionProps {
+  permission: string;
+  children: ReactNode;
+  fallback?: ReactNode;
+}
+
+export function RequirePermission({
+  permission,
+  children,
+  fallback,
+}: RequirePermissionProps) {
+  const { hasPermission } = useAuth();
+
+  if (!hasPermission(permission)) {
+    return fallback || (
+      <div className="flex items-center justify-center h-16 text-muted-foreground">
+        权限不足
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+interface RequireRoleProps {
+  roles: string[];
+  children: ReactNode;
+  fallback?: ReactNode;
+}
+
+export function RequireRole({ roles, children, fallback }: RequireRoleProps) {
+  const { hasRole } = useAuth();
+
+  if (!hasRole(roles)) {
+    return fallback || (
+      <div className="flex items-center justify-center h-16 text-muted-foreground">
+        角色不匹配
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}

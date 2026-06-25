@@ -1,0 +1,232 @@
+/**
+ * 生产级日志系统
+ * 替代 console.log/error/warn
+ * 
+ * 功能：
+ * - 支持多种日志级别
+ * - 生产环境自动限制日志输出
+ * - 敏感信息脱敏
+ * - 结构化日志输出
+ * - 可选的日志文件写入
+ */
+
+type LogLevel = 'debug' | 'info' | 'warn' | 'error';
+
+interface LogEntry {
+  timestamp: string;
+  level: LogLevel;
+  message: string;
+  context?: Record<string, unknown>;
+  module?: string;
+}
+
+interface LoggerConfig {
+  minLevel: LogLevel;
+  enableConsole: boolean;
+  enableFile: boolean;
+  logFilePath: string;
+  redactKeys: string[];
+}
+
+const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
+  debug: 0,
+  info: 1,
+  warn: 2,
+  error: 3,
+};
+
+function resolveMinLevel(): LogLevel {
+  const envLevel = process.env.LOG_LEVEL as LogLevel;
+  if (envLevel && LOG_LEVEL_PRIORITY[envLevel] !== undefined) {
+    return envLevel;
+  }
+  return process.env.NODE_ENV === 'production' ? 'info' : 'debug';
+}
+
+function resolveLogFilePath(): string {
+  return process.env.LOG_FILE_PATH || '/app/work/logs/bypass/app.log';
+}
+
+function resolveEnableFile(): boolean {
+  const envVal = process.env.LOG_ENABLE_FILE;
+  if (envVal === 'true') return true;
+  if (envVal === 'false') return false;
+  return process.env.NODE_ENV === 'production';
+}
+
+const defaultConfig: LoggerConfig = {
+  minLevel: resolveMinLevel(),
+  enableConsole: process.env.LOG_ENABLE_CONSOLE !== 'false',
+  enableFile: resolveEnableFile(),
+  logFilePath: resolveLogFilePath(),
+  redactKeys: [
+    'password', 'token', 'apiKey', 'secret', 'authorization',
+    'cookie', 'session', 'credential', 'privateKey', 'accessToken',
+    'email', 'phone', 'mobile', 'ipAddress', 'ip', 'name', 'realName',
+    'idCard', 'idNumber', 'address', 'salary', 'creditCard', 'bankCard',
+    'ssn', 'passport', 'birthDate', 'location', 'gps', 'coordinates'
+  ],
+};
+
+let config: LoggerConfig = { ...defaultConfig };
+
+/**
+ * 配置日志系统
+ */
+export function configureLogger(newConfig: Partial<LoggerConfig>) {
+  config = { ...config, ...newConfig };
+}
+
+/**
+ * 脱敏敏感信息
+ */
+function redactSensitiveData(data: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  
+  for (const [key, value] of Object.entries(data)) {
+    // 检查是否包含敏感关键词
+    const isSensitive = config.redactKeys.some(redactKey => 
+      key.toLowerCase().includes(redactKey.toLowerCase())
+    );
+    
+    if (isSensitive) {
+      result[key] = '[REDACTED]';
+    } else if (typeof value === 'object' && value !== null) {
+      result[key] = redactSensitiveData(value as Record<string, unknown>);
+    } else {
+      result[key] = value;
+    }
+  }
+  
+  return result;
+}
+
+/**
+ * 格式化日志条目
+ */
+function formatLogEntry(entry: LogEntry): string {
+  const base = `[${entry.timestamp}] [${entry.level.toUpperCase()}]`;
+  const context = entry.module ? `${base} [${entry.module}]` : base;
+  const message = `${context} ${entry.message}`;
+  
+  if (entry.context && Object.keys(entry.context).length > 0) {
+    const safeContext = redactSensitiveData(entry.context);
+    return `${message} ${JSON.stringify(safeContext)}`;
+  }
+  
+  return message;
+}
+
+/**
+ * 检查是否应该输出日志
+ */
+function shouldLog(level: LogLevel): boolean {
+  const currentPriority = LOG_LEVEL_PRIORITY[level];
+  const minPriority = LOG_LEVEL_PRIORITY[config.minLevel];
+  return currentPriority >= minPriority;
+}
+
+/**
+ * 创建日志条目
+ */
+function createLogEntry(level: LogLevel, message: string, context?: Record<string, unknown>, module?: string): LogEntry {
+  return {
+    timestamp: new Date().toISOString(),
+    level,
+    message,
+    context,
+    module,
+  };
+}
+
+/**
+ * 写入日志文件（仅在服务端）
+ */
+async function writeToFile(entry: LogEntry) {
+  if (!config.enableFile || typeof window !== 'undefined') return;
+  
+  try {
+    const logLine = formatLogEntry(entry) + '\n';
+    // 使用 appendFile 追加到日志文件
+    const fs = await import('fs/promises');
+    await fs.appendFile(config.logFilePath, logLine, 'utf-8');
+  } catch (error) {
+    // 静默处理文件写入错误，避免无限循环
+    console.error('[Logger] Failed to write to log file:', error);
+  }
+}
+
+/**
+ * 输出到控制台
+ */
+function outputToConsole(entry: LogEntry) {
+  if (!config.enableConsole) return;
+  
+  const formatted = formatLogEntry(entry);
+  
+  switch (entry.level) {
+    case 'debug':
+      console.debug(formatted);
+      break;
+    case 'info':
+      console.info(formatted);
+      break;
+    case 'warn':
+      console.warn(formatted);
+      break;
+    case 'error':
+      console.error(formatted);
+      break;
+  }
+}
+
+/**
+ * 主日志函数
+ */
+function log(level: LogLevel, message: string, context?: Record<string, unknown>, module?: string) {
+  if (!shouldLog(level)) return;
+  
+  const entry = createLogEntry(level, message, context, module);
+  outputToConsole(entry);
+  
+  // 生产环境的错误日志写入文件
+  if (config.enableFile && (level === 'error' || level === 'warn')) {
+    writeToFile(entry);
+  }
+}
+
+/**
+ * 创建模块化 Logger
+ */
+export function createLogger(module: string) {
+  return {
+    debug: (message: string, context?: Record<string, unknown>) => 
+      log('debug', message, context, module),
+    info: (message: string, context?: Record<string, unknown>) => 
+      log('info', message, context, module),
+    warn: (message: string, context?: Record<string, unknown>) => 
+      log('warn', message, context, module),
+    error: (message: string, context?: Record<string, unknown>) => 
+      log('error', message, context, module),
+  };
+}
+
+// 默认导出全局日志器
+export const logger = {
+  debug: (message: string, context?: Record<string, unknown>) => 
+    log('debug', message, context),
+  info: (message: string, context?: Record<string, unknown>) => 
+    log('info', message, context),
+  warn: (message: string, context?: Record<string, unknown>) => 
+    log('warn', message, context),
+  error: (message: string, context?: Record<string, unknown>) => 
+    log('error', message, context),
+};
+
+// 导出日志级别常量
+export const LogLevel = {
+  DEBUG: 'debug' as LogLevel,
+  INFO: 'info' as LogLevel,
+  WARN: 'warn' as LogLevel,
+  ERROR: 'error' as LogLevel,
+};

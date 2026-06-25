@@ -1,0 +1,252 @@
+name: 完整测试自动化流程
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    # 每周一凌晨 2 点运行完整测试和安全扫描
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      run_k6:
+        description: '运行 k6 性能测试'
+        required: false
+        default: 'false'
+      k6_scenario:
+        description: 'k6 测试场景 (smoke, load, stress, soak)'
+        required: false
+        default: 'smoke'
+      run_security:
+        description: '运行安全扫描'
+        required: false
+        default: 'true'
+
+jobs:
+  setup-test-env:
+    name: 设置测试环境
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      
+      - name: 设置 pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9.0.0
+      
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      
+      - name: 安装 Playwright 浏览器
+        run: pnpm exec playwright install --with-deps
+
+  type-check-and-lint:
+    name: 类型检查和代码检查
+    runs-on: ubuntu-latest
+    needs: setup-test-env
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 设置 Node.js 和 pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      
+      - name: 运行 TypeScript 检查
+        run: pnpm ts-check
+      
+      - name: 运行 ESLint
+        run: pnpm lint
+
+  unit-tests:
+    name: 单元测试
+    runs-on: ubuntu-latest
+    needs: setup-test-env
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 设置 Node.js 和 pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      
+      - name: 运行单元测试
+        run: pnpm test --run --reporter=junit --outputFile=junit-unit.xml
+      
+      - name: 上传统测试报告
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: junit-unit.xml
+
+  api-tests:
+    name: API 集成测试
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 设置 Node.js 和 pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      
+      - name: 运行 API 测试
+        run: pnpm test:api
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+          NODE_ENV: test
+
+  e2e-tests:
+    name: E2E 测试
+    runs-on: ubuntu-latest
+    needs: api-tests
+    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 设置 Node.js 和 pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      
+      - name: 安装 Playwright 浏览器
+        run: pnpm exec playwright install --with-deps
+      
+      - name: 运行 E2E 测试
+        run: pnpm test:e2e
+        env:
+          CI: true
+
+  coverage:
+    name: 测试覆盖率
+    runs-on: ubuntu-latest
+    needs: [unit-tests, api-tests]
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 设置 Node.js 和 pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      
+      - name: 生成覆盖率报告
+        run: pnpm test:coverage
+      
+      - name: 上传覆盖率报告
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
+
+  k6-performance:
+    name: K6 性能测试
+    runs-on: ubuntu-latest
+    needs: [unit-tests, api-tests]
+    if: ${{ inputs.run_k6 == 'true' || (github.event_name == 'schedule' && github.event.schedule == '0 2 * * 1') }}
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 安装 K6
+        run: |
+          sudo gpg -k
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update
+          sudo apt-get install k6
+      
+      - name: 运行 K6 性能测试
+        run: |
+          mkdir -p reports/performance
+          k6 run --out json=reports/performance/results.json --out html=reports/performance/results.html tests/performance/k6/chat-api.js
+        env:
+          BASE_URL: http://localhost:5002
+          SCENARIO: ${{ inputs.k6_scenario || 'smoke' }}
+      
+      - name: 上传性能测试报告
+        uses: actions/upload-artifact@v4
+        with:
+          name: performance-report
+          path: reports/performance/
+
+  security-scan:
+    name: 安全扫描
+    runs-on: ubuntu-latest
+    needs: [type-check-and-lint]
+    if: ${{ inputs.run_security == 'true' || github.event_name == 'schedule' }}
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: 设置 Node.js 和 pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+      
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+      
+      - name: 运行 npm audit
+        run: pnpm audit --audit-level=high
+        continue-on-error: true
+      
+      - name: 创建安全报告目录
+        run: mkdir -p reports/security
+      
+      - name: 上传安全扫描报告
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report
+          path: reports/security/
+
+  test-summary:
+    name: 测试总结
+    runs-on: ubuntu-latest
+    needs: [type-check-and-lint, unit-tests, api-tests, e2e-tests, coverage, k6-performance, security-scan]
+    if: always()
+    steps:
+      - name: 测试完成通知
+        run: |
+          echo "🎉 完整测试流程已完成！"
+          echo "请查看各个作业的结果和上传的报告"

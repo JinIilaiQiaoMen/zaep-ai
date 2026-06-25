@@ -1,0 +1,252 @@
+{
+  "inventoryOverview": {
+    "healthScore": 89,
+    "totalSku": 1256,
+    "lowStockCount": 5,
+    "overstockCount": 3,
+    "outOfStockCount": 2
+  },
+  "products": [
+    {
+      "id": "p1",
+      "name": "智能手表Pro",
+      "sku": "SW-PRO-001",
+      "category": "电子产品",
+      "stock": 1200,
+      "minStock": 200,
+      "maxStock": 2000,
+      "salesVelocity": 45,
+      "daysOfStock": 27,
+      "status": "healthy",
+      "predictedSales": 1350,
+      "confidence": 92
+    },
+    {
+      "id": "p2",
+      "name": "无线耳机Max",
+      "sku": "WE-MAX-001",
+      "category": "电子产品",
+      "stock": 850,
+      "minStock": 150,
+      "maxStock": 1500,
+      "salesVelocity": 38,
+      "daysOfStock": 22,
+      "status": "healthy",
+      "predictedSales": 1140,
+      "confidence": 88
+    },
+    {
+      "id": "p3",
+      "name": "智能音箱Mini",
+      "sku": "SS-MIN-001",
+      "category": "电子产品",
+      "stock": 500,
+      "minStock": 200,
+      "maxStock": 1000,
+      "salesVelocity": 32,
+      "daysOfStock": 6,
+      "status": "low_stock",
+      "predictedSales": 960,
+      "confidence": 85
+    },
+    {
+      "id": "p4",
+      "name": "便携充电宝",
+      "sku": "PB-001",
+      "category": "配件",
+      "stock": 2800,
+      "minStock": 300,
+      "maxStock": 1500,
+      "salesVelocity": 25,
+      "daysOfStock": 112,
+      "status": "overstock",
+      "predictedSales": 750,
+      "confidence": 78
+    },
+    {
+      "id": "p5",
+      "name": "蓝牙键盘",
+      "sku": "BK-001",
+      "category": "配件",
+      "stock": 0,
+      "minStock": 100,
+      "maxStock": 500,
+      "salesVelocity": 18,
+      "daysOfStock": 0,
+      "status": "out_of_stock",
+      "predictedSales": 540,
+      "confidence": 82
+    },
+    {
+      "id": "p6",
+      "name": "运动手环",
+      "sku": "SB-001",
+      "category": "电子产品",
+      "stock": 520,
+      "minStock": 100,
+      "maxStock": 800,
+      "salesVelocity": 22,
+      "daysOfStock": 24,
+      "status": "healthy",
+      "predictedSales": 660,
+      "confidence": 86
+    }
+  ],
+  "alerts": [
+    {
+      "id": "a1",
+      "type": "low_stock",
+      "productName": "智能音箱Mini",
+      "message": "库存低于安全水位，建议补货",
+      "currentStock": 180,
+      "recommendedOrder": 500,
+      "urgency": "high",
+      "createdAt": "2026-03-25T02:38:27.516Z"
+    },
+    {
+      "id": "a2",
+      "type": "overstock",
+      "productName": "便携充电宝",
+      "message": "库存积压严重，建议促销清仓",
+      "currentStock": 2800,
+      "excessStock": 1300,
+      "urgency": "medium",
+      "createdAt": "2026-03-25T02:38:27.516Z"
+    },
+    {
+      "id": "a3",
+      "type": "out_of_stock",
+      "productName": "蓝牙键盘",
+      "message": "已断货，请立即补货",
+      "urgency": "critical",
+      "createdAt": "2026-03-25T02:38:27.516Z"
+    }
+  ],
+  "hotProducts": [
+    {
+      "id": "h1",
+      "name": "智能手表Pro",
+      "currentSales": 1200,
+      "predictedSales": 1350,
+      "growthRate": 12.5,
+      "potential": "high",
+      "reasons": [
+        "节日促销临近",
+        "市场热度上升",
+        "竞品缺货"
+      ]
+    },
+    {
+      "id": "h2",
+      "name": "无线耳机Max",
+      "currentSales": 850,
+      "predictedSales": 1140,
+      "growthRate": 34.1,
+      "potential": "high",
+      "reasons": [
+        "新品上市",
+        "口碑发酵",
+        "价格优势"
+      ]
+    },
+    {
+      "id": "h3",
+      "name": "智能音箱Mini",
+      "currentSales": 680,
+      "predictedSales": 960,
+      "growthRate": 41.2,
+      "potential": "high",
+      "reasons": [
+        "智能家居趋势",
+        "价格下调",
+        "渠道拓展"
+      ]
+    },
+    {
+      "id": "h4",
+      "name": "运动手环",
+      "currentSales": 520,
+      "predictedSales": 660,
+      "growthRate": 26.9,
+      "potential": "medium",
+      "reasons": [
+        "健身热潮",
+        "性价比高"
+      ]
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "s1",
+      "name": "深圳电子科技有限公司",
+      "category": "电子产品",
+      "products": [
+        "智能手表Pro",
+        "无线耳机Max"
+      ],
+      "rating": 4.8,
+      "leadTime": 7,
+      "onTimeRate": 96,
+      "qualityRate": 98,
+      "status": "active"
+    },
+    {
+      "id": "s2",
+      "name": "东莞配件制造厂",
+      "category": "配件",
+      "products": [
+        "便携充电宝",
+        "蓝牙键盘"
+      ],
+      "rating": 4.5,
+      "leadTime": 10,
+      "onTimeRate": 92,
+      "qualityRate": 95,
+      "status": "active"
+    },
+    {
+      "id": "s3",
+      "name": "广州智能设备公司",
+      "category": "电子产品",
+      "products": [
+        "智能音箱Mini",
+        "运动手环"
+      ],
+      "rating": 4.6,
+      "leadTime": 5,
+      "onTimeRate": 94,
+      "qualityRate": 97,
+      "status": "active"
+    }
+  ],
+  "purchaseRecommendations": [
+    {
+      "id": "pr1",
+      "productName": "智能音箱Mini",
+      "currentStock": 180,
+      "recommendedOrder": 500,
+      "estimatedCost": 75000,
+      "urgency": "high",
+      "supplier": "广州智能设备公司",
+      "leadTime": 5
+    },
+    {
+      "id": "pr2",
+      "productName": "蓝牙键盘",
+      "currentStock": 0,
+      "recommendedOrder": 300,
+      "estimatedCost": 45000,
+      "urgency": "critical",
+      "supplier": "东莞配件制造厂",
+      "leadTime": 10
+    }
+  ],
+  "stats": {
+    "totalProducts": 1256,
+    "healthyProducts": 1246,
+    "alertProducts": 10,
+    "totalSuppliers": 23,
+    "avgLeadTime": 7.2,
+    "avgFillRate": 96.5
+  }
+}

@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智元AI - API 测试控制台</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,monospace; background:#0f172a; color:#e2e8f0; min-height:100vh; }
+header { background:linear-gradient(90deg,#1e40af,#3b82f6); padding:1.5rem 2rem; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; }
+header h1 { font-size:1.5rem; color:#fff; }
+header .badge { background:#10b981; color:#fff; padding:0.2rem 0.6rem; border-radius:999px; font-size:0.75rem; }
+.header-right { display:flex; gap:1rem; align-items:center; }
+.settings { background:#1e293b; border:1px solid #334155; padding:0.5rem 1rem; border-radius:0.5rem; }
+.settings label { font-size:0.75rem; color:#94a3b8; display:block; }
+.settings input { background:#0f172a; border:1px solid #334155; color:#e2e8f0; padding:0.3rem 0.5rem; border-radius:0.25rem; width:100%; font-size:0.8rem; }
+.container { display:flex; max-width:1600px; margin:0 auto; height:calc(100vh - 80px); }
+.sidebar { width:320px; background:#1e293b; border-right:1px solid #334155; overflow-y:auto; padding:1rem 0; }
+.sidebar-group { margin-bottom:0.5rem; }
+.sidebar-group-header { padding:0.6rem 1rem; font-size:0.85rem; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+.sidebar-group-header:hover { background:#243447; }
+.sidebar-group-count { font-size:0.7rem; background:#334155; color:#e2e8f0; padding:0.15rem 0.4rem; border-radius:999px; }
+.sidebar-group-items { display:none; }
+.sidebar-group.expanded .sidebar-group-items { display:block; }
+.sidebar-item { padding:0.5rem 1rem 0.5rem 1.5rem; cursor:pointer; font-size:0.8rem; display:flex; align-items:center; gap:0.5rem; border-left:3px solid transparent; }
+.sidebar-item:hover { background:#243447; }
+.sidebar-item.active { background:#243447; border-left-color:#3b82f6; }
+.method-badge { font-size:0.65rem; font-weight:700; padding:0.15rem 0.35rem; border-radius:0.2rem; min-width:40px; text-align:center; }
+.method-GET  { background:#22c55e; color:#064e3b; }
+.method-POST { background:#3b82f6; color:#1e3a8a; }
+.method-PUT  { background:#f59e0b; color:#78350f; }
+.method-PATCH { background:#a855f7; color:#4c1d95; }
+.method-DELETE { background:#ef4444; color:#7f1d1d; }
+.main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.main-content { padding:1.5rem 2rem; overflow-y:auto; flex:1; }
+.main-top { background:#1e293b; border-bottom:1px solid #334155; padding:1rem 2rem; }
+.endpoint-bar { display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap; }
+.endpoint-bar select { background:#0f172a; border:1px solid #334155; color:#e2e8f0; padding:0.5rem; border-radius:0.25rem; font-size:0.85rem; }
+.endpoint-bar input[type="text"] { flex:1; background:#0f172a; border:1px solid #334155; color:#e2e8f0; padding:0.5rem; border-radius:0.25rem; font-size:0.85rem; font-family:monospace; min-width:200px; }
+.endpoint-bar button { background:#3b82f6; color:#fff; border:none; padding:0.5rem 1.2rem; border-radius:0.25rem; cursor:pointer; font-size:0.85rem; font-weight:600; }
+.endpoint-bar button:hover { background:#2563eb; }
+.tabs { display:flex; gap:0.5rem; margin-top:1rem; border-bottom:1px solid #334155; }
+.tab { padding:0.5rem 1rem; cursor:pointer; font-size:0.85rem; color:#94a3b8; border-bottom:2px solid transparent; }
+.tab.active { color:#3b82f6; border-bottom-color:#3b82f6; }
+.tab:hover { color:#e2e8f0; }
+.panel { display:none; }
+.panel.active { display:block; }
+.panel-section { background:#1e293b; border:1px solid #334155; border-radius:0.5rem; padding:1rem; margin-top:1rem; }
+.panel-section h3 { font-size:0.9rem; color:#94a3b8; margin-bottom:0.75rem; }
+.panel-section textarea, .panel-section input { width:100%; background:#0f172a; border:1px solid #334155; color:#e2e8f0; padding:0.5rem; border-radius:0.25rem; font-family:monospace; font-size:0.8rem; }
+.panel-section textarea { min-height:150px; resize:vertical; }
+.response-meta { display:flex; gap:1rem; margin-bottom:0.75rem; font-size:0.8rem; }
+.response-meta .status-ok { color:#22c55e; }
+.response-meta .status-err { color:#ef4444; }
+.response-body { background:#0f172a; border:1px solid #334155; border-radius:0.25rem; padding:1rem; font-family:monospace; font-size:0.8rem; white-space:pre-wrap; word-break:break-word; overflow:auto; max-height:400px; }
+.param-row { display:flex; gap:0.5rem; align-items:center; margin-bottom:0.5rem; }
+.param-row input[type="text"] { flex:1; }
+.param-row .remove-btn { background:#ef4444; color:#fff; border:none; padding:0.2rem 0.5rem; border-radius:0.25rem; cursor:pointer; font-size:0.75rem; }
+.add-param-btn { background:#334155; color:#e2e8f0; border:1px solid #475569; padding:0.3rem 0.75rem; border-radius:0.25rem; cursor:pointer; font-size:0.8rem; }
+.health-check { background:#10b981; color:#fff; border:none; padding:0.5rem 1rem; border-radius:0.25rem; cursor:pointer; font-size:0.8rem; margin-top:0.5rem; }
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#475569; }
+.empty-state svg { width:80px; height:80px; margin-bottom:1rem; opacity:0.5; }
+.collapse-icon { font-size:0.7rem; transition:transform 0.2s; }
+.expanded .collapse-icon { transform:rotate(90deg); }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>智元AI 企业管理平台 <span class="badge">API 测试</span></h1>
+  </div>
+  <div class="header-right">
+    <div class="settings">
+      <label>Base URL</label>
+      <input id="baseUrl" type="text" value="http://localhost:3000" placeholder="http://localhost:3000">
+    </div>
+    <div class="settings">
+      <label>Bearer Token</label>
+      <input id="bearerToken" type="text" placeholder="jwt-token...">
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="sidebar" id="sidebar">
+    <!-- Sidebar groups generated by JS -->
+  </div>
+
+  <div class="main">
+    <div class="main-top">
+      <div class="endpoint-bar">
+        <select id="httpMethod">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+        <input id="apiPath" type="text" value="/api/health" placeholder="/api/health">
+        <button id="sendBtn">发送请求</button>
+        <button class="health-check" id="healthBtn">快速健康检查</button>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="tabs">
+        <div class="tab active" data-panel="params">查询参数</div>
+        <div class="tab" data-panel="headers">Headers</div>
+        <div class="tab" data-panel="body">请求 Body</div>
+        <div class="tab" data-panel="response">响应</div>
+      </div>
+
+      <div class="panel active" id="panel-params">
+        <div class="panel-section">
+          <h3>Query Parameters</h3>
+          <div id="queryParams"></div>
+          <button class="add-param-btn" id="addQueryParam">+ 添加参数</button>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-headers">
+        <div class="panel-section">
+          <h3>Request Headers</h3>
+          <div id="headers"></div>
+          <button class="add-param-btn" id="addHeader">+ 添加 Header</button>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-body">
+        <div class="panel-section">
+          <h3>JSON Body</h3>
+          <textarea id="requestBody" placeholder='{ "key": "value" }'></textarea>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-response">
+        <div class="panel-section">
+          <h3>Response</h3>
+          <div class="response-meta" id="responseMeta"></div>
+          <div class="response-body" id="responseBody">// 点击「发送请求」查看响应</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// API 路由定义
+const API_GROUPS = [
+  {
+    name: "系统监控",
+    routes: [
+      { path: "/api/health", methods: ["GET"], desc: "系统健康检查" },
+      { path: "/api/status", methods: ["GET","POST"], desc: "服务状态" },
+      { path: "/api/monitoring/alerts", methods: ["GET","POST"], desc: "告警管理" },
+      { path: "/api/monitoring/metrics", methods: ["GET"], desc: "指标查询" },
+      { path: "/api/telemetry", methods: ["GET","POST"], desc: "遥测数据" },
+      { path: "/api/auto-check", methods: ["GET","POST"], desc: "自动检查" },
+    ]
+  },
+  {
+    name: "认证权限",
+    routes: [
+      { path: "/api/auth", methods: ["POST","GET"], desc: "认证（登录/注册/登出）" },
+      { path: "/api/accounts", methods: ["GET","POST","PUT","DELETE"], desc: "账号管理" },
+      { path: "/api/admin", methods: ["GET","POST"], desc: "管理员接口" },
+      { path: "/api/tenants", methods: ["GET","PATCH","DELETE"], desc: "租户管理" },
+      { path: "/api/audit-logs", methods: ["GET"], desc: "审计日志" },
+    ]
+  },
+  {
+    name: "AI 引擎",
+    routes: [
+      { path: "/api/ai", methods: ["GET"], desc: "AI 服务概览" },
+      { path: "/api/ai/chat", methods: ["POST"], desc: "AI 聊天" },
+      { path: "/api/ai/completion", methods: ["POST"], desc: "AI 补全" },
+      { path: "/api/ai/search", methods: ["POST"], desc: "AI 搜索" },
+      { path: "/api/ai/embeddings", methods: ["POST"], desc: "文本嵌入" },
+      { path: "/api/ai/image-understand", methods: ["POST"], desc: "图像理解" },
+      { path: "/api/ai-hub/cost", methods: ["GET"], desc: "AI 成本统计" },
+      { path: "/api/ai-hub/models", methods: ["GET"], desc: "模型列表" },
+      { path: "/api/ai-hub/routing", methods: ["GET"], desc: "路由配置" },
+      { path: "/api/ai-hub/usage", methods: ["GET"], desc: "使用量统计" },
+      { path: "/api/chat", methods: ["POST"], desc: "聊天会话" },
+      { path: "/api/agent", methods: ["POST"], desc: "智能体执行" },
+      { path: "/api/agent/chat", methods: ["POST"], desc: "智能体对话" },
+      { path: "/api/agent/chat-with-tools", methods: ["POST"], desc: "智能体工具调用" },
+      { path: "/api/agents", methods: ["GET","POST","PUT","DELETE"], desc: "智能体管理" },
+      { path: "/api/agent-api-configs", methods: ["GET","POST"], desc: "智能体 API 配置" },
+      { path: "/api/proxy/llm", methods: ["POST"], desc: "LLM 代理" },
+    ]
+  },
+  {
+    name: "知识与文档",
+    routes: [
+      { path: "/api/knowledge", methods: ["GET","POST","DELETE"], desc: "知识条目" },
+      { path: "/api/knowledge-bases", methods: ["GET","POST"], desc: "知识库管理" },
+      { path: "/api/documents/upload", methods: ["POST"], desc: "文档上传" },
+      { path: "/api/data-sources", methods: ["GET","POST"], desc: "数据源管理" },
+      { path: "/api/extract", methods: ["POST"], desc: "数据提取" },
+      { path: "/api/crawler", methods: ["GET","POST"], desc: "网络爬虫" },
+    ]
+  },
+  {
+    name: "外贸业务",
+    routes: [
+      { path: "/api/trade-data/stats", methods: ["GET"], desc: "外贸统计" },
+      { path: "/api/trade-data/countries", methods: ["GET"], desc: "国家数据" },
+      { path: "/api/trade-data/customers", methods: ["GET"], desc: "客户数据" },
+      { path: "/api/trade-data/orders", methods: ["GET"], desc: "订单数据" },
+      { path: "/api/trade-data/products", methods: ["GET"], desc: "产品数据" },
+      { path: "/api/trade-data/monthly-revenue", methods: ["GET"], desc: "月度营收" },
+      { path: "/api/trade-data/query", methods: ["POST"], desc: "贸易数据查询" },
+      { path: "/api/customers", methods: ["GET","POST"], desc: "客户管理" },
+      { path: "/api/orders", methods: ["GET","POST"], desc: "订单管理" },
+      { path: "/api/products", methods: ["GET","POST"], desc: "产品管理" },
+      { path: "/api/dashboard/stats", methods: ["GET"], desc: "仪表盘统计" },
+      { path: "/api/dashboard/status", methods: ["GET"], desc: "仪表盘状态" },
+      { path: "/api/dashboard/tasks", methods: ["GET"], desc: "仪表盘任务" },
+    ]
+  },
+  {
+    name: "企业管理",
+    routes: [
+      { path: "/api/enterprise/employees", methods: ["GET","POST"], desc: "员工管理" },
+      { path: "/api/enterprise/departments", methods: ["GET","POST"], desc: "部门管理" },
+      { path: "/api/enterprise/organization", methods: ["GET"], desc: "组织架构" },
+      { path: "/api/enterprise/records", methods: ["GET","POST"], desc: "企业记录" },
+      { path: "/api/enterprise/attendance", methods: ["GET"], desc: "考勤数据" },
+      { path: "/api/enterprise/leaves", methods: ["GET"], desc: "请假记录" },
+      { path: "/api/enterprise/recruitment", methods: ["GET"], desc: "招聘管理" },
+      { path: "/api/enterprise/assets", methods: ["GET"], desc: "资产管理" },
+      { path: "/api/enterprise/due-diligence", methods: ["POST"], desc: "尽职调查" },
+      { path: "/api/organizations", methods: ["GET","POST"], desc: "组织管理" },
+      { path: "/api/bills", methods: ["GET","POST","PATCH"], desc: "账单管理" },
+      { path: "/api/invoices", methods: ["GET","POST"], desc: "发票管理" },
+      { path: "/api/subscriptions", methods: ["GET","POST"], desc: "订阅管理" },
+      { path: "/api/subscription-status", methods: ["GET","POST"], desc: "订阅状态" },
+    ]
+  },
+  {
+    name: "协作与工作流",
+    routes: [
+      { path: "/api/collaboration", methods: ["POST","GET","PATCH","DELETE"], desc: "协作管理" },
+      { path: "/api/conversations", methods: ["GET","POST"], desc: "会话管理" },
+      { path: "/api/conversation-sessions", methods: ["POST","GET","DELETE"], desc: "会话分组" },
+      { path: "/api/conversation-boxes", methods: ["GET","POST"], desc: "会话盒子" },
+      { path: "/api/workflow", methods: ["GET","POST"], desc: "工作流" },
+      { path: "/api/workflows", methods: ["GET","POST"], desc: "工作流定义" },
+      { path: "/api/workflow-executions", methods: ["GET"], desc: "工作流执行" },
+      { path: "/api/tasks", methods: ["GET","POST"], desc: "任务管理" },
+      { path: "/api/messages", methods: ["GET"], desc: "消息管理" },
+      { path: "/api/notifications", methods: ["GET","POST","PATCH","DELETE"], desc: "通知管理" },
+      { path: "/api/auto-save", methods: ["GET","POST","DELETE","PATCH"], desc: "自动保存" },
+    ]
+  },
+  {
+    name: "营销与发布",
+    routes: [
+      { path: "/api/marketing/analytics", methods: ["GET"], desc: "营销分析" },
+      { path: "/api/marketing/cross-border", methods: ["GET"], desc: "跨境营销" },
+      { path: "/api/marketing/supply-chain", methods: ["GET"], desc: "供应链" },
+      { path: "/api/publish/content", methods: ["POST"], desc: "内容发布" },
+      { path: "/api/publish/generate", methods: ["POST"], desc: "内容生成" },
+      { path: "/api/publish/config", methods: ["GET"], desc: "发布配置" },
+      { path: "/api/xiaohongshu/auto-reply", methods: ["POST"], desc: "小红书自动回复" },
+      { path: "/api/xiaohongshu/comments", methods: ["GET"], desc: "小红书评论" },
+      { path: "/api/emails/analyze-intent", methods: ["POST"], desc: "邮件意图分析" },
+      { path: "/api/emails/generate-replies", methods: ["POST"], desc: "邮件回复生成" },
+      { path: "/api/feishu/config", methods: ["GET"], desc: "飞书配置" },
+      { path: "/api/feishu/send", methods: ["POST"], desc: "飞书发送" },
+      { path: "/api/skills", methods: ["GET","POST"], desc: "技能管理" },
+      { path: "/api/reports", methods: ["GET","POST"], desc: "报表管理" },
+      { path: "/api/web-search", methods: ["POST","GET"], desc: "网页搜索" },
+      { path: "/api/rpa/browser", methods: ["POST"], desc: "RPA 浏览器" },
+      { path: "/api/logs", methods: ["GET","POST"], desc: "日志查询" },
+      { path: "/api/api-execution-logs", methods: ["GET"], desc: "API 执行日志" },
+      { path: "/api/router/route", methods: ["POST"], desc: "智能路由" },
+      { path: "/api/openclaw/config", methods: ["GET"], desc: "OpenClaw 配置" },
+      { path: "/api/openclaw/execute", methods: ["POST"], desc: "OpenClaw 执行" },
+      { path: "/api/openclaw/test", methods: ["POST"], desc: "OpenClaw 测试" },
+      { path: "/api/openclaw/trigger-task", methods: ["POST"], desc: "触发任务" },
+      { path: "/api/generate-task-description", methods: ["POST"], desc: "任务描述生成" },
+      { path: "/api/generate-agent-content", methods: ["POST"], desc: "智能体内容生成" },
+      { path: "/api/analyze-and-generate", methods: ["POST"], desc: "分析与生成" },
+      { path: "/api/classify-deliverable", methods: ["POST"], desc: "交付物分类" },
+      { path: "/api/support/tickets", methods: ["GET","POST"], desc: "工单管理" },
+    ]
+  }
+];
+
+// 渲染侧边栏
+function renderSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  let total = 0;
+  API_GROUPS.forEach((group, gi) => {
+    total += group.routes.length;
+    const groupDiv = document.createElement('div');
+    groupDiv.className = 'sidebar-group' + (gi === 0 ? ' expanded' : '');
+    groupDiv.innerHTML = `
+      <div class="sidebar-group-header" onclick="toggleGroup(this)">
+        <span>${group.name}</span>
+        <span class="sidebar-group-count">${group.routes.length}</span>
+        <span class="collapse-icon">▶</span>
+      </div>
+      <div class="sidebar-group-items">
+        ${group.routes.map(r => `
+          <div class="sidebar-item" data-path="${r.path}" data-methods="${r.methods.join(',')}" onclick="selectRoute(this)">
+            <span class="method-badge method-${r.methods[0]}">${r.methods[0]}</span>
+            <span>${r.path.replace('/api/','')}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    sidebar.appendChild(groupDiv);
+  });
+  // 更新总数
+  document.querySelector('header h1').innerHTML = `智元AI 企业管理平台 <span class="badge">${total} APIs</span>`;
+}
+
+function toggleGroup(header) {
+  const group = header.parentElement;
+  group.classList.toggle('expanded');
+}
+
+function selectRoute(el) {
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('apiPath').value = el.dataset.path;
+  const methods = el.dataset.methods.split(',');
+  const select = document.getElementById('httpMethod');
+  select.innerHTML = methods.map(m => `<option value="${m}"${m===methods[0]?' selected':''}>${m}</option>`).join('');
+  document.getElementById('responseBody').textContent = '// 点击「发送请求」查看响应';
+  document.getElementById('responseMeta').innerHTML = '';
+}
+
+// 标签切换
+function initTabs() {
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.panel).classList.add('active');
+    });
+  });
+}
+
+// 参数管理
+function addParamRow(containerId, key='', val='') {
+  const container = document.getElementById(containerId);
+  const row = document.createElement('div');
+  row.className = 'param-row';
+  row.innerHTML = `
+    <input type="text" placeholder="key" value="${key}" style="width:120px">
+    <input type="text" placeholder="value" value="${val}" style="flex:1">
+    <button class="remove-btn" onclick="this.parentElement.remove()">×</button>
+  `;
+  container.appendChild(row);
+}
+
+// 收集参数
+function getParams(containerId) {
+  const params = {};
+  document.querySelectorAll('#' + containerId + ' .param-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    if (inputs[0].value) params[inputs[0].value] = inputs[1].value;
+  });
+  return params;
+}
+
+// 发送请求
+async function sendRequest() {
+  const baseUrl = document.getElementById('baseUrl').value.replace(/\/$/, '');
+  const path = document.getElementById('apiPath').value;
+  const method = document.getElementById('httpMethod').value;
+  const token = document.getElementById('bearerToken').value;
+  const bodyStr = document.getElementById('requestBody').value;
+  const queryParams = getParams('queryParams');
+  const headers = getParams('headers');
+
+  // 构建URL
+  let url = baseUrl + path;
+  const query = new URLSearchParams(queryParams).toString();
+  if (query) url += '?' + query;
+
+  // 构建请求
+  const reqHeaders = { 'Content-Type': 'application/json' };
+  if (token) reqHeaders['Authorization'] = 'Bearer ' + token;
+  Object.assign(reqHeaders, headers);
+
+  const reqConfig = { method, headers: reqHeaders };
+  if (['POST','PUT','PATCH'].includes(method) && bodyStr.trim()) {
+    try { JSON.parse(bodyStr); reqConfig.body = bodyStr; } catch(e) {}
+  }
+
+  const start = Date.now();
+  try {
+    const resp = await fetch(url, reqConfig);
+    const latency = Date.now() - start;
+    const text = await resp.text();
+    let body;
+    try { body = JSON.parse(text); } catch { body = text; }
+
+    const meta = document.getElementById('responseMeta');
+    const isOk = resp.ok;
+    meta.innerHTML = `
+      <span class="${isOk ? 'status-ok' : 'status-err'}">Status: ${resp.status} ${resp.statusText}</span>
+      <span>Time: ${latency}ms</span>
+      <span>Size: ${text.length}B</span>
+    `;
+    document.getElementById('responseBody').textContent = typeof body === 'string' ? body : JSON.stringify(body, null, 2);
+    // 切换到响应面板
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelector('[data-panel="response"]').classList.add('active');
+    document.getElementById('panel-response').classList.add('active');
+  } catch (err) {
+    document.getElementById('responseMeta').innerHTML = '<span class="status-err">Network Error</span>';
+    document.getElementById('responseBody').textContent = err.message;
+  }
+}
+
+// 初始化
+renderSidebar();
+initTabs();
+addParamRow('queryParams', 'limit', '10');
+addParamRow('headers', 'Accept', 'application/json');
+
+document.getElementById('sendBtn').addEventListener('click', sendRequest);
+document.getElementById('healthBtn').addEventListener('click', () => {
+  document.getElementById('apiPath').value = '/api/health';
+  document.getElementById('httpMethod').innerHTML = '<option value="GET" selected>GET</option>';
+  document.getElementById('requestBody').value = '';
+  sendRequest();
+});
+document.getElementById('addQueryParam').addEventListener('click', () => addParamRow('queryParams'));
+document.getElementById('addHeader').addEventListener('click', () => addParamRow('headers'));
+</script>
+</body>
+</html>

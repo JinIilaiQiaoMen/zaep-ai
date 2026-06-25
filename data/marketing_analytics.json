@@ -1,0 +1,347 @@
+{
+  "overview": {
+    "totalExposure": 125000,
+    "exposureGrowth": 28,
+    "clickRate": 3.2,
+    "clickRateGrowth": 0.5,
+    "gmv": 890000,
+    "gmvGrowth": 35,
+    "conversionRate": 2.8,
+    "conversionGrowth": 0.3
+  },
+  "trends": [
+    {
+      "date": "2026-02-24",
+      "exposure": 4881,
+      "clicks": 115,
+      "gmv": 37940,
+      "conversions": 54
+    },
+    {
+      "date": "2026-02-25",
+      "exposure": 4216,
+      "clicks": 125,
+      "gmv": 31018,
+      "conversions": 77
+    },
+    {
+      "date": "2026-02-26",
+      "exposure": 4423,
+      "clicks": 149,
+      "gmv": 32716,
+      "conversions": 66
+    },
+    {
+      "date": "2026-02-27",
+      "exposure": 3328,
+      "clicks": 114,
+      "gmv": 37985,
+      "conversions": 69
+    },
+    {
+      "date": "2026-02-28",
+      "exposure": 4353,
+      "clicks": 120,
+      "gmv": 30144,
+      "conversions": 70
+    },
+    {
+      "date": "2026-03-01",
+      "exposure": 5209,
+      "clicks": 126,
+      "gmv": 27636,
+      "conversions": 68
+    },
+    {
+      "date": "2026-03-02",
+      "exposure": 5320,
+      "clicks": 149,
+      "gmv": 34111,
+      "conversions": 83
+    },
+    {
+      "date": "2026-03-03",
+      "exposure": 4450,
+      "clicks": 135,
+      "gmv": 31293,
+      "conversions": 71
+    },
+    {
+      "date": "2026-03-04",
+      "exposure": 4269,
+      "clicks": 171,
+      "gmv": 35170,
+      "conversions": 82
+    },
+    {
+      "date": "2026-03-05",
+      "exposure": 5781,
+      "clicks": 159,
+      "gmv": 41653,
+      "conversions": 73
+    },
+    {
+      "date": "2026-03-06",
+      "exposure": 5085,
+      "clicks": 168,
+      "gmv": 32162,
+      "conversions": 95
+    },
+    {
+      "date": "2026-03-07",
+      "exposure": 5435,
+      "clicks": 143,
+      "gmv": 32405,
+      "conversions": 99
+    },
+    {
+      "date": "2026-03-08",
+      "exposure": 4482,
+      "clicks": 174,
+      "gmv": 45150,
+      "conversions": 79
+    },
+    {
+      "date": "2026-03-09",
+      "exposure": 6178,
+      "clicks": 166,
+      "gmv": 38720,
+      "conversions": 90
+    },
+    {
+      "date": "2026-03-10",
+      "exposure": 4495,
+      "clicks": 170,
+      "gmv": 44425,
+      "conversions": 90
+    },
+    {
+      "date": "2026-03-11",
+      "exposure": 5933,
+      "clicks": 170,
+      "gmv": 42091,
+      "conversions": 92
+    },
+    {
+      "date": "2026-03-12",
+      "exposure": 4616,
+      "clicks": 183,
+      "gmv": 42462,
+      "conversions": 102
+    },
+    {
+      "date": "2026-03-13",
+      "exposure": 5202,
+      "clicks": 152,
+      "gmv": 46939,
+      "conversions": 108
+    },
+    {
+      "date": "2026-03-14",
+      "exposure": 5861,
+      "clicks": 196,
+      "gmv": 46568,
+      "conversions": 105
+    },
+    {
+      "date": "2026-03-15",
+      "exposure": 6764,
+      "clicks": 169,
+      "gmv": 37206,
+      "conversions": 106
+    },
+    {
+      "date": "2026-03-16",
+      "exposure": 5120,
+      "clicks": 207,
+      "gmv": 46235,
+      "conversions": 96
+    },
+    {
+      "date": "2026-03-17",
+      "exposure": 6969,
+      "clicks": 177,
+      "gmv": 36854,
+      "conversions": 105
+    },
+    {
+      "date": "2026-03-18",
+      "exposure": 7013,
+      "clicks": 213,
+      "gmv": 48045,
+      "conversions": 94
+    },
+    {
+      "date": "2026-03-19",
+      "exposure": 6757,
+      "clicks": 195,
+      "gmv": 50002,
+      "conversions": 98
+    },
+    {
+      "date": "2026-03-20",
+      "exposure": 7328,
+      "clicks": 194,
+      "gmv": 40095,
+      "conversions": 127
+    },
+    {
+      "date": "2026-03-21",
+      "exposure": 6452,
+      "clicks": 195,
+      "gmv": 39425,
+      "conversions": 116
+    },
+    {
+      "date": "2026-03-22",
+      "exposure": 6931,
+      "clicks": 203,
+      "gmv": 52655,
+      "conversions": 103
+    },
+    {
+      "date": "2026-03-23",
+      "exposure": 7086,
+      "clicks": 186,
+      "gmv": 50044,
+      "conversions": 127
+    },
+    {
+      "date": "2026-03-24",
+      "exposure": 7530,
+      "clicks": 187,
+      "gmv": 43635,
+      "conversions": 112
+    },
+    {
+      "date": "2026-03-25",
+      "exposure": 6025,
+      "clicks": 226,
+      "gmv": 50138,
+      "conversions": 129
+    }
+  ],
+  "channels": [
+    {
+      "name": "小红书",
+      "exposure": 45000,
+      "clicks": 1800,
+      "gmv": 320000,
+      "percentage": 36
+    },
+    {
+      "name": "抖音",
+      "exposure": 38000,
+      "clicks": 1500,
+      "gmv": 280000,
+      "percentage": 30
+    },
+    {
+      "name": "微信公众号",
+      "exposure": 22000,
+      "clicks": 800,
+      "gmv": 180000,
+      "percentage": 18
+    },
+    {
+      "name": "TikTok",
+      "exposure": 12000,
+      "clicks": 450,
+      "gmv": 80000,
+      "percentage": 10
+    },
+    {
+      "name": "微博",
+      "exposure": 8000,
+      "clicks": 280,
+      "gmv": 30000,
+      "percentage": 6
+    }
+  ],
+  "topContents": [
+    {
+      "id": "1",
+      "title": "跨境电商品牌出海成功案例分享",
+      "platform": "小红书",
+      "exposure": 12500,
+      "clicks": 890,
+      "gmv": 45000,
+      "publishAt": "2026-03-23T02:38:27.507Z"
+    },
+    {
+      "id": "2",
+      "title": "独立站运营技巧全攻略",
+      "platform": "抖音",
+      "exposure": 9800,
+      "clicks": 720,
+      "gmv": 38000,
+      "publishAt": "2026-03-22T02:38:27.507Z"
+    },
+    {
+      "id": "3",
+      "title": "海外仓物流优化方案",
+      "platform": "微信公众号",
+      "exposure": 8500,
+      "clicks": 580,
+      "gmv": 28000,
+      "publishAt": "2026-03-20T02:38:27.507Z"
+    }
+  ],
+  "audience": {
+    "ageGroups": [
+      {
+        "range": "18-24",
+        "percentage": 15
+      },
+      {
+        "range": "25-34",
+        "percentage": 45
+      },
+      {
+        "range": "35-44",
+        "percentage": 28
+      },
+      {
+        "range": "45-54",
+        "percentage": 8
+      },
+      {
+        "range": "55+",
+        "percentage": 4
+      }
+    ],
+    "gender": {
+      "male": 42,
+      "female": 58
+    },
+    "topRegions": [
+      {
+        "name": "广东",
+        "percentage": 18
+      },
+      {
+        "name": "浙江",
+        "percentage": 15
+      },
+      {
+        "name": "江苏",
+        "percentage": 12
+      },
+      {
+        "name": "上海",
+        "percentage": 10
+      },
+      {
+        "name": "北京",
+        "percentage": 8
+      }
+    ]
+  },
+  "realtime": {
+    "activeUsers": 256,
+    "todayExposure": 4230,
+    "todayClicks": 156,
+    "todayGmv": 28500,
+    "lastUpdated": "2026-03-25T02:38:27.507Z"
+  }
+}

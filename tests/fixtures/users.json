@@ -1,0 +1,22 @@
+[
+  {
+    "email": "admin@test.com",
+    "role": "admin",
+    "password": "testpassword123"
+  },
+  {
+    "email": "user@test.com",
+    "role": "user",
+    "password": "testpassword123"
+  },
+  {
+    "email": "tester@test.com",
+    "role": "tester",
+    "password": "testpassword123"
+  },
+  {
+    "email": "api@test.com",
+    "role": "api",
+    "password": "testpassword123"
+  }
+]

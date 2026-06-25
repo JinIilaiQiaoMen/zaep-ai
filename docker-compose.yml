@@ -1,0 +1,107 @@
+# ============================================
+# 智元企业AI中台（ZAEP）一键部署配置
+# ============================================
+# 使用方法:
+#   1. 复制 .env.example 到 .env 并填写配置
+#   2. 运行: docker-compose up -d
+#   3. 访问: http://localhost:5000
+# ============================================
+
+version: '3.8'
+
+services:
+  # ==========================================
+  # 主应用服务
+  # ==========================================
+  zaep-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: zaep-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-5000}:5000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://${POSTGRES_USER:?POSTGRES_USER_required}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD_required}@postgres:5432/${POSTGRES_DB:-zaep}
+      - COZE_API_KEY=${COZE_API_KEY:-}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:?ENCRYPTION_KEY_required}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - zaep-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # ==========================================
+  # PostgreSQL 数据库
+  # ==========================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: zaep-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-zaep}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD_required}
+      - POSTGRES_DB=${POSTGRES_DB:-zaep}
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - zaep-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-zaep} -d ${POSTGRES_DB:-zaep}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # Redis 缓存（可选，用于会话管理）
+  # ==========================================
+  redis:
+    image: redis:7-alpine
+    container_name: zaep-redis
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    networks:
+      - zaep-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # Nginx 反向代理（生产环境推荐）
+  # ==========================================
+  nginx:
+    image: nginx:alpine
+    container_name: zaep-nginx
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PORT:-80}:80"
+      - "${NGINX_SSL_PORT:-443}:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - zaep-app
+    networks:
+      - zaep-network
+
+networks:
+  zaep-network:
+    driver: bridge
+
+volumes:
+  postgres-data:
+    driver: local
+  redis-data:
+    driver: local

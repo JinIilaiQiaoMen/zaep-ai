@@ -1,0 +1,187 @@
+[
+  {
+    "id": "8ff3e4fa-4b33-4b13-b474-61575670edcd",
+    "name": "zaep-test-upload-1206",
+    "fileName": "zaep-test-upload-1206.txt",
+    "filePath": "C:\\Users\\rcg16\\Downloads\\project_20260427_023528\\projects\\tmp\\uploads\\8ff3e4fa-4b33-4b13-b474-61575670edcd-zaep-test-upload-1206.txt",
+    "fileType": "txt",
+    "fileSize": 87,
+    "content": "这是智元AI中台自动化测试文档。用于验证知识库批量导入功能。\n",
+    "fullContent": "这是智元AI中台自动化测试文档。用于验证知识库批量导入功能。\n",
+    "totalChunks": 1,
+    "vectorizedChunks": 0,
+    "knowledgeBaseId": "kb_default",
+    "uploadedBy": "user",
+    "createdAt": "2026-05-26T09:40:52.850Z",
+    "updatedAt": "2026-05-26T09:40:52.850Z"
+  },
+  {
+    "id": "ceacf69f-6011-4387-9997-3912db4ff65b",
+    "name": "zaep-test-upload-1206",
+    "fileName": "zaep-test-upload-1206.txt",
+    "filePath": "C:\\Users\\rcg16\\Downloads\\project_20260427_023528\\projects\\tmp\\uploads\\ceacf69f-6011-4387-9997-3912db4ff65b-zaep-test-upload-1206.txt",
+    "fileType": "txt",
+    "fileSize": 87,
+    "content": "这是智元AI中台自动化测试文档。用于验证知识库批量导入功能。\n",
+    "fullContent": "这是智元AI中台自动化测试文档。用于验证知识库批量导入功能。\n",
+    "totalChunks": 1,
+    "vectorizedChunks": 0,
+    "knowledgeBaseId": "kb_default",
+    "uploadedBy": "user",
+    "createdAt": "2026-05-26T09:40:42.325Z",
+    "updatedAt": "2026-05-26T09:40:42.325Z"
+  },
+  {
+    "id": "6933afdc-15f1-4afe-beef-ef4e574672d4",
+    "name": "zaep-test-data-1206",
+    "fileName": "zaep-test-data-1206.json",
+    "filePath": "C:\\Users\\rcg16\\Downloads\\project_20260427_023528\\projects\\tmp\\uploads\\6933afdc-15f1-4afe-beef-ef4e574672d4-zaep-test-data-1206.json",
+    "fileType": "json",
+    "fileSize": 91,
+    "content": "[{\"title\":\"测试文档\",\"content\":\"这是JSON批量导入测试\",\"tags\":[\"test\",\"auto\"]}]\n",
+    "fullContent": "[{\"title\":\"测试文档\",\"content\":\"这是JSON批量导入测试\",\"tags\":[\"test\",\"auto\"]}]\n",
+    "totalChunks": 1,
+    "vectorizedChunks": 0,
+    "knowledgeBaseId": "kb_default",
+    "uploadedBy": "user",
+    "createdAt": "2026-05-26T09:40:35.276Z",
+    "updatedAt": "2026-05-26T09:40:35.276Z"
+  },
+  {
+    "id": "017439ce-ad69-4724-9d76-0656d5065044",
+    "name": "zaep-test-upload-1206",
+    "fileName": "zaep-test-upload-1206.txt",
+    "filePath": "C:\\Users\\rcg16\\Downloads\\project_20260427_023528\\projects\\tmp\\uploads\\017439ce-ad69-4724-9d76-0656d5065044-zaep-test-upload-1206.txt",
+    "fileType": "txt",
+    "fileSize": 87,
+    "content": "这是智元AI中台自动化测试文档。用于验证知识库批量导入功能。\n",
+    "fullContent": "这是智元AI中台自动化测试文档。用于验证知识库批量导入功能。\n",
+    "totalChunks": 1,
+    "vectorizedChunks": 0,
+    "knowledgeBaseId": "kb_default",
+    "uploadedBy": "user",
+    "createdAt": "2026-05-26T09:40:11.937Z",
+    "updatedAt": "2026-05-26T09:40:11.937Z"
+  },
+  {
+    "id": "93d49e2c-e0dd-4b79-a86d-3596293c64d9",
+    "name": "test-upload",
+    "fileName": "test-upload.txt",
+    "filePath": "C:\\Users\\rcg16\\Downloads\\project_20260427_023528\\projects\\tmp\\uploads\\93d49e2c-e0dd-4b79-a86d-3596293c64d9-test-upload.txt",
+    "fileType": "txt",
+    "fileSize": 13,
+    "content": "test content\n",
+    "fullContent": "test content\n",
+    "totalChunks": 1,
+    "vectorizedChunks": 0,
+    "knowledgeBaseId": "kb_default",
+    "uploadedBy": "user",
+    "createdAt": "2026-05-26T09:36:30.499Z",
+    "updatedAt": "2026-05-26T09:36:30.499Z"
+  },
+  {
+    "id": "2009c520-5bab-4442-ac2a-f0569537e1ce",
+    "name": "test-upload",
+    "fileName": "test-upload.txt",
+    "filePath": "C:\\Users\\rcg16\\Downloads\\project_20260427_023528\\projects\\tmp\\uploads\\2009c520-5bab-4442-ac2a-f0569537e1ce-test-upload.txt",
+    "fileType": "txt",
+    "fileSize": 13,
+    "content": "test content\n",
+    "fullContent": "test content\n",
+    "totalChunks": 1,
+    "vectorizedChunks": 0,
+    "knowledgeBaseId": "kb_default",
+    "uploadedBy": "user",
+    "createdAt": "2026-05-26T09:02:55.705Z",
+    "updatedAt": "2026-05-26T09:02:55.705Z"
+  },
+  {
+    "id": "7620792019920650282",
+    "name": "测试文档",
+    "fileName": "",
+    "fileType": "text",
+    "size": 24,
+    "docIds": [
+      "7620792019920650282"
+    ],
+    "tableName": "coze_doc_knowledge",
+    "knowledgeBaseId": "kb_1774354957671",
+    "createdAt": "2026-03-24T12:22:47.257Z",
+    "content": "这是一个测试文档的内容，用于验证知识库关联功能。"
+  },
+  {
+    "id": "7620791966820827171",
+    "name": "README",
+    "fileName": "README.md",
+    "fileType": "text/markdown",
+    "size": 7317,
+    "docIds": [
+      "7620791966820827171"
+    ],
+    "tableName": "coze_doc_knowledge",
+    "createdAt": "2026-03-24T12:06:51.185Z",
+    "content": "# 互联网技术架构全栈故障治理多智能体系统\n\n> **Skill ID**: `/skills/public/prod/fault-governance-multi-agent`  \n> **Version**: 1.0.0\n\n---\n\n## 📖 快速导航\n\n| 文档 | 说明 | 路径 |\n|------|------|------|\n| **主文档** | Skill核心定义和使用指南 | [skill.md](./skill.md) |\n| **配置文件** | Agent配置、流程配置、故障等级配置 | [config/config.md](./config/config.md) |\n| **模板库** | 所有交付物模板 | [templates/templates.md](./templates/templates.md) |\n| **检查清单** | 各阶段检查清单 | [checklists/checklists.md](./checklists/checklists.md) |\n| **实战案例** | 完整故障处置案例 | [examples/examples.md](./examples/examples.md) |\n| **知识库** | 故障类型、最佳实践、常用命令 | [knowledge/knowledge-base.md](./knowledge/knowledge-base.md) |\n| **主动完善指南** | 主动完善工作模式详解 | [guides/active-completion-guide.md](./guides/active-completion-guide.md) |\n\n---\n\n## 🚀 快速开始\n\n### 1. 触发方式\n\n```\n方式一：直接调用\n/skill fault-governance-multi-agent\n\n方式二：关键词触发\n- \"系统故障分析\"\n- \"服务不可用\"\n- \"应急响应\"\n- \"根因定位\"\n\n方式三：场景触发\n- 系统监控告警\n- 用户反馈异常\n- 发布后验证失败\n```\n\n### 2. 故障信息快速收集\n\n```markdown\n请填写以下信息启动多Agent协同分析：\n\n## 故障核心现象\n描述：____________\n触发时间：____年____月____日 ____:____\n\n## 影响范围\n功能影响：\n□ 全量功能不可用 □ 核心功能不可用 □ 部分功能不可用\n具体：____________\n\n用户影响：\n□ 全量用户 □ 部分用户 □ 特定用户群体\n具体：____________\n\n## 故障前变更\n□ 前端发布 □ 后端发布 □ 配置变更 □ 数据库变更 □ 无变更\n\n## 技术栈\n前端：____________  后端：____________\n数据库：____________  中间件：____________\n```\n\n---\n\n## 📚 文档结构\n\n```\nfault-governance-multi-agent/\n├── skill.md                    # 主文档（核心定义和使用指南）\n├── README.md                   # 本文件（快速导航）\n│\n├── config/\n│   └── config.md               # 配置文件\n│\n├── templates/\n│   └── templates.md            # 模板库\n│\n├── checklists/\n│   └── checklists.md           # 检查清单\n│\n├── examples/\n│   └── examples.md             # 实战案例\n│\n├── knowledge/\n│   └── knowledge-base.md       # 知识库\n│\n└── guides/\n    └── active-completion-guide.md  # 主动完善指南\n```\n\n---\n\n## 🤖 Agent角色概览\n\n```\n                    ┌─────────────────────┐\n                    │   应急总指挥Agent    │\n                    │ (全局总控·风险决策)  │\n                    └──────────┬──────────┘\n                               │\n        ┌──────────────────────┼──────────────────────┐\n        │                      │                      │\n        ▼                      ▼                      ▼\n┌───────────────┐    ┌───────────────┐    ┌───────────────┐\n│ 前端&用户侧   │    │ 接入层&网关   │    │ 应用服务&     │\n│ 体验Agent     │    │ Agent         │    │ 业务架构Agent │\n└───────────────┘    └───────────────┘    └───────────────┘\n\n        ┌──────────────────────┼──────────────────────┐\n        │                      │                      │\n        ▼                      ▼                      ▼\n┌───────────────┐    ┌───────────────┐    ┌───────────────┐\n│ 中间件架构    │    │ 数据层&数据库 │    │ 基础设施&     │\n│ Agent         │    │ 架构Agent     │    │ 云原生Agent   │\n└───────────────┘    └───────────────┘    └───────────────┘\n\n        ┌──────────────────────┼──────────────────────┐\n        │                      │                      │\n        ▼                      ▼                      ▼\n┌───────────────┐    ┌───────────────┐    ┌───────────────┐\n│ 安全&合规     │    │ 业务&产品     │    │ 根因复盘&     │\n│ Agent         │    │ 协同Agent     │    │ 架构优化Agent │\n└───────────────┘    └───────────────┘    └───────────────┘\n```\n\n---\n\n## ⚡ 故障处置黄金时间窗\n\n| 阶段 | 时间窗口 | 核心目标 | 主导Agent |\n|------|----------|----------|-----------|\n| 阶段一 | 0-10分钟 | 故障边界定义&任务分发 | 总指挥Agent |\n| 阶段二 | 10-40分钟 | 紧急止损&业务恢复 | 全Agent协同 |\n| 阶段三 | 40分钟-4小时 | 根因分析&彻底修复 | 全Agent联合 |\n| 阶段四 | 4-24小时 | 复盘闭环&长效优化 | 根因复盘Agent |\n\n---\n\n## 📋 交付物清单\n\n### 必须交付\n- [ ] 故障应急作战地图\n- [ ] 故障根因分析报告\n- [ ] 故障复盘报告\n\n### 可选交付\n- [ ] 各Agent排查报告\n- [ ] 操作记录日志\n- [ ] 监控分析报告\n- [ ] 改进计划跟踪表\n\n---\n\n## 🔑 核心协同铁律\n\n1. **单一指令源** - 所有操作必须经总指挥审批\n2. **优先级不可破** - 止损优先于根因，核心业务优先于非核心\n3. **信息全同步** - 所有进展必须实时同步\n4. **操作可追溯** - 所有操作必须留痕记录\n\n---\n\n## 📖 使用建议\n\n### 按角色阅读\n| 角色 | 推荐阅读顺序 |\n|------|--------------|\n| 总指挥 | 主文档 → 配置 → 模板 → 案例 |\n| 各Agent | 主文档-Agent部分 → 检查清单 → 知识库 |\n| 新手 | 案例 → 主文档 → 模板 → 检查清单 |\n\n### 按场景使用\n| 场景 | 使用文档 |\n|------|----------|\n| 故障发生时 | 模板-故障信息收集 → 模板-作战地图 |\n| 排查过程中 | 检查清单 → 知识库-常用命令 |\n| 分析根因时 | 知识库-故障类型 → 模板-根因报告 |\n| 复盘改进时 | 模板-复盘报告 → 模板-改进跟踪 |\n\n---\n\n## 📝 更新日志\n\n### v1.0.0 (2026-02-27)\n- 初始版本发布\n- 包含10个核心Agent角色定义\n- 完整的四阶段处置流程\n- 全套模板和检查清单\n- 5个完整实战案例\n- 知识库和最佳实践\n\n---\n\n## 📞 联系方式\n\n- **维护团队**: 系统架构团队\n- **问题反馈**: 请在项目中提交Issue\n- **建议改进**: 欢迎提交Pull Request\n\n---\n\n**最后更新**: 2026-02-27\n"
+  },
+  {
+    "id": "7620790273978728458",
+    "name": "Vectorized Test",
+    "fileName": "package.json",
+    "fileType": "application/octet-stream",
+    "size": 3284,
+    "docIds": [
+      "7620790273978728458"
+    ],
+    "tableName": "coze_doc_knowledge",
+    "createdAt": "2026-03-24T12:03:53.191Z",
+    "content": "{\n  \"name\": \"projects\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"build\": \"bash ./scripts/build.sh\",\n    \"dev\": \"bash ./scripts/dev.sh\",\n    \"preinstall\": \"npx only-allow pnpm\",\n    \"lint\": \"eslint\",\n    \"start\": \"bash ./scripts/start.sh\",\n    \"ts-check\": \"tsc -p tsconfig.json\",\n    \"test:api\": \"node scripts/test-api-routes.mjs\",\n    \"migrate:api\": \"node scripts/migrate-api-routes.mjs\",\n    \"validate:env\": \"node scripts/validate-env.mjs\",\n    \"validate:env:prod\": \"node scripts/validate-env.mjs --prod\"\n  },\n  \"dependencies\": {\n    \"@aws-sdk/client-s3\": \"^3.958.0\",\n    \"@aws-sdk/lib-storage\": \"^3.958.0\",\n    \"@hookform/resolvers\": \"^5.2.2\",\n    \"@radix-ui/react-accordion\": \"^1.2.12\",\n    \"@radix-ui/react-alert-dialog\": \"^1.1.15\",\n    \"@radix-ui/react-aspect-ratio\": \"^1.1.8\",\n    \"@radix-ui/react-avatar\": \"^1.1.11\",\n    \"@radix-ui/react-checkbox\": \"^1.3.3\",\n    \"@radix-ui/react-collapsible\": \"^1.1.12\",\n    \"@radix-ui/react-context-menu\": \"^2.2.16\",\n    \"@radix-ui/react-dialog\": \"^1.1.15\",\n    \"@radix-ui/react-dropdown-menu\": \"^2.1.16\",\n    \"@radix-ui/react-hover-card\": \"^1.1.15\",\n    \"@radix-ui/react-label\": \"^2.1.8\",\n    \"@radix-ui/react-menubar\": \"^1.1.16\",\n    \"@radix-ui/react-navigation-menu\": \"^1.2.14\",\n    \"@radix-ui/react-popover\": \"^1.1.15\",\n    \"@radix-ui/react-progress\": \"^1.1.8\",\n    \"@radix-ui/react-radio-group\": \"^1.3.8\",\n    \"@radix-ui/react-scroll-area\": \"^1.2.10\",\n    \"@radix-ui/react-select\": \"^2.2.6\",\n    \"@radix-ui/react-separator\": \"^1.1.8\",\n    \"@radix-ui/react-slider\": \"^1.3.6\",\n    \"@radix-ui/react-slot\": \"^1.2.4\",\n    \"@radix-ui/react-switch\": \"^1.2.6\",\n    \"@radix-ui/react-tabs\": \"^1.1.13\",\n    \"@radix-ui/react-toggle\": \"^1.1.10\",\n    \"@radix-ui/react-toggle-group\": \"^1.1.11\",\n    \"@radix-ui/react-tooltip\": \"^1.2.8\",\n    \"@types/uuid\": \"^11.0.0\",\n    \"class-variance-authority\": \"^0.7.1\",\n    \"clsx\": \"^2.1.1\",\n    \"cmdk\": \"^1.1.1\",\n    \"coze-coding-dev-sdk\": \"^0.7.15\",\n    \"date-fns\": \"^4.1.0\",\n    \"drizzle-kit\": \"^0.31.8\",\n    \"drizzle-orm\": \"^0.45.1\",\n    \"drizzle-zod\": \"^0.8.3\",\n    \"embla-carousel-react\": \"^8.6.0\",\n    \"input-otp\": \"^1.4.2\",\n    \"lucide-react\": \"^0.468.0\",\n    \"mammoth\": \"^1.11.0\",\n    \"marked\": \"^17.0.1\",\n    \"next\": \"16.1.1\",\n    \"next-themes\": \"^0.4.6\",\n    \"pdf-parse\": \"^2.4.5\",\n    \"pg\": \"^8.16.3\",\n    \"react\": \"19.2.3\",\n    \"react-day-picker\": \"^9.13.0\",\n    \"react-dom\": \"19.2.3\",\n    \"react-hook-form\": \"^7.70.0\",\n    \"react-resizable-panels\": \"^4.2.0\",\n    \"recharts\": \"2.15.4\",\n    \"sonner\": \"^2.0.7\",\n    \"tailwind-merge\": \"^2.6.0\",\n    \"tw-animate-css\": \"^1.4.0\",\n    \"uuid\": \"^13.0.0\",\n    \"vaul\": \"^1.1.2\",\n    \"xlsx\": \"^0.18.5\",\n    \"zod\": \"^4.3.5\"\n  },\n  \"devDependencies\": {\n    \"@react-dev-inspector/babel-plugin\": \"^2.0.1\",\n    \"@react-dev-inspector/middleware\": \"^2.0.1\",\n    \"@tailwindcss/postcss\": \"^4\",\n    \"@types/node\": \"^20\",\n    \"@types/pg\": \"^8.16.0\",\n    \"@types/react\": \"^19\",\n    \"@types/react-dom\": \"^19\",\n    \"eslint\": \"^9\",\n    \"eslint-config-next\": \"16.1.1\",\n    \"only-allow\": \"^1.2.2\",\n    \"react-dev-inspector\": \"^2.0.1\",\n    \"shadcn\": \"latest\",\n    \"tailwindcss\": \"^4\",\n    \"typescript\": \"^5\"\n  },\n  \"packageManager\": \"pnpm@9.0.0\",\n  \"engines\": {\n    \"pnpm\": \">=9.0.0\"\n  },\n  \"pnpm\": {\n    \"overrides\": {\n      \"esbuild\": \"^0.25.12\"\n    }\n  }\n}\n"
+  },
+  {
+    "id": "7620785661309894665",
+    "name": "New Test Doc",
+    "fileName": "package.json",
+    "fileType": "application/octet-stream",
+    "size": 3284,
+    "docIds": [
+      "7620785661309894665"
+    ],
+    "tableName": "coze_doc_knowledge",
+    "createdAt": "2026-03-24T11:42:45.760Z",
+    "content": "{\n  \"name\": \"projects\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"build\": \"bash ./scripts/build.sh\",\n    \"dev\": \"bash ./scripts/dev.sh\",\n    \"preinstall\": \"npx only-allow pnpm\",\n    \"lint\": \"eslint\",\n    \"start\": \"bash ./scripts/start.sh\",\n    \"ts-check\": \"tsc -p tsconfig.json\",\n    \"test:api\": \"node scripts/test-api-routes.mjs\",\n    \"migrate:api\": \"node scripts/migrate-api-routes.mjs\",\n    \"validate:env\": \"node scripts/validate-env.mjs\",\n    \"validate:env:prod\": \"node scripts/validate-env.mjs --prod\"\n  },\n  \"dependencies\": {\n    \"@aws-sdk/client-s3\": \"^3.958.0\",\n    \"@aws-sdk/lib-storage\": \"^3.958.0\",\n    \"@hookform/resolvers\": \"^5.2.2\",\n    \"@radix-ui/react-accordion\": \"^1.2.12\",\n    \"@radix-ui/react-alert-dialog\": \"^1.1.15\",\n    \"@radix-ui/react-aspect-ratio\": \"^1.1.8\",\n    \"@radix-ui/react-avatar\": \"^1.1.11\",\n    \"@radix-ui/react-checkbox\": \"^1.3.3\",\n    \"@radix-ui/react-collapsible\": \"^1.1.12\",\n    \"@radix-ui/react-context-menu\": \"^2.2.16\",\n    \"@radix-ui/react-dialog\": \"^1.1.15\",\n    \"@radix-ui/react-dropdown-menu\": \"^2.1.16\",\n    \"@radix-ui/react-hover-card\": \"^1.1.15\",\n    \"@radix-ui/react-label\": \"^2.1.8\",\n    \"@radix-ui/react-menubar\": \"^1.1.16\",\n    \"@radix-ui/react-navigation-menu\": \"^1.2.14\",\n    \"@radix-ui/react-popover\": \"^1.1.15\",\n    \"@radix-ui/react-progress\": \"^1.1.8\",\n    \"@radix-ui/react-radio-group\": \"^1.3.8\",\n    \"@radix-ui/react-scroll-area\": \"^1.2.10\",\n    \"@radix-ui/react-select\": \"^2.2.6\",\n    \"@radix-ui/react-separator\": \"^1.1.8\",\n    \"@radix-ui/react-slider\": \"^1.3.6\",\n    \"@radix-ui/react-slot\": \"^1.2.4\",\n    \"@radix-ui/react-switch\": \"^1.2.6\",\n    \"@radix-ui/react-tabs\": \"^1.1.13\",\n    \"@radix-ui/react-toggle\": \"^1.1.10\",\n    \"@radix-ui/react-toggle-group\": \"^1.1.11\",\n    \"@radix-ui/react-tooltip\": \"^1.2.8\",\n    \"@types/uuid\": \"^11.0.0\",\n    \"class-variance-authority\": \"^0.7.1\",\n    \"clsx\": \"^2.1.1\",\n    \"cmdk\": \"^1.1.1\",\n    \"coze-coding-dev-sdk\": \"^0.7.15\",\n    \"date-fns\": \"^4.1.0\",\n    \"drizzle-kit\": \"^0.31.8\",\n    \"drizzle-orm\": \"^0.45.1\",\n    \"drizzle-zod\": \"^0.8.3\",\n    \"embla-carousel-react\": \"^8.6.0\",\n    \"input-otp\": \"^1.4.2\",\n    \"lucide-react\": \"^0.468.0\",\n    \"mammoth\": \"^1.11.0\",\n    \"marked\": \"^17.0.1\",\n    \"next\": \"16.1.1\",\n    \"next-themes\": \"^0.4.6\",\n    \"pdf-parse\": \"^2.4.5\",\n    \"pg\": \"^8.16.3\",\n    \"react\": \"19.2.3\",\n    \"react-day-picker\": \"^9.13.0\",\n    \"react-dom\": \"19.2.3\",\n    \"react-hook-form\": \"^7.70.0\",\n    \"react-resizable-panels\": \"^4.2.0\",\n    \"recharts\": \"2.15.4\",\n    \"sonner\": \"^2.0.7\",\n    \"tailwind-merge\": \"^2.6.0\",\n    \"tw-animate-css\": \"^1.4.0\",\n    \"uuid\": \"^13.0.0\",\n    \"vaul\": \"^1.1.2\",\n    \"xlsx\": \"^0.18.5\",\n    \"zod\": \"^4.3.5\"\n  },\n  \"devDependencies\": {\n    \"@react-dev-inspector/babel-plugin\": \"^2.0.1\",\n    \"@react-dev-inspector/middleware\": \"^2.0.1\",\n    \"@tailwindcss/postcss\": \"^4\",\n    \"@types/node\": \"^20\",\n    \"@types/pg\": \"^8.16.0\",\n    \"@types/react\": \"^19\",\n    \"@types/react-dom\": \"^19\",\n    \"eslint\": \"^9\",\n    \"eslint-config-next\": \"16.1.1\",\n    \"only-allow\": \"^1.2.2\",\n    \"react-dev-inspector\": \"^2.0.1\",\n    \"shadcn\": \"latest\",\n    \"tailwindcss\": \"^4\",\n    \"typescript\": \"^5\"\n  },\n  \"packageManager\": \"pnpm@9.0.0\",\n  \"engines\": {\n    \"pnpm\": \">=9.0.0\"\n  },\n  \"pnpm\": {\n    \"overrides\": {\n      \"esbuild\": \"^0.25.12\"\n    }\n  }\n}\n"
+  },
+  {
+    "id": "7620781308104556584",
+    "name": "README",
+    "fileName": "README.md",
+    "fileType": "text/markdown",
+    "size": 7317,
+    "docIds": [
+      "7620781308104556584"
+    ],
+    "tableName": "coze_doc_knowledge",
+    "createdAt": "2026-03-24T11:34:30.067Z"
+  },
+  {
+    "id": "7620779488493764623",
+    "name": "README Doc",
+    "fileName": "README.md",
+    "fileType": "application/octet-stream",
+    "size": 21176,
+    "docIds": [
+      "7620779488493764623"
+    ],
+    "tableName": "coze_doc_knowledge",
+    "createdAt": "2026-03-24T11:33:07.168Z"
+  },
+  {
+    "id": "7620783105464336434",
+    "name": "Test Doc",
+    "fileName": "package.json",
+    "fileType": "application/octet-stream",
+    "size": 3284,
+    "docIds": [
+      "7620783105464336434"
+    ],
+    "tableName": "coze_doc_knowledge",
+    "createdAt": "2026-03-24T11:32:31.665Z"
+  }
+]
