@@ -72,6 +72,22 @@ export interface TradeOrder {
   expectedDelivery?: string;
 }
 
+export interface TradeSupplier {
+  id: string;
+  name: string;
+  contactPerson: string;
+  email: string;
+  phone: string;
+  address: string;
+  country: string;
+  status: "active" | "inactive" | "pending";
+  rating: number;
+  products: string[];
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface SalesData {
   month: string;
   revenue: number;
@@ -90,6 +106,7 @@ export interface ProductSales {
 export interface RegionData {
   name: string;
   revenue: number;
+  orders: number;
   percentage: number;
   color: string;
 }
@@ -289,23 +306,138 @@ const SEED_PRODUCTS: TradeProduct[] = [
   },
 ];
 
+const SEED_SUPPLIERS: TradeSupplier[] = [
+  {
+    id: "supp_001",
+    name: "深圳电子制造有限公司",
+    contactPerson: "王经理",
+    email: "sales@sz-electronics.com",
+    phone: "+86 755 1234 5678",
+    address: "深圳市宝安区西乡街道",
+    country: "中国",
+    status: "active",
+    rating: 4.5,
+    products: ["智能无线耳机 Pro", "便携充电宝 20000mAh"],
+    notes: "主要电子产品供应商，质量稳定",
+    createdAt: "2023-10-15",
+    updatedAt: "2024-02-28",
+  },
+  {
+    id: "supp_002",
+    name: "广东智能设备厂",
+    contactPerson: "李总",
+    email: "contact@gd-smart.com",
+    phone: "+86 20 8765 4321",
+    address: "广州市天河区珠江新城",
+    country: "中国",
+    status: "active",
+    rating: 4.8,
+    products: ["智能家居套装", "防水运动手表"],
+    notes: "高端智能设备供应商，交货准时",
+    createdAt: "2023-11-20",
+    updatedAt: "2024-03-05",
+  },
+  {
+    id: "supp_003",
+    name: "香港环球贸易公司",
+    contactPerson: "陈小姐",
+    email: "info@hk-global.com",
+    phone: "+852 1234 5678",
+    address: "香港中环",
+    country: "中国",
+    status: "pending",
+    rating: 0,
+    products: [],
+    notes: "新供应商，正在评估中",
+    createdAt: "2024-02-10",
+    updatedAt: "2024-02-10",
+  },
+];
+
 // ==========================================
 // 数据库 Seeder（仅在表为空时执行）
 // ==========================================
 
 let seedPromise: Promise<void> | null = null;
+let seedCompleted = false;
+
+const SEED_STATUS_KEY = "trade_data_seed_completed";
+
+async function isSeedCompleted(db: any): Promise<boolean> {
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS seed_status (
+        key TEXT PRIMARY KEY,
+        value TEXT,
+        updatedAt TEXT
+      )
+    `);
+    const row = db.prepare("SELECT value FROM seed_status WHERE key = ?").get(SEED_STATUS_KEY);
+    return row?.value === "true";
+  } catch {
+    return false;
+  }
+}
+
+async function markSeedCompleted(db: any): Promise<void> {
+  try {
+    db.prepare(`
+      INSERT OR REPLACE INTO seed_status (key, value, updatedAt)
+      VALUES (?, ?, ?)
+    `).run(SEED_STATUS_KEY, "true", new Date().toISOString());
+  } catch (error) {
+    logger.warn("标记 seed 完成状态失败:", error);
+  }
+}
 
 async function ensureSeedData(): Promise<void> {
-  if (seedPromise) return seedPromise;
+  if (seedCompleted && seedPromise) return seedPromise;
+
+  if (seedPromise) {
+    try {
+      await seedPromise;
+      if (seedCompleted) return;
+    } catch {
+      // seed 失败，重置后重试
+    }
+  }
 
   seedPromise = (async () => {
     try {
       const db = await getDb(null);
 
+      // 检查持久化的 seed 状态
+      const alreadyCompleted = await isSeedCompleted(db);
+      if (alreadyCompleted) {
+        seedCompleted = true;
+        return;
+      }
+
+      // 确保所有表存在（幂等操作）
+      db.exec("CREATE TABLE IF NOT EXISTS trade_suppliers (id TEXT PRIMARY KEY, name TEXT, contactPerson TEXT, email TEXT, phone TEXT, address TEXT, country TEXT, status TEXT DEFAULT 'active', rating REAL DEFAULT 0, products TEXT DEFAULT '[]', notes TEXT DEFAULT '', createdAt TEXT, updatedAt TEXT)");
+
       // 检查是否已有数据
       const count = db.prepare("SELECT COUNT(*) as cnt FROM trade_customers").get() as { cnt: number };
       if (count.cnt > 0) {
+        // 即使客户数据已存在，也需要确保供应商表有种子数据
+        const suppCount = db.prepare("SELECT COUNT(*) as cnt FROM trade_suppliers").get() as { cnt: number };
+        if (suppCount.cnt === 0) {
+          logger.info("供应商表为空，补充 seed...");
+          const insertSupplier = db.prepare(`
+            INSERT INTO trade_suppliers (id, name, contactPerson, email, phone, address, country, status, rating, products, notes, createdAt, updatedAt)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          for (const s of SEED_SUPPLIERS) {
+            insertSupplier.run(
+              s.id, s.name, s.contactPerson, s.email, s.phone, s.address,
+              s.country, s.status, s.rating, JSON.stringify(s.products), s.notes,
+              s.createdAt, s.updatedAt
+            );
+          }
+        }
         logger.info("贸易数据已存在，跳过 seed");
+        seedCompleted = true;
+        await markSeedCompleted(db);
         return;
       }
 
@@ -382,8 +514,28 @@ async function ensureSeedData(): Promise<void> {
       }
 
       logger.info("贸易数据 seed 完成");
+
+      // Seed 供应商
+      const insertSupplier = db.prepare(`
+        INSERT INTO trade_suppliers (id, name, contactPerson, email, phone, address, country, status, rating, products, notes, createdAt, updatedAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      for (const s of SEED_SUPPLIERS) {
+        insertSupplier.run(
+          s.id, s.name, s.contactPerson, s.email, s.phone, s.address,
+          s.country, s.status, s.rating, JSON.stringify(s.products), s.notes,
+          s.createdAt, s.updatedAt
+        );
+      }
+
+      logger.info("供应商数据 seed 完成");
+      seedCompleted = true;
+      await markSeedCompleted(db);
     } catch (error) {
+      seedPromise = null;
       logger.error("贸易数据 seed 失败:", error);
+      throw error;
     }
   })();
 
@@ -597,6 +749,7 @@ export class TradeDataManager {
       data.shippingAddress || "", data.notes || "",
       now, now
     );
+    await this.recalculateCustomerStats(data.customerId || "");
     return (await this.getOrderById(id))!;
   }
 
@@ -605,10 +758,12 @@ export class TradeDataManager {
     const existing = await this.getOrderById(id);
     if (!existing) return undefined;
 
+    const oldCustomerId = existing.customerId;
     const sets: string[] = [];
     const values: any[] = [];
 
     const fields: Record<string, any> = {
+      customerId: data.customerId,
       customerName: data.customerName,
       totalAmount: data.total,
       status: data.status,
@@ -636,12 +791,115 @@ export class TradeDataManager {
     if (sets.length === 0) return existing;
     values.push(id);
     db.prepare(`UPDATE trade_orders SET ${sets.join(", ")} WHERE id = ?`).run(...values);
+
+    const newCustomerId = data.customerId !== undefined ? data.customerId : oldCustomerId;
+    if (data.customerId !== undefined && data.customerId !== oldCustomerId) {
+      await this.recalculateCustomerStats(oldCustomerId);
+      await this.recalculateCustomerStats(newCustomerId);
+    } else if (data.total !== undefined) {
+      await this.recalculateCustomerStats(oldCustomerId);
+    }
+
     return this.getOrderById(id);
   }
 
   async deleteOrder(id: string): Promise<boolean> {
     const db = await getDb(null);
+    const order = await this.getOrderById(id);
     const result = db.prepare("DELETE FROM trade_orders WHERE id = ?").run(id);
+    if (result.changes > 0 && order) {
+      await this.recalculateCustomerStats(order.customerId);
+    }
+    return result.changes > 0;
+  }
+
+  private async recalculateCustomerStats(customerId: string): Promise<void> {
+    if (!customerId) return;
+    const db = await getDb(null);
+    const result = db.prepare(`
+      SELECT COUNT(*) as count, COALESCE(SUM(totalAmount), 0) as total
+      FROM trade_orders
+      WHERE customerId = ?
+    `).get(customerId) as { count: number; total: number };
+
+    db.prepare(`
+      UPDATE trade_customers
+      SET totalOrders = ?, totalAmount = ?
+      WHERE id = ?
+    `).run(result.count, result.total, customerId);
+  }
+
+  // ------------------------------------------
+  // 供应商 CRUD
+  // ------------------------------------------
+
+  async getSuppliers(): Promise<TradeSupplier[]> {
+    const db = await getDb(null);
+    await ensureSeedData();
+    const rows = db.prepare("SELECT * FROM trade_suppliers ORDER BY createdAt DESC").all() as any[];
+    return rows.map(this.rowToSupplier);
+  }
+
+  async getSupplierById(id: string): Promise<TradeSupplier | undefined> {
+    const db = await getDb(null);
+    await ensureSeedData();
+    const row = db.prepare("SELECT * FROM trade_suppliers WHERE id = ?").get(id) as any;
+    return row ? this.rowToSupplier(row) : undefined;
+  }
+
+  async createSupplier(data: Partial<TradeSupplier>): Promise<TradeSupplier> {
+    const db = await getDb(null);
+    const id = data.id || generateId();
+    const now = new Date().toISOString();
+    db.prepare(`
+      INSERT INTO trade_suppliers (id, name, contactPerson, email, phone, address, country, status, rating, products, notes, createdAt, updatedAt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      id, data.name || "", data.contactPerson || "", data.email || "",
+      data.phone || "", data.address || "", data.country || "",
+      data.status || "active", data.rating || 0,
+      JSON.stringify(data.products || []), data.notes || "",
+      now, now
+    );
+    return (await this.getSupplierById(id))!;
+  }
+
+  async updateSupplier(id: string, data: Partial<TradeSupplier>): Promise<TradeSupplier | undefined> {
+    const db = await getDb(null);
+    const existing = await this.getSupplierById(id);
+    if (!existing) return undefined;
+
+    const sets: string[] = [];
+    const values: any[] = [];
+
+    const fields: Record<string, any> = {
+      name: data.name, contactPerson: data.contactPerson, email: data.email,
+      phone: data.phone, address: data.address, country: data.country,
+      status: data.status, rating: data.rating, notes: data.notes,
+      products: data.products ? JSON.stringify(data.products) : undefined,
+    };
+
+    for (const [key, value] of Object.entries(fields)) {
+      if (value !== undefined) {
+        sets.push(`${key} = ?`);
+        values.push(value);
+      }
+    }
+
+    if (sets.length > 0) {
+      sets.push("updatedAt = ?");
+      values.push(new Date().toISOString());
+    }
+
+    if (sets.length === 0) return existing;
+    values.push(id);
+    db.prepare(`UPDATE trade_suppliers SET ${sets.join(", ")} WHERE id = ?`).run(...values);
+    return this.getSupplierById(id);
+  }
+
+  async deleteSupplier(id: string): Promise<boolean> {
+    const db = await getDb(null);
+    const result = db.prepare("DELETE FROM trade_suppliers WHERE id = ?").run(id);
     return result.changes > 0;
   }
 
@@ -655,43 +913,23 @@ export class TradeDataManager {
 
     const rows = db.prepare(`
       SELECT
-        substr(createdAt, 1, 7) as month,
-        SUM(totalAmount) as revenue,
-        COUNT(*) as orders
-      FROM trade_orders
-      WHERE status NOT IN ('cancelled', 'returned')
-      GROUP BY substr(createdAt, 1, 7)
-      ORDER BY month DESC
+        substr(o.createdAt, 1, 7) as month,
+        SUM(o.totalAmount) as revenue,
+        COUNT(*) as orders,
+        COUNT(DISTINCT o.customerId) as customers
+      FROM trade_orders o
+      WHERE o.status NOT IN ('cancelled', 'returned')
+      GROUP BY substr(o.createdAt, 1, 7)
+      ORDER BY month ASC
     `).all() as any[];
 
     const result: SalesData[] = rows.map(row => ({
       month: row.month,
       revenue: Math.round(row.revenue || 0),
       orders: row.orders || 0,
-      customers: Math.max(1, Math.round(row.orders * 0.6)),
+      customers: row.customers || 0,
       avgOrderValue: row.orders > 0 ? Math.round(row.revenue / row.orders) : 0,
     }));
-
-    // 如果实际数据不足 12 个月，补充模拟月度数据
-    if (result.length < 6) {
-      const now = new Date();
-      for (let i = 11; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-        if (!result.find(r => r.month === monthKey)) {
-          const baseRevenue = 80000 + Math.floor(Math.random() * 150000);
-          const orders = Math.round(baseRevenue / (1000 + Math.floor(Math.random() * 500)));
-          result.push({
-            month: monthKey,
-            revenue: baseRevenue,
-            orders,
-            customers: Math.round(orders * 0.6),
-            avgOrderValue: orders > 0 ? Math.round(baseRevenue / orders) : 0,
-          });
-        }
-      }
-      result.sort((a, b) => a.month.localeCompare(b.month));
-    }
 
     return months ? result.slice(-months) : result;
   }
@@ -730,12 +968,15 @@ export class TradeDataManager {
     const db = await getDb(null);
     await ensureSeedData();
 
-    // 从客户数据按国家聚合
     const rows = db.prepare(`
-      SELECT country, SUM(totalAmount) as revenue
-      FROM trade_customers
-      WHERE status = 'active'
-      GROUP BY country
+      SELECT
+        c.country as country,
+        SUM(o.totalAmount) as revenue,
+        COUNT(DISTINCT o.id) as orders
+      FROM trade_orders o
+      JOIN trade_customers c ON o.customerId = c.id
+      WHERE o.status NOT IN ('cancelled', 'returned')
+      GROUP BY c.country
       ORDER BY revenue DESC
     `).all() as any[];
 
@@ -744,21 +985,15 @@ export class TradeDataManager {
 
     if (rows.length > 0) {
       return rows.map((row: any, i: number) => ({
-        name: row.country,
+        name: row.country || "未知",
         revenue: Math.round(row.revenue || 0),
+        orders: row.orders || 0,
         percentage: totalRevenue > 0 ? Math.round((row.revenue / totalRevenue) * 10000) / 100 : 0,
         color: colors[i % colors.length],
       }));
     }
 
-    // 如果没有客户数据，返回默认区域数据
-    return [
-      { name: "北美", revenue: 980000, percentage: 35, color: "#3b82f6" },
-      { name: "欧洲", revenue: 700000, percentage: 25, color: "#10b981" },
-      { name: "亚太", revenue: 560000, percentage: 20, color: "#f59e0b" },
-      { name: "中国", revenue: 420000, percentage: 15, color: "#ef4444" },
-      { name: "其他", revenue: 140000, percentage: 5, color: "#8b5cf6" },
-    ];
+    return [];
   }
 
   async getDashboardStats(): Promise<DashboardStats> {
@@ -1021,6 +1256,23 @@ export class TradeDataManager {
       createdAt: row.createdAt || row.created_at || "",
       updatedAt: row.updatedAt || row.updated_at || "",
       expectedDelivery: undefined,
+    };
+  }
+  private rowToSupplier(row: any): TradeSupplier {
+    return {
+      id: row.id,
+      name: row.name || "",
+      contactPerson: row.contactPerson || "",
+      email: row.email || "",
+      phone: row.phone || "",
+      address: row.address || "",
+      country: row.country || "",
+      status: row.status || "active",
+      rating: row.rating || 0,
+      products: safeParseJSON<string[]>(row.products, []),
+      notes: row.notes || "",
+      createdAt: row.createdAt || "",
+      updatedAt: row.updatedAt || "",
     };
   }
 }

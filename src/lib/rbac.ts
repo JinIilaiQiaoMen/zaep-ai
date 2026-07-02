@@ -1,6 +1,9 @@
-import { createLogger } from '@/lib/logger';
-
-const logger = createLogger('rbac');
+const logger = {
+  info: (...args: any[]) => console.log('[rbac] [INFO]', ...args),
+  warn: (...args: any[]) => console.warn('[rbac] [WARN]', ...args),
+  error: (...args: any[]) => console.error('[rbac] [ERROR]', ...args),
+  debug: (...args: any[]) => console.debug('[rbac] [DEBUG]', ...args),
+};
 
 export type PermissionAction = 'create' | 'read' | 'update' | 'delete' | 'manage' | 'execute';
 

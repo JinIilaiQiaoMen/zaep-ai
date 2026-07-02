@@ -337,11 +337,40 @@ const priorityConfig: Record<string, { label: string; color: string }> = {
 };
 
 export default function EmailsPage() {
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
-  const [autoReplyRules, setAutoReplyRules] = useState<AutoReplyRule[]>(initialAutoReplyRules);
+  const [messages, setMessages] = useState<Message[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("emails_messages");
+        if (stored) return JSON.parse(stored);
+      } catch {}
+    }
+    return initialMessages;
+  });
+  const [autoReplyRules, setAutoReplyRules] = useState<AutoReplyRule[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("emails_rules");
+        if (stored) return JSON.parse(stored);
+      } catch {}
+    }
+    return initialAutoReplyRules;
+  });
   const [platformFilter, setPlatformFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedMessage, setSelectedMessage] = useState<Message | null>(null);
+  
+  // 持久化消息到 localStorage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("emails_messages", JSON.stringify(messages));
+    }
+  }, [messages]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("emails_rules", JSON.stringify(autoReplyRules));
+    }
+  }, [autoReplyRules]);
   
   // 对话框状态
   const [isReplyDialogOpen, setIsReplyDialogOpen] = useState(false);
@@ -362,9 +391,15 @@ export default function EmailsPage() {
   });
 
   // 已连接的平台
-  const [connectedPlatforms, setConnectedPlatforms] = useState<string[]>([
-    "taobao", "xiaohongshu", "amazon", "facebook", "whatsapp"
-  ]);
+  const [connectedPlatforms, setConnectedPlatforms] = useState<string[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("emails_platforms");
+        if (stored) return JSON.parse(stored);
+      } catch {}
+    }
+    return ["taobao", "xiaohongshu", "amazon", "facebook", "whatsapp"];
+  });
 
   // 自动回复总开关
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(true);

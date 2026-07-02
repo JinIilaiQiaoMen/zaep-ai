@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { MainLayout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -127,6 +128,7 @@ const BILL_STATUS_MAP: Record<string, { label: string; variant: "default" | "sec
 };
 
 export default function SubscriptionManagePage() {
+  const router = useRouter();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [status, setStatus] = useState<SubscriptionStatus | null>(null);
   const [bills, setBills] = useState<Bill[]>([]);
@@ -188,7 +190,7 @@ export default function SubscriptionManagePage() {
 
   const handleSubscribe = async (planId: string) => {
     if (!organizationId) {
-      window.location.href = "/login";
+      router.push("/login");
       return;
     }
 

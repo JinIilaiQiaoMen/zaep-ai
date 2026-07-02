@@ -5,7 +5,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { getLLMConfigFromEnv } from "@/lib/llm-client";
+import { getActiveLLMConfig } from "@/lib/model-registry";
 import { rateLimit } from "@/lib/api-security";
 import { getUserFromRequest } from "@/lib/auth";
 
@@ -59,8 +59,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 获取 LLM 配置
-    const config = getLLMConfigFromEnv();
+    // 获取 LLM 配置（通过 AI 能力中台）
+    const config = getActiveLLMConfig();
     const targetModel = model || config.model;
 
     // 构建请求到 LLM API
@@ -169,7 +169,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const config = getLLMConfigFromEnv();
+    const config = getActiveLLMConfig();
     const isOllama = config.endpoint.includes("localhost:11434") ||
                      config.endpoint.includes("ollama");
 

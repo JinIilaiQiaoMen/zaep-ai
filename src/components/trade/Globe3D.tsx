@@ -4,7 +4,7 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-interface CountryData {
+export interface CountryData {
   id: string;
   name: string;
   lat: number;
@@ -15,7 +15,30 @@ interface CountryData {
   orders: number;
 }
 
-const countryData: CountryData[] = [
+const COUNTRY_COORDS: Record<string, { lat: number; lng: number }> = {
+  美国: { lat: 37.0902, lng: -95.7129 },
+  中国: { lat: 35.8617, lng: 104.1954 },
+  德国: { lat: 51.1657, lng: 10.4515 },
+  英国: { lat: 55.3781, lng: -3.4360 },
+  日本: { lat: 36.2048, lng: 138.2529 },
+  法国: { lat: 46.2276, lng: 2.2137 },
+  澳大利亚: { lat: -25.2744, lng: 133.7751 },
+  加拿大: { lat: 56.1304, lng: -106.3468 },
+  巴西: { lat: -14.2350, lng: -51.9253 },
+  印度: { lat: 20.5937, lng: 78.9629 },
+  韩国: { lat: 35.9078, lng: 127.7669 },
+  俄罗斯: { lat: 61.5240, lng: 105.3188 },
+  意大利: { lat: 41.8719, lng: 12.5674 },
+  西班牙: { lat: 40.4637, lng: -3.7492 },
+  墨西哥: { lat: 23.6345, lng: -102.5528 },
+  新加坡: { lat: 1.3521, lng: 103.8198 },
+  阿联酋: { lat: 23.4241, lng: 53.8478 },
+  南非: { lat: -30.5595, lng: 22.9375 },
+  荷兰: { lat: 52.1326, lng: 5.2913 },
+  瑞士: { lat: 46.8182, lng: 8.2275 },
+};
+
+const DEFAULT_COUNTRY_DATA: CountryData[] = [
   { id: "us", name: "美国", lat: 37.0902, lng: -95.7129, value: 45, color: "#3b82f6", revenue: 450000, orders: 320 },
   { id: "cn", name: "中国", lat: 35.8617, lng: 104.1954, value: 38, color: "#ef4444", revenue: 380000, orders: 280 },
   { id: "de", name: "德国", lat: 51.1657, lng: 10.4515, value: 28, color: "#10b981", revenue: 280000, orders: 190 },
@@ -37,11 +60,12 @@ const latLngToVector3 = (lat: number, lng: number, radius: number): THREE.Vector
   return new THREE.Vector3(x, y, z);
 };
 
-export default function Globe3D({
-  onCountrySelect,
-}: {
+interface Globe3DProps {
+  data?: CountryData[];
   onCountrySelect?: (data: CountryData | null) => void;
-}) {
+}
+
+export default function Globe3D({ data, onCountrySelect }: Globe3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -52,9 +76,87 @@ export default function Globe3D({
   const raycasterRef = useRef(new THREE.Raycaster());
   const mouseRef = useRef(new THREE.Vector2());
   const countryMeshesRef = useRef<Map<string, THREE.Mesh>>(new Map());
+  const markersGroupRef = useRef<THREE.Group | null>(null);
+  const globeGroupRef = useRef<THREE.Group | null>(null);
 
   const onCountrySelectRef = useRef(onCountrySelect);
   onCountrySelectRef.current = onCountrySelect;
+
+  const buildCountryList = useCallback((): CountryData[] => {
+    if (data && data.length > 0) {
+      return data.map((d, i) => {
+        const coords = COUNTRY_COORDS[d.name] || { lat: 0, lng: 0 };
+        return { ...d, lat: d.lat || coords.lat, lng: d.lng || coords.lng };
+      });
+    }
+    return DEFAULT_COUNTRY_DATA;
+  }, [data]);
+
+  const updateMarkers = useCallback((globeGroup: THREE.Group) => {
+    if (markersGroupRef.current) {
+      globeGroup.remove(markersGroupRef.current);
+      markersGroupRef.current.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.geometry?.dispose();
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m) => m.dispose());
+          } else {
+            obj.material?.dispose();
+          }
+        }
+      });
+      markersGroupRef.current = null;
+    }
+    countryMeshesRef.current.clear();
+
+    const markersGroup = new THREE.Group();
+    markersGroupRef.current = markersGroup;
+    globeGroup.add(markersGroup);
+
+    const countryList = buildCountryList();
+    const startPos = latLngToVector3(0, 0, 2.1);
+    const maxValue = Math.max(...countryList.map((c) => c.value), 1);
+
+    countryList.forEach((country) => {
+      const pos = latLngToVector3(country.lat, country.lng, 2.05);
+      const normalizedValue = (country.value / maxValue) * 100;
+      const scale = 0.02 + (normalizedValue / 100) * 0.06;
+
+      const markerGeom = new THREE.SphereGeometry(scale, 16, 16);
+      const markerMat = new THREE.MeshStandardMaterial({
+        color: country.color,
+        emissive: country.color,
+        emissiveIntensity: 0.5,
+        transparent: true,
+        opacity: 0.9,
+      });
+      const markerMesh = new THREE.Mesh(markerGeom, markerMat);
+      markerMesh.position.copy(pos);
+      markerMesh.userData = { country };
+      markersGroup.add(markerMesh);
+      countryMeshesRef.current.set(country.id, markerMesh);
+
+      const markerLight = new THREE.PointLight(country.color, normalizedValue / 10, 3);
+      markerLight.position.copy(pos);
+      markersGroup.add(markerLight);
+
+      const endPos = latLngToVector3(country.lat, country.lng, 2.1);
+      const midPoint = new THREE.Vector3().lerpVectors(startPos, endPos, 0.5).multiplyScalar(1.4);
+      const curvePoints: THREE.Vector3[] = [];
+      for (let i = 0; i <= 50; i++) {
+        const t = i / 50;
+        curvePoints.push(
+          new THREE.Vector3().lerpVectors(
+            new THREE.Vector3().lerpVectors(startPos, midPoint, t),
+            new THREE.Vector3().lerpVectors(midPoint, endPos, t),
+            t
+          )
+        );
+      }
+      const lineMat = new THREE.LineBasicMaterial({ color: country.color, transparent: true, opacity: 0.4 });
+      markersGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curvePoints), lineMat));
+    });
+  }, [buildCountryList]);
 
   const initScene = useCallback(() => {
     if (!containerRef.current) return;
@@ -68,24 +170,20 @@ export default function Globe3D({
       return;
     }
 
-    // Scene
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#0f172a");
     sceneRef.current = scene;
 
-    // Camera
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
     camera.position.set(0, 0, 6);
     cameraRef.current = camera;
 
-    // Renderer
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    // Lights
     scene.add(new THREE.AmbientLight(0xffffff, 0.5));
     const pointLight1 = new THREE.PointLight(0xffffff, 1);
     pointLight1.position.set(10, 10, 10);
@@ -94,7 +192,6 @@ export default function Globe3D({
     pointLight2.position.set(-10, -10, -10);
     scene.add(pointLight2);
 
-    // Stars background
     const starsGeometry = new THREE.BufferGeometry();
     const starPositions: number[] = [];
     for (let i = 0; i < 5000; i++) {
@@ -112,57 +209,20 @@ export default function Globe3D({
     const stars = new THREE.Points(starsGeometry, starsMaterial);
     scene.add(stars);
 
-    // Globe sphere
     const globeGroup = new THREE.Group();
     scene.add(globeGroup);
+    globeGroupRef.current = globeGroup;
 
     const earthGeom = new THREE.SphereGeometry(2, 64, 64);
     const earthMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.8, metalness: 0.2 });
     globeGroup.add(new THREE.Mesh(earthGeom, earthMat));
 
-    // Wireframe glow
     const wireGeom = new THREE.SphereGeometry(2.02, 64, 64);
     const wireMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.1, wireframe: true });
     globeGroup.add(new THREE.Mesh(wireGeom, wireMat));
 
-    // Country markers and connection lines
-    const startPos = latLngToVector3(0, 0, 2.1);
-    countryData.forEach((country) => {
-      const pos = latLngToVector3(country.lat, country.lng, 2.05);
-      const scale = 0.02 + (country.value / 100) * 0.06;
+    updateMarkers(globeGroup);
 
-      // Marker sphere
-      const markerGeom = new THREE.SphereGeometry(scale, 16, 16);
-      const markerMat = new THREE.MeshStandardMaterial({
-        color: country.color, emissive: country.color, emissiveIntensity: 0.5, transparent: true, opacity: 0.9,
-      });
-      const markerMesh = new THREE.Mesh(markerGeom, markerMat);
-      markerMesh.position.copy(pos);
-      markerMesh.userData = { country };
-      globeGroup.add(markerMesh);
-      countryMeshesRef.current.set(country.id, markerMesh);
-
-      // Point light at marker
-      const markerLight = new THREE.PointLight(country.color, country.value / 10, 3);
-      markerLight.position.copy(pos);
-      globeGroup.add(markerLight);
-
-      // Arc line from origin area to country
-      const endPos = latLngToVector3(country.lat, country.lng, 2.1);
-      const midPoint = new THREE.Vector3().lerpVectors(startPos, endPos, 0.5).multiplyScalar(1.4);
-      const curvePoints: THREE.Vector3[] = [];
-      for (let i = 0; i <= 50; i++) {
-        const t = i / 50;
-        curvePoints.push(new THREE.Vector3().lerpVectors(
-          new THREE.Vector3().lerpVectors(startPos, midPoint, t),
-          new THREE.Vector3().lerpVectors(midPoint, endPos, t), t
-        ));
-      }
-      const lineMat = new THREE.LineBasicMaterial({ color: country.color, transparent: true, opacity: 0.4 });
-      globeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curvePoints), lineMat));
-    });
-
-    // Controls
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enablePan = false;
     controls.minDistance = 4;
@@ -171,7 +231,6 @@ export default function Globe3D({
     controls.autoRotateSpeed = 0.5;
     controlsRef.current = controls;
 
-    // Animation loop
     const animate = () => {
       frameIdRef.current = requestAnimationFrame(animate);
       globeGroup.rotation.y += 0.001;
@@ -180,26 +239,30 @@ export default function Globe3D({
     };
     animate();
 
-    // Mouse move handler for hover detection
     const onMouseMove = (event: MouseEvent) => {
       if (!container || !camera || !scene) return;
       const rect = container.getBoundingClientRect();
       mouseRef.current.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       mouseRef.current.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycasterRef.current.setFromCamera(mouseRef.current, camera);
-      const intersects = raycasterRef.current.intersectObjects(Array.from(countryMeshesRef.current.values));
+      const intersects = raycasterRef.current.intersectObjects(Array.from(countryMeshesRef.current.values()));
       if (intersects.length > 0) {
-        const data = intersects[0].object.userData?.country as CountryData;
-        if (data) { setHoveredCountry(data); onCountrySelectRef.current?.(data); }
-      } else { setHoveredCountry(null); onCountrySelectRef.current?.(null); }
+        const d = intersects[0].object.userData?.country as CountryData;
+        if (d) {
+          setHoveredCountry(d);
+          onCountrySelectRef.current?.(d);
+        }
+      } else {
+        setHoveredCountry(null);
+        onCountrySelectRef.current?.(null);
+      }
     };
     container.addEventListener("mousemove", onMouseMove);
 
-    // Resize handler
     const handleResize = () => {
-      if (!container || !camera || !renderer) return;
-      const w = container.clientWidth;
-      const h = container.clientHeight;
+      if (!containerRef.current || !camera || !renderer) return;
+      const w = containerRef.current.clientWidth;
+      const h = containerRef.current.clientHeight;
       if (w === 0 || h === 0) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -211,7 +274,7 @@ export default function Globe3D({
       window.removeEventListener("resize", handleResize);
       container.removeEventListener("mousemove", onMouseMove);
     };
-  }, []);
+  }, [updateMarkers]);
 
   useEffect(() => {
     const cleanup = initScene();
@@ -225,7 +288,6 @@ export default function Globe3D({
         rendererRef.current.dispose();
       }
       controlsRef.current?.dispose();
-      // Dispose Three.js resources
       if (sceneRef.current) {
         sceneRef.current.traverse((obj) => {
           if (obj instanceof THREE.Mesh) {
@@ -239,6 +301,8 @@ export default function Globe3D({
         });
       }
       countryMeshesRef.current.clear();
+      markersGroupRef.current = null;
+      globeGroupRef.current = null;
       sceneRef.current = null;
       cameraRef.current = null;
       rendererRef.current = null;
@@ -246,15 +310,30 @@ export default function Globe3D({
     };
   }, [initScene]);
 
+  useEffect(() => {
+    if (globeGroupRef.current && markersGroupRef.current) {
+      updateMarkers(globeGroupRef.current);
+    }
+  }, [data, updateMarkers]);
+
   return (
     <div className="w-full h-full relative" ref={containerRef}>
       {hoveredCountry && (
         <div className="absolute top-4 left-4 bg-black/90 backdrop-blur-md text-white p-4 rounded-lg border border-white/10 z-10">
           <h3 className="font-bold text-lg mb-2">{hoveredCountry.name}</h3>
           <div className="space-y-1 text-sm">
-            <div className="flex justify-between"><span className="text-gray-400">营收</span><span className="font-semibold">${(hoveredCountry.revenue / 1000).toFixed(1)}K</span></div>
-            <div className="flex justify-between"><span className="text-gray-400">订单</span><span className="font-semibold">{hoveredCountry.orders}</span></div>
-            <div className="flex justify-between"><span className="text-gray-400">占比</span><span className="font-semibold">{hoveredCountry.value}%</span></div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">营收</span>
+              <span className="font-semibold">${(hoveredCountry.revenue / 1000).toFixed(1)}K</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">订单</span>
+              <span className="font-semibold">{hoveredCountry.orders}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">占比</span>
+              <span className="font-semibold">{hoveredCountry.value}%</span>
+            </div>
           </div>
         </div>
       )}

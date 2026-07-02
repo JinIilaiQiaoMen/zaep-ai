@@ -70,7 +70,7 @@ export class CozeLLMClient {
       endpoint: config.endpoint || process.env.LLM_API_URL || "http://localhost:11434",
       apiKey: config.apiKey || process.env.LLM_API_KEY,
       model: config.model || process.env.LLM_MODEL || "qwen2.5:7b",
-      authType: "bearer_token" as const,
+      authType: "none" as const,
     };
     this.client = new OriginalLLMClient(llmConfig);
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { MainLayout } from "@/components/layout";
+import { usePageTitle } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
@@ -88,10 +88,10 @@ const openClawItems = [
 
 export default function AgentConsolePage() {
   const router = useRouter();
+  usePageTitle("智能体控制台");
 
   return (
-    <MainLayout>
-      <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-6 max-w-6xl mx-auto">
         {/* 头部 */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
@@ -182,6 +182,5 @@ export default function AgentConsolePage() {
           </div>
         </div>
       </div>
-    </MainLayout>
   );
 }

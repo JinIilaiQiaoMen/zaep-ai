@@ -12,7 +12,7 @@ export interface LLMConfig {
   endpoint: string;
   apiKey?: string;
   model: string;
-  authType?: "bearer_token" | "api_key";
+  authType?: "bearer_token" | "api_key" | "none";
 }
 
 export interface LLMMessage {
@@ -180,11 +180,22 @@ export class LLMClient {
 }
 
 export function getLLMConfigFromEnv(): LLMConfig {
+  // 优先从 AI 能力中台获取配置
+  try {
+    const { getActiveLLMConfig } = require('./model-registry');
+    const registryConfig = getActiveLLMConfig();
+    if (registryConfig) {
+      return registryConfig;
+    }
+  } catch {
+    // 中台不可用时回退到环境变量
+  }
+
   return {
     endpoint: process.env.LLM_API_URL || "http://localhost:11434",
     apiKey: process.env.LLM_API_KEY,
     model: process.env.LLM_MODEL || "qwen2.5:7b",
-    authType: (process.env.LLM_AUTH_TYPE as "bearer_token" | "api_key") || "bearer_token",
+    authType: (process.env.LLM_AUTH_TYPE as "bearer_token" | "api_key" | "none") || "none",
   };
 }
 
@@ -194,27 +205,27 @@ export function getLLMConfigFromEnv(): LLMConfig {
  */
 export function createLLMClient(config?: Partial<LLMConfig>): LLMClient {
   let fullConfig: LLMConfig;
-  
+
   if (config && config.endpoint && config.apiKey) {
-    // 如果传入了完整配置，直接使用
+    // 如果传入了完整配置（含 apiKey），直接使用
     fullConfig = { ...getLLMConfigFromEnv(), ...config };
   } else {
-    // 从模型注册中心获取
+    // 从 AI 能力中台获取
     try {
       const { getActiveLLMConfig } = require('./model-registry');
       const registryConfig = getActiveLLMConfig();
-      // 如果注册中心有有效的模型配置（有 apiKey 或是 Ollama），使用它
-      if (registryConfig.apiKey || registryConfig.endpoint.includes('localhost:11434')) {
+      // 中台有活跃模型就使用（支持 authType=none 的本地模型如 Ollama）
+      if (registryConfig) {
         fullConfig = { ...registryConfig, ...config };
       } else {
         fullConfig = { ...getLLMConfigFromEnv(), ...config };
       }
     } catch {
-      // 注册中心不可用时回退到环境变量
+      // 中台不可用时回退到环境变量
       fullConfig = { ...getLLMConfigFromEnv(), ...config };
     }
   }
-  
+
   return new LLMClient(fullConfig);
 }
 

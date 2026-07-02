@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { MainLayout } from "@/components/layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -166,6 +167,8 @@ interface Task {
 }
 
 export function DashboardContent() {
+  const router = useRouter();
+
   // 数据状态
   const [stats, setStats] = useState<Stats>({
     activeAgents: 0,
@@ -535,7 +538,7 @@ export function DashboardContent() {
                         if (item.details?.taskId) {
                           viewTaskDetail(item.details.taskId);
                         } else {
-                          window.location.href = item.href;
+                          router.push(item.href);
                         }
                       }}
                     >

@@ -3,7 +3,7 @@ import { agentManager } from "@/storage/database";
 import { conversationManager } from "@/storage/database";
 import { knowledgeBaseManager } from "@/storage/database";
 import { taskDeliverableManager } from "@/storage/database";
-import { LLMClient, getLLMConfigFromEnv } from "@/lib/llm-client";
+import { LLMClient, createLLMClient } from "@/lib/llm-client";
 
 /**
  * POST /api/chat - 与智能体对话（流式输出）
@@ -53,9 +53,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 初始化 LLM 客户端
-    const llmConfig = getLLMConfigFromEnv();
-    const llmClient = new LLMClient(llmConfig);
+    // 初始化 LLM 客户端（通过 AI 能力中台获取配置）
+    const llmClient = createLLMClient();
 
     // 构建消息历史
     const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [];

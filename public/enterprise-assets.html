@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>企业资产管理系统</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+<style>
+/* ==================== CSS Variables ==================== */
+:root {
+  --sidebar-bg: #1f2937;
+  --sidebar-hover: #374151;
+  --sidebar-active: #4f46e5;
+  --sidebar-text: #d1d5db;
+  --sidebar-text-active: #ffffff;
+  --primary: #4f46e5;
+  --primary-light: #6366f1;
+  --primary-dark: #4338ca;
+  --success: #10b981;
+  --success-light: #d1fae5;
+  --info: #3b82f6;
+  --info-light: #dbeafe;
+  --warning: #f59e0b;
+  --warning-light: #fef3c7;
+  --danger: #ef4444;
+  --danger-light: #fee2e2;
+  --secondary: #6b7280;
+  --bg-main: #f3f4f6;
+  --bg-card: #ffffff;
+  --border: #e5e7eb;
+  --text: #111827;
+  --text-secondary: #6b7280;
+  --text-muted: #9ca3af;
+  --radius: 0.5rem;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+  --shadow-lg: 0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05);
+  --transition: all 0.2s ease;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; display: flex; min-height: 100vh; background: var(--bg-main); color: var(--text); }
+
+/* ==================== Sidebar ==================== */
+.sidebar { width: 250px; min-width: 250px; background: var(--sidebar-bg); color: var(--sidebar-text); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 100; transition: var(--transition); }
+.sidebar-header { padding: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sidebar-header h1 { font-size: 1.25rem; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 0.5rem; }
+.sidebar-header h1 i { color: var(--primary-light); }
+.sidebar-header p { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; }
+.sidebar-nav { flex: 1; padding: 0.75rem 0; overflow-y: auto; }
+.nav-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1.5rem; cursor: pointer; transition: var(--transition); color: var(--sidebar-text); font-size: 0.9rem; border-left: 3px solid transparent; }
+.nav-item:hover { background: var(--sidebar-hover); color: var(--sidebar-text-active); }
+.nav-item.active { background: rgba(79,70,229,0.15); color: var(--sidebar-text-active); border-left-color: var(--sidebar-active); }
+.nav-item i { width: 20px; text-align: center; }
+
+/* ==================== Main Content ==================== */
+.main-content { margin-left: 250px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { background: var(--bg-card); border-bottom: 1px solid var(--border); padding: 0 1.5rem; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+.topbar h2 { font-size: 1.15rem; font-weight: 600; }
+.topbar-right { display: flex; align-items: center; gap: 1rem; font-size: 0.85rem; color: var(--text-secondary); }
+.page-content { flex: 1; padding: 1.5rem; overflow-y: auto; }
+
+/* ==================== Pages ==================== */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ==================== Stats Cards ==================== */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.stat-card { background: var(--bg-card); border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow); display: flex; align-items: center; gap: 1rem; transition: var(--transition); }
+.stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.stat-card .icon { width: 48px; height: 48px; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+.stat-card .icon.blue { background: var(--info-light); color: var(--info); }
+.stat-card .icon.green { background: var(--success-light); color: var(--success); }
+.stat-card .icon.yellow { background: var(--warning-light); color: var(--warning); }
+.stat-card .icon.red { background: var(--danger-light); color: var(--danger); }
+.stat-card .info { flex: 1; }
+.stat-card .info .label { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.2rem; }
+.stat-card .info .value { font-size: 1.5rem; font-weight: 700; }
+
+/* ==================== Charts Row ==================== */
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+.chart-card { background: var(--bg-card); border-radius: var(--radius); padding: 1.25rem; box-shadow: var(--shadow); }
+.chart-card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 1rem; color: var(--text); }
+
+/* ==================== Cards ==================== */
+.card { background: var(--bg-card); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.card-header h3 { font-size: 0.95rem; font-weight: 600; }
+.card-body { padding: 1.25rem; }
+
+/* ==================== Toolbar ==================== */
+.toolbar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.toolbar .search-box { position: relative; flex: 1; min-width: 200px; max-width: 320px; }
+.toolbar .search-box input { width: 100%; padding: 0.5rem 0.75rem 0.5rem 2.25rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.85rem; outline: none; transition: var(--transition); }
+.toolbar .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+.toolbar .search-box i { position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.85rem; }
+.toolbar select { padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.85rem; outline: none; background: var(--bg-card); cursor: pointer; }
+
+/* ==================== Buttons ==================== */
+.btn { padding: 0.5rem 1rem; border-radius: var(--radius); border: none; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; transition: var(--transition); font-weight: 500; }
+.btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-info { background: var(--info); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-secondary { background: #e5e7eb; color: var(--text); }
+.btn-secondary:hover { background: #d1d5db; }
+.btn-sm { padding: 0.35rem 0.65rem; font-size: 0.78rem; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--info-light); }
+
+/* ==================== Table ==================== */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+table th { background: #f9fafb; padding: 0.65rem 0.75rem; text-align: left; font-weight: 600; color: var(--text-secondary); border-bottom: 2px solid var(--border); white-space: nowrap; font-size: 0.8rem; }
+table td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); }
+table tbody tr { transition: var(--transition); }
+table tbody tr:hover { background: #f9fafb; }
+table .actions { display: flex; gap: 0.35rem; }
+.pagination { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0; font-size: 0.85rem; color: var(--text-secondary); }
+.pagination .page-btns { display: flex; gap: 0.25rem; }
+.pagination .page-btns button { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); cursor: pointer; font-size: 0.8rem; transition: var(--transition); }
+.pagination .page-btns button:hover { border-color: var(--primary); color: var(--primary); }
+.pagination .page-btns button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.pagination .page-size select { padding: 0.3rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.8rem; background: var(--bg-card); margin-left: 0.5rem; }
+
+/* ==================== Status Badges ==================== */
+.badge { padding: 0.2rem 0.6rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+.badge-allocated { background: var(--info-light); color: var(--info); }
+.badge-idle { background: var(--warning-light); color: #b45309; }
+.badge-borrowed { background: #f3e8ff; color: #7c3aed; }
+.badge-repair { background: #fff7ed; color: #c2410c; }
+.badge-scrapped { background: var(--danger-light); color: var(--danger); }
+
+/* ==================== Modal ==================== */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--bg-card); border-radius: var(--radius); width: 95%; max-width: 560px; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-lg); }
+.modal-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-header h3 { font-size: 1rem; font-weight: 600; }
+.modal-header button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-muted); padding: 0.25rem; }
+.modal-header button:hover { color: var(--text); }
+.modal-body { padding: 1.25rem; }
+.modal-footer { padding: 0.75rem 1.25rem; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+/* ==================== Forms ==================== */
+.form-group { margin-bottom: 1rem; }
+.form-group label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.35rem; color: var(--text); }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.55rem 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.85rem; outline: none; transition: var(--transition); font-family: inherit; }
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+.form-group textarea { resize: vertical; min-height: 60px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+/* ==================== Toast ==================== */
+.toast-container { position: fixed; top: 1rem; right: 1rem; z-index: 300; display: flex; flex-direction: column; gap: 0.5rem; }
+.toast { padding: 0.75rem 1rem; border-radius: var(--radius); box-shadow: var(--shadow-md); font-size: 0.85rem; display: flex; align-items: center; gap: 0.5rem; animation: slideIn 0.3s ease; min-width: 250px; }
+.toast-success { background: var(--success-light); color: #065f46; border-left: 4px solid var(--success); }
+.toast-error { background: var(--danger-light); color: #991b1b; border-left: 4px solid var(--danger); }
+.toast-info { background: var(--info-light); color: #1e40af; border-left: 4px solid var(--info); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+/* ==================== Settings Page ==================== */
+.settings-section { margin-bottom: 1.5rem; }
+.settings-section h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border); }
+.tag-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tag { padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.4rem; background: var(--bg-main); border: 1px solid var(--border); }
+.tag i { cursor: pointer; color: var(--text-muted); font-size: 0.7rem; }
+.tag i:hover { color: var(--danger); }
+.tag-input-row { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+.tag-input-row input { flex: 1; }
+
+/* ==================== Distribution Lists (Statistics) ==================== */
+.dist-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.dist-item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.dist-item .bar-bg { flex: 1; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; }
+.dist-item .bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+.dist-item .label { font-size: 0.8rem; white-space: nowrap; min-width: 50px; }
+.dist-item .count { font-size: 0.8rem; font-weight: 600; white-space: nowrap; min-width: 40px; text-align: right; }
+
+/* ==================== Mobile Sidebar Toggle ==================== */
+.menu-toggle { display: none; background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--text); }
+.sidebar-overlay { display: none; }
+
+/* ==================== Responsive ==================== */
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 99; }
+  .sidebar-overlay.show { display: block; }
+  .main-content { margin-left: 0; }
+  .menu-toggle { display: block; }
+  .charts-row { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== Sidebar Overlay (Mobile) ==================== -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- ==================== Sidebar ==================== -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h1><i class="fa-solid fa-building-columns"></i> 资产管理</h1>
+    <p>Enterprise Asset Management</p>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" data-page="overview" onclick="switchPage('overview')"><i class="fa-solid fa-gauge-high"></i> 概览</div>
+    <div class="nav-item" data-page="assets" onclick="switchPage('assets')"><i class="fa-solid fa-boxes-stacked"></i> 资产管理</div>
+    <div class="nav-item" data-page="users" onclick="switchPage('users')"><i class="fa-solid fa-users"></i> 使用人管理</div>
+    <div class="nav-item" data-page="statistics" onclick="switchPage('statistics')"><i class="fa-solid fa-chart-line"></i> 统计分析</div>
+    <div class="nav-item" data-page="settings" onclick="switchPage('settings')"><i class="fa-solid fa-gear"></i> 系统设置</div>
+  </nav>
+</aside>
+
+<!-- ==================== Main Content ==================== -->
+<div class="main-content">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:0.75rem;">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></button>
+      <h2 id="pageTitle">概览</h2>
+    </div>
+    <div class="topbar-right">
+      <span id="topbarTime"></span>
+    </div>
+  </div>
+
+  <!-- Page Content -->
+  <div class="page-content">
+
+    <!-- ============ PAGE 1: Overview ============ -->
+    <div class="page active" id="page-overview">
+      <div class="stats-grid" id="overviewStats"></div>
+      <div class="charts-row">
+        <div class="chart-card"><h3>资产状态分布</h3><canvas id="chartStatusPie"></canvas></div>
+        <div class="chart-card"><h3>设备类别统计</h3><canvas id="chartCategoryBar"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>最近新增资产</h3></div>
+        <div class="card-body"><div class="table-wrapper" id="overviewRecentTable"></div></div>
+      </div>
+    </div>
+
+    <!-- ============ PAGE 2: Assets ============ -->
+    <div class="page" id="page-assets">
+      <div class="card">
+        <div class="card-header">
+          <h3>资产列表</h3>
+          <div style="display:flex;gap:0.5rem;">
+            <button class="btn btn-outline btn-sm" onclick="exportExcel()"><i class="fa-solid fa-file-export"></i> 导出</button>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('importModal').classList.add('show')"><i class="fa-solid fa-file-import"></i> 导入</button>
+            <button class="btn btn-primary btn-sm" onclick="openAssetModal()"><i class="fa-solid fa-plus"></i> 新增资产</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="toolbar">
+            <div class="search-box">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" id="assetSearch" placeholder="搜索资产编码/名称..." oninput="renderAssetTable()">
+            </div>
+            <select id="assetStatusFilter" onchange="renderAssetTable()">
+              <option value="">全部状态</option>
+              <option value="已分配">已分配</option>
+              <option value="闲置">闲置</option>
+              <option value="借用中">借用中</option>
+              <option value="维修中">维修中</option>
+              <option value="已报废">已报废</option>
+            </select>
+            <select id="assetCategoryFilter" onchange="renderAssetTable()">
+              <option value="">全部类别</option>
+            </select>
+          </div>
+          <div class="table-wrapper" id="assetTableWrapper"></div>
+          <div class="pagination" id="assetPagination"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PAGE 3: Users ============ -->
+    <div class="page" id="page-users">
+      <div class="card">
+        <div class="card-header">
+          <h3>使用人列表</h3>
+          <button class="btn btn-primary btn-sm" onclick="openUserModal()"><i class="fa-solid fa-plus"></i> 新增使用人</button>
+        </div>
+        <div class="card-body">
+          <div class="table-wrapper" id="userTableWrapper"></div>
+          <div class="pagination" id="userPagination"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ PAGE 4: Statistics ============ -->
+    <div class="page" id="page-statistics">
+      <div class="toolbar">
+        <button class="btn btn-outline btn-sm" data-range="week" onclick="switchStatRange('week', this)">本周</button>
+        <button class="btn btn-outline btn-sm" data-range="month" onclick="switchStatRange('month', this)">本月</button>
+        <button class="btn btn-primary btn-sm" data-range="quarter" onclick="switchStatRange('quarter', this)">近3月</button>
+        <button class="btn btn-success btn-sm" style="margin-left:auto;" onclick="exportStatReport()"><i class="fa-solid fa-file-pdf"></i> 导出报表</button>
+      </div>
+      <div class="stats-grid" id="statStats"></div>
+      <div class="charts-row">
+        <div class="chart-card"><h3>资产趋势</h3><canvas id="chartTrendLine"></canvas></div>
+        <div class="chart-card"><h3>状态分布</h3><div class="dist-list" id="statStatusDist"></div></div>
+      </div>
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-header"><h3>类别分布</h3></div>
+        <div class="card-body"><div class="dist-list" id="statCategoryDist"></div></div>
+      </div>
+    </div>
+
+    <!-- ============ PAGE 5: Settings ============ -->
+    <div class="page" id="page-settings">
+      <!-- Basic Settings -->
+      <div class="card settings-section">
+        <div class="card-header"><h3>基础设置</h3></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group"><label>系统名称</label><input type="text" id="setSysName" onchange="saveSettings()"></div>
+            <div class="form-group"><label>资产编码前缀</label><input type="text" id="setCodePrefix" onchange="saveSettings()"></div>
+          </div>
+          <div class="form-group"><label>每页显示条数</label>
+            <select id="setPageSize" onchange="saveSettings()">
+              <option value="10">10</option><option value="20">20</option><option value="50">50</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Management -->
+      <div class="card settings-section">
+        <div class="card-header"><h3>资产类别管理</h3></div>
+        <div class="card-body">
+          <div class="tag-input-row">
+            <input type="text" id="newCategoryInput" placeholder="输入新类别名称" onkeydown="if(event.key==='Enter')addCategory()">
+            <button class="btn btn-primary btn-sm" onclick="addCategory()"><i class="fa-solid fa-plus"></i> 添加</button>
+          </div>
+          <div class="tag-list" id="categoryTagList"></div>
+        </div>
+      </div>
+
+      <!-- Status Management -->
+      <div class="card settings-section">
+        <div class="card-header"><h3>资产状态管理</h3></div>
+        <div class="card-body">
+          <div class="tag-input-row">
+            <input type="text" id="newStatusInput" placeholder="输入新状态名称" onkeydown="if(event.key==='Enter')addStatus()">
+            <button class="btn btn-primary btn-sm" onclick="addStatus()"><i class="fa-solid fa-plus"></i> 添加</button>
+          </div>
+          <div class="tag-list" id="statusTagList"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ==================== Asset Form Modal ==================== -->
+<div class="modal-overlay" id="assetModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="assetModalTitle">新增资产</h3>
+      <button onclick="closeAssetModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="assetEditId">
+      <div class="form-row">
+        <div class="form-group"><label>资产编码</label><input type="text" id="assetCode" placeholder="自动生成..." readonly></div>
+        <div class="form-group"><label>序列号 (SN)</label><input type="text" id="assetSN" placeholder="输入序列号"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>设备类别</label><select id="assetCategory"></select></div>
+        <div class="form-group"><label>品牌</label><input type="text" id="assetBrand" placeholder="输入品牌"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>型号</label><input type="text" id="assetModel" placeholder="输入型号"></div>
+        <div class="form-group"><label>状态</label><select id="assetStatus"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>使用人</label><select id="assetUser"><option value="">未分配</option></select></div>
+        <div class="form-group"><label>购买日期</label><input type="date" id="assetPurchaseDate"></div>
+      </div>
+      <div class="form-group"><label>备注</label><textarea id="assetRemarks" placeholder="备注信息"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAssetModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveAsset()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== User Form Modal ==================== -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="userModalTitle">新增使用人</h3>
+      <button onclick="closeUserModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="userEditId">
+      <div class="form-row">
+        <div class="form-group"><label>姓名</label><input type="text" id="userName" placeholder="输入姓名"></div>
+        <div class="form-group"><label>部门</label><input type="text" id="userDept" placeholder="输入部门"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>职位</label><input type="text" id="userPosition" placeholder="输入职位"></div>
+        <div class="form-group"><label>电话</label><input type="text" id="userPhone" placeholder="输入电话"></div>
+      </div>
+      <div class="form-group"><label>邮箱</label><input type="email" id="userEmail" placeholder="输入邮箱"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeUserModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveUser()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Import Modal ==================== -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>批量导入资产</h3>
+      <button onclick="document.getElementById('importModal').classList.remove('show')"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <p style="margin-bottom:1rem;color:var(--text-secondary);">支持 Excel (.xlsx / .xls) 文件导入</p>
+      <p style="margin-bottom:1rem;font-size:0.8rem;color:var(--text-muted);">表头需包含：资产编码, 序列号, 类别, 品牌, 型号, 状态, 使用人, 购买日期, 备注</p>
+      <input type="file" id="importFileInput" accept=".xlsx,.xls" style="display:none;" onchange="handleFileImport(event)">
+      <button class="btn btn-primary" onclick="document.getElementById('importFileInput').click()"><i class="fa-solid fa-upload"></i> 选择文件</button>
+      <div id="importResult" style="margin-top:1rem;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Toast Container ==================== -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ==================== All JavaScript Logic ==================== -->
+<script>
+// ==================== DATA LAYER ====================
+const STORAGE_KEY = 'enterprise_asset_mgmt';
+const DEFAULT_CATEGORIES = ['台式机', '笔记本', '打印机', '显示器', '服务器', '网络设备', '办公家具', '其他'];
+const DEFAULT_STATUSES = ['已分配', '闲置', '借用中', '维修中', '已报废'];
+
+const DEMO_ASSETS = [
+  { code:'AST-001', sn:'SN20240101', category:'笔记本', brand:'ThinkPad', model:'X1 Carbon', status:'已分配', user:'张伟', purchaseDate:'2024-01-15', remarks:'管理层配发' },
+  { code:'AST-002', sn:'SN20240102', category:'台式机', brand:'Dell', model:'OptiPlex 7080', status:'已分配', user:'李娜', purchaseDate:'2024-02-01', remarks:'' },
+  { code:'AST-003', sn:'SN20240103', category:'打印机', brand:'HP', model:'LaserJet Pro', status:'闲置', user:'', purchaseDate:'2024-02-15', remarks:'备用设备' },
+  { code:'AST-004', sn:'SN20240104', category:'显示器', brand:'Dell', model:'U2723QE', status:'已分配', user:'王磊', purchaseDate:'2024-03-01', remarks:'' },
+  { code:'AST-005', sn:'SN20240105', category:'服务器', brand:'Dell', model:'PowerEdge R750', status:'已分配', user:'赵敏', purchaseDate:'2024-03-10', remarks:'生产环境' },
+  { code:'AST-006', sn:'SN20240106', category:'笔记本', brand:'MacBook', model:'Pro 14"', status:'借用中', user:'陈静', purchaseDate:'2024-03-20', remarks:'临时借用' },
+  { code:'AST-007', sn:'SN20240107', category:'网络设备', brand:'Cisco', model:'Catalyst 9200', status:'已分配', user:'刘洋', purchaseDate:'2024-04-01', remarks:'核心交换机' },
+  { code:'AST-008', sn:'SN20240108', category:'台式机', brand:'HP', model:'EliteDesk 800', status:'维修中', user:'', purchaseDate:'2024-04-15', remarks:'显卡故障' },
+  { code:'AST-009', sn:'SN20240109', category:'办公家具', brand:'Steelcase', model:'Gesture', status:'已分配', user:'张伟', purchaseDate:'2024-05-01', remarks:'人体工学椅' },
+  { code:'AST-010', sn:'SN20240110', category:'笔记本', brand:'Dell', model:'Latitude 7440', status:'已报废', user:'', purchaseDate:'2023-01-01', remarks:'电池损坏，已过保' },
+  { code:'AST-011', sn:'SN20240111', category:'打印机', brand:'Canon', model:'iR-ADV C3530', status:'闲置', user:'', purchaseDate:'2024-06-01', remarks:'备用彩色打印机' },
+];
+
+const DEMO_USERS = [
+  { name:'张伟', dept:'技术部', position:'高级工程师', phone:'13800001001', email:'zhangwei@example.com' },
+  { name:'李娜', dept:'财务部', position:'财务主管', phone:'13800001002', email:'lina@example.com' },
+  { name:'王磊', dept:'市场部', position:'市场经理', phone:'13800001003', email:'wanglei@example.com' },
+  { name:'赵敏', dept:'运维部', position:'系统管理员', phone:'13800001004', email:'zhaomin@example.com' },
+  { name:'陈静', dept:'设计部', position:'UI设计师', phone:'13800001005', email:'chenjing@example.com' },
+  { name:'刘洋', dept:'技术部', position:'网络工程师', phone:'13800001006', email:'liuyang@example.com' },
+  { name:'周婷', dept:'人事部', position:'HR经理', phone:'13800001007', email:'zhouting@example.com' },
+];
+
+// Default settings
+const DEFAULT_SETTINGS = { sysName:'企业资产管理系统', codePrefix:'AST', pageSize:10, categories:DEFAULT_CATEGORIES, statuses:DEFAULT_STATUSES };
+
+// ==================== STATE ====================
+let appData = null;
+let assetPage = 1, userPage = 1;
+let statRange = 'month';
+let charts = {};
+
+// ==================== INIT ====================
+function initApp() {
+  // Load data
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    appData = JSON.parse(stored);
+  } else {
+    // First time: load demo data
+    const now = new Date().toISOString().split('T')[0];
+    const assets = DEMO_ASSETS.map((a, i) => ({
+      id: i + 1,
+      ...a,
+      createdAt: a.createdAt || now,
+    }));
+    const users = DEMO_USERS.map((u, i) => ({ id: i + 1, ...u }));
+    appData = { assets, users, settings: { ...DEFAULT_SETTINGS }, nextAssetId: 12, nextUserId: 8, nextCode: 12 };
+    saveData();
+  }
+
+  // Restore settings to form fields
+  if (appData.settings) {
+    document.getElementById('setSysName').value = appData.settings.sysName || DEFAULT_SETTINGS.sysName;
+    document.getElementById('setCodePrefix').value = appData.settings.codePrefix || DEFAULT_SETTINGS.codePrefix;
+    document.getElementById('setPageSize').value = appData.settings.pageSize || DEFAULT_SETTINGS.pageSize;
+  }
+
+  // Render initial page
+  updateTopbarTime();
+  setInterval(updateTopbarTime, 60000);
+  renderOverview();
+  renderSettingsPage();
+  updateCategoryFilter();
+
+  // Render current page
+  switchPage('overview');
+}
+
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+
+function getSettings() { return appData.settings || DEFAULT_SETTINGS; }
+function getPageSize() { return getSettings().pageSize || 10; }
+
+// Update top bar time
+function updateTopbarTime() {
+  document.getElementById('topbarTime').textContent = new Date().toLocaleString('zh-CN', { hour12: false });
+}
+
+// ==================== SIDEBAR & NAVIGATION ====================
+function switchPage(pageName) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const pageEl = document.getElementById('page-' + pageName);
+  if (pageEl) pageEl.classList.add('active');
+  const navItem = document.querySelector(`.nav-item[data-page="${pageName}"]`);
+  if (navItem) navItem.classList.add('active');
+
+  const titles = { overview: '概览', assets: '资产管理', users: '使用人管理', statistics: '统计分析', settings: '系统设置' };
+  document.getElementById('pageTitle').textContent = titles[pageName] || '';
+
+  // Render page
+  if (pageName === 'overview') renderOverview();
+  if (pageName === 'assets') renderAssetTable();
+  if (pageName === 'users') renderUserTable();
+  if (pageName === 'statistics') renderStatistics();
+  if (pageName === 'settings') renderSettingsPage();
+
+  // Close mobile sidebar
+  closeSidebar();
+}
+
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  sidebar.classList.toggle('open');
+  overlay.classList.toggle('show');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('show');
+}
+
+// ==================== TOAST ====================
+function showToast(msg, type) {
+  type = type || 'info';
+  const icons = { success: 'fa-circle-check', error: 'fa-circle-xmark', info: 'fa-circle-info' };
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast toast-' + type;
+  toast.innerHTML = '<i class="fa-solid ' + (icons[type] || icons.info) + '"></i>' + msg;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 2500);
+}
+
+// ==================== PAGE 1: OVERVIEW ====================
+function renderOverview() {
+  const assets = appData.assets || [];
+  const total = assets.length;
+  const allocated = assets.filter(a => a.status === '已分配').length;
+  const idle = assets.filter(a => a.status === '闲置').length;
+  const inUse = assets.filter(a => a.status === '借用中').length;
+  const allocatedAndUsed = allocated + inUse;
+
+  document.getElementById('overviewStats').innerHTML = `
+    <div class="stat-card"><div class="icon blue"><i class="fa-solid fa-boxes-stacked"></i></div><div class="info"><div class="label">资产总数</div><div class="value">${total}</div></div></div>
+    <div class="stat-card"><div class="icon green"><i class="fa-solid fa-circle-check"></i></div><div class="info"><div class="label">已分配 / 借用中</div><div class="value">${allocatedAndUsed}</div></div></div>
+    <div class="stat-card"><div class="icon yellow"><i class="fa-solid fa-box-open"></i></div><div class="info"><div class="label">闲置</div><div class="value">${idle}</div></div></div>
+    <div class="stat-card"><div class="icon red"><i class="fa-solid fa-user-check"></i></div><div class="info"><div class="label">使用人数</div><div class="value">${new Set(assets.filter(a => a.user).map(a => a.user)).size}</div></div></div>
+  `;
+
+  // Pie Chart - Status Distribution
+  renderStatusPieChart(assets);
+
+  // Bar Chart - Category Distribution
+  renderCategoryBarChart(assets);
+
+  // Recent assets table
+  const recent = [...assets].sort((a, b) => (b.id || 0) - (a.id || 0)).slice(0, 5);
+  document.getElementById('overviewRecentTable').innerHTML = generateAssetTable(recent);
+}
+
+function renderStatusPieChart(assets) {
+  if (charts.statusPie) charts.statusPie.destroy();
+  const statuses = getSettings().statuses;
+  const counts = statuses.map(s => assets.filter(a => a.status === s).length);
+  const colors = ['#3b82f6', '#f59e0b', '#7c3aed', '#f97316', '#ef4444'];
+  const ctx = document.getElementById('chartStatusPie').getContext('2d');
+  charts.statusPie = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels: statuses, datasets: [{ data: counts, backgroundColor: colors.slice(0, statuses.length), borderWidth: 2, borderColor: '#fff' }] },
+    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true } } } }
+  });
+}
+
+function renderCategoryBarChart(assets) {
+  if (charts.catBar) charts.catBar.destroy();
+  const categories = getSettings().categories;
+  const counts = categories.map(c => assets.filter(a => a.category === c).length);
+  const ctx = document.getElementById('chartCategoryBar').getContext('2d');
+  charts.catBar = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: categories, datasets: [{ label: '数量', data: counts, backgroundColor: '#4f46e5', borderRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+}
+
+function updateCategoryFilter() {
+  const select = document.getElementById('assetCategoryFilter');
+  const categories = getSettings().categories;
+  select.innerHTML = '<option value="">全部类别</option>' + categories.map(c => `<option value="${c}">${c}</option>`).join('');
+}
+
+// ==================== PAGE 2: ASSET MANAGEMENT ====================
+function generateAssetTable(assets) {
+  if (!assets.length) return '<div style="text-align:center;padding:2rem;color:var(--text-muted);">暂无数据</div>';
+  return `<table>
+    <thead><tr>
+      <th>资产编码</th><th>序列号</th><th>类别</th><th>品牌</th><th>型号</th><th>状态</th><th>使用人</th><th>购买日期</th><th>操作</th>
+    </tr></thead>
+    <tbody>
+      ${assets.map(a => `<tr>
+        <td><strong>${a.code}</strong></td>
+        <td>${a.sn || '-'}</td>
+        <td>${a.category || '-'}</td>
+        <td>${a.brand || '-'}</td>
+        <td>${a.model || '-'}</td>
+        <td>${statusBadge(a.status)}</td>
+        <td>${a.user || '<span style="color:var(--text-muted);">未分配</span>'}</td>
+        <td>${a.purchaseDate || '-'}</td>
+        <td class="actions">
+          <button class="btn btn-outline btn-sm" onclick="editAsset(${a.id})"><i class="fa-solid fa-pen"></i></button>
+          <button class="btn btn-danger btn-sm" onclick="deleteAsset(${a.id})"><i class="fa-solid fa-trash"></i></button>
+        </td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+function statusBadge(status) {
+  const map = { '已分配': 'allocated', '闲置': 'idle', '借用中': 'borrowed', '维修中': 'repair', '已报废': 'scrapped' };
+  return '<span class="badge badge-' + (map[status] || 'idle') + '">' + (status || '未知') + '</span>';
+}
+
+function renderAssetTable() {
+  let assets = [...(appData.assets || [])];
+  // Filter
+  const search = (document.getElementById('assetSearch').value || '').toLowerCase();
+  const statusFilter = document.getElementById('assetStatusFilter').value;
+  const catFilter = document.getElementById('assetCategoryFilter').value;
+  if (search) assets = assets.filter(a => (a.code || '').toLowerCase().includes(search) || (a.sn || '').toLowerCase().includes(search) || (a.brand || '').toLowerCase().includes(search) || (a.model || '').toLowerCase().includes(search));
+  if (statusFilter) assets = assets.filter(a => a.status === statusFilter);
+  if (catFilter) assets = assets.filter(a => a.category === catFilter);
+
+  const pageSize = getPageSize();
+  const totalPages = Math.ceil(assets.length / pageSize) || 1;
+  if (assetPage > totalPages) assetPage = totalPages;
+  const start = (assetPage - 1) * pageSize;
+  const pageAssets = assets.slice(start, start + pageSize);
+
+  document.getElementById('assetTableWrapper').innerHTML = generateAssetTable(pageAssets);
+  document.getElementById('assetPagination').innerHTML = `
+    <span>共 ${assets.length} 条记录 | 第 ${assetPage} / ${totalPages} 页</span>
+    <div class="page-btns">
+      <button ${assetPage <= 1 ? 'disabled' : ''} onclick="assetPage=1;renderAssetTable()"><i class="fa-solid fa-angles-left"></i></button>
+      <button ${assetPage <= 1 ? 'disabled' : ''} onclick="assetPage--;renderAssetTable()"><i class="fa-solid fa-angle-left"></i></button>
+      ${Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+        let p = assetPage <= 3 ? i + 1 : (assetPage >= totalPages - 2 ? totalPages - 4 + i : assetPage - 2 + i);
+        if (p < 1 || p > totalPages) return '';
+        return `<button class="${p === assetPage ? 'active' : ''}" onclick="assetPage=${p};renderAssetTable()">${p}</button>`;
+      }).join('')}
+      <button ${assetPage >= totalPages ? 'disabled' : ''} onclick="assetPage++;renderAssetTable()"><i class="fa-solid fa-angle-right"></i></button>
+      <button ${assetPage >= totalPages ? 'disabled' : ''} onclick="assetPage=${totalPages};renderAssetTable()"><i class="fa-solid fa-angles-right"></i></button>
+    </div>
+  `;
+}
+
+function openAssetModal(editId) {
+  const modal = document.getElementById('assetModal');
+  const isEdit = editId != null;
+  document.getElementById('assetModalTitle').textContent = isEdit ? '编辑资产' : '新增资产';
+  document.getElementById('assetEditId').value = isEdit ? editId : '';
+
+  // Populate dropdowns
+  const settings = getSettings();
+  const catSelect = document.getElementById('assetCategory');
+  catSelect.innerHTML = settings.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+  const statusSelect = document.getElementById('assetStatus');
+  statusSelect.innerHTML = settings.statuses.map(s => `<option value="${s}">${s}</option>`).join('');
+  const userSelect = document.getElementById('assetUser');
+  userSelect.innerHTML = '<option value="">未分配</option>' + (appData.users || []).map(u => `<option value="${u.name}">${u.name} - ${u.dept}</option>`).join('');
+
+  if (isEdit) {
+    const a = (appData.assets || []).find(x => x.id === editId);
+    if (a) {
+      document.getElementById('assetCode').value = a.code;
+      document.getElementById('assetSN').value = a.sn || '';
+      document.getElementById('assetCategory').value = a.category || '';
+      document.getElementById('assetBrand').value = a.brand || '';
+      document.getElementById('assetModel').value = a.model || '';
+      document.getElementById('assetStatus').value = a.status || '';
+      document.getElementById('assetUser').value = a.user || '';
+      document.getElementById('assetPurchaseDate').value = a.purchaseDate || '';
+      document.getElementById('assetRemarks').value = a.remarks || '';
+    }
+  } else {
+    document.getElementById('assetCode').value = generateAssetCode();
+    ['assetSN','assetBrand','assetModel','assetPurchaseDate','assetRemarks'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('assetCategory').value = settings.categories[0] || '';
+    document.getElementById('assetStatus').value = settings.statuses[0] || '';
+    document.getElementById('assetUser').value = '';
+  }
+  modal.classList.add('show');
+}
+
+function closeAssetModal() { document.getElementById('assetModal').classList.remove('show'); }
+
+function generateAssetCode() {
+  const prefix = getSettings().codePrefix || 'AST';
+  const num = appData.nextCode || (appData.assets || []).length + 1;
+  return prefix + '-' + String(num).padStart(3, '0');
+}
+
+function saveAsset() {
+  const editId = document.getElementById('assetEditId').value;
+  const d = {
+    code: document.getElementById('assetCode').value.trim(),
+    sn: document.getElementById('assetSN').value.trim(),
+    category: document.getElementById('assetCategory').value,
+    brand: document.getElementById('assetBrand').value.trim(),
+    model: document.getElementById('assetModel').value.trim(),
+    status: document.getElementById('assetStatus').value,
+    user: document.getElementById('assetUser').value,
+    purchaseDate: document.getElementById('assetPurchaseDate').value,
+    remarks: document.getElementById('assetRemarks').value.trim(),
+  };
+  if (!d.code) { showToast('资产编码不能为空', 'error'); return; }
+
+  if (editId) {
+    const idx = (appData.assets || []).findIndex(a => a.id === parseInt(editId));
+    if (idx >= 0) {
+      appData.assets[idx] = { ...appData.assets[idx], ...d };
+      showToast('资产更新成功', 'success');
+    }
+  } else {
+    const id = appData.nextAssetId || ((appData.assets || []).length + 1);
+    d.id = id;
+    d.createdAt = new Date().toISOString().split('T')[0];
+    appData.assets = appData.assets || [];
+    appData.assets.push(d);
+    appData.nextAssetId = id + 1;
+    appData.nextCode = (appData.nextCode || id) + 1;
+    showToast('资产添加成功', 'success');
+  }
+  saveData();
+  closeAssetModal();
+  renderAssetTable();
+  renderOverview();
+}
+
+function editAsset(id) { openAssetModal(id); }
+
+function deleteAsset(id) {
+  if (!confirm('确定删除该资产吗？此操作不可恢复。')) return;
+  appData.assets = (appData.assets || []).filter(a => a.id !== id);
+  saveData();
+  showToast('资产已删除', 'success');
+  renderAssetTable();
+  renderOverview();
+}
+
+// ==================== PAGE 3: USER MANAGEMENT ====================
+function renderUserTable() {
+  const users = [...(appData.users || [])];
+  const pageSize = getPageSize();
+  const totalPages = Math.ceil(users.length / pageSize) || 1;
+  if (userPage > totalPages) userPage = totalPages;
+  const start = (userPage - 1) * pageSize;
+  const pageUsers = users.slice(start, start + pageSize);
+
+  const assetCounts = {};
+  (appData.assets || []).forEach(a => { if (a.user) assetCounts[a.user] = (assetCounts[a.user] || 0) + 1; });
+
+  document.getElementById('userTableWrapper').innerHTML = !pageUsers.length
+    ? '<div style="text-align:center;padding:2rem;color:var(--text-muted);">暂无数据</div>'
+    : `<table><thead><tr><th>姓名</th><th>部门</th><th>职位</th><th>电话</th><th>邮箱</th><th>关联资产</th><th>操作</th></tr></thead><tbody>
+      ${pageUsers.map(u => `<tr>
+        <td><strong>${u.name}</strong></td><td>${u.dept || '-'}</td><td>${u.position || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td>
+        <td><span class="badge badge-allocated">${assetCounts[u.name] || 0} 件</span></td>
+        <td class="actions">
+          <button class="btn btn-outline btn-sm" onclick="editUser(${u.id})"><i class="fa-solid fa-pen"></i></button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})"><i class="fa-solid fa-trash"></i></button>
+        </td>
+      </tr>`).join('')}
+    </tbody></table>`;
+
+  document.getElementById('userPagination').innerHTML = `
+    <span>共 ${users.length} 条记录 | 第 ${userPage} / ${totalPages} 页</span>
+    <div class="page-btns">
+      <button ${userPage <= 1 ? 'disabled' : ''} onclick="userPage=1;renderUserTable()"><i class="fa-solid fa-angles-left"></i></button>
+      <button ${userPage <= 1 ? 'disabled' : ''} onclick="userPage--;renderUserTable()"><i class="fa-solid fa-angle-left"></i></button>
+      <button ${userPage >= totalPages ? 'disabled' : ''} onclick="userPage++;renderUserTable()"><i class="fa-solid fa-angle-right"></i></button>
+      <button ${userPage >= totalPages ? 'disabled' : ''} onclick="userPage=${totalPages};renderUserTable()"><i class="fa-solid fa-angles-right"></i></button>
+    </div>`;
+}
+
+function openUserModal(editId) {
+  const modal = document.getElementById('userModal');
+  const isEdit = editId != null;
+  document.getElementById('userModalTitle').textContent = isEdit ? '编辑使用人' : '新增使用人';
+  document.getElementById('userEditId').value = isEdit ? editId : '';
+  if (isEdit) {
+    const u = (appData.users || []).find(x => x.id === editId);
+    if (u) { ['userName','userDept','userPosition','userPhone','userEmail'].forEach(id => document.getElementById(id).value = u[id.replace('user','').toLowerCase()] || ''); }
+  } else {
+    ['userName','userDept','userPosition','userPhone','userEmail'].forEach(id => document.getElementById(id).value = '');
+  }
+  modal.classList.add('show');
+}
+function closeUserModal() { document.getElementById('userModal').classList.remove('show'); }
+
+function saveUser() {
+  const editId = document.getElementById('userEditId').value;
+  const d = {
+    name: document.getElementById('userName').value.trim(),
+    dept: document.getElementById('userDept').value.trim(),
+    position: document.getElementById('userPosition').value.trim(),
+    phone: document.getElementById('userPhone').value.trim(),
+    email: document.getElementById('userEmail').value.trim(),
+  };
+  if (!d.name) { showToast('姓名不能为空', 'error'); return; }
+
+  if (editId) {
+    const idx = (appData.users || []).findIndex(u => u.id === parseInt(editId));
+    if (idx >= 0) {
+      const oldName = appData.users[idx].name;
+      appData.users[idx] = { ...appData.users[idx], ...d };
+      // Update assets if name changed
+      if (oldName !== d.name) (appData.assets || []).forEach(a => { if (a.user === oldName) a.user = d.name; });
+      showToast('使用人更新成功', 'success');
+    }
+  } else {
+    const id = appData.nextUserId || ((appData.users || []).length + 1);
+    d.id = id;
+    appData.users = appData.users || [];
+    appData.users.push(d);
+    appData.nextUserId = id + 1;
+    showToast('使用人添加成功', 'success');
+  }
+  saveData();
+  closeUserModal();
+  renderUserTable();
+}
+
+function editUser(id) { openUserModal(id); }
+
+function deleteUser(id) {
+  if (!confirm('确定删除该使用人吗？关联资产的使用人将被清空。')) return;
+  const user = (appData.users || []).find(u => u.id === id);
+  if (user) {
+    (appData.assets || []).forEach(a => { if (a.user === user.name) a.user = ''; });
+  }
+  appData.users = (appData.users || []).filter(u => u.id !== id);
+  saveData();
+  showToast('使用人已删除，关联资产已解除', 'success');
+  renderUserTable();
+}
+
+// ==================== PAGE 4: STATISTICS ====================
+function getDateRange() {
+  const now = new Date();
+  let start;
+  if (statRange === 'week') { start = new Date(now); start.setDate(now.getDate() - 7); }
+  else if (statRange === 'month') { start = new Date(now); start.setMonth(now.getMonth() - 1); }
+  else { start = new Date(now); start.setMonth(now.getMonth() - 3); }
+  return start.toISOString().split('T')[0];
+}
+
+function switchStatRange(range, btn) {
+  statRange = range;
+  document.querySelectorAll('#page-statistics .btn-outline').forEach(b => b.classList.remove('btn-primary'));
+  document.querySelectorAll('#page-statistics .btn-outline').forEach(b => b.classList.add('btn-outline'));
+  if (btn) { btn.classList.remove('btn-outline'); btn.classList.add('btn-primary'); }
+  renderStatistics();
+}
+
+function renderStatistics() {
+  const assets = appData.assets || [];
+  const rangeStart = getDateRange();
+  const filtered = assets.filter(a => a.createdAt && a.createdAt >= rangeStart);
+
+  // Stats
+  const newCount = filtered.length;
+  const repairCount = filtered.filter(a => a.status === '维修中').length;
+  const scrapCount = filtered.filter(a => a.status === '已报废').length;
+  document.getElementById('statStats').innerHTML = `
+    <div class="stat-card"><div class="icon blue"><i class="fa-solid fa-circle-plus"></i></div><div class="info"><div class="label">新增资产</div><div class="value">${newCount}</div></div></div>
+    <div class="stat-card"><div class="icon yellow"><i class="fa-solid fa-screwdriver-wrench"></i></div><div class="info"><div class="label">维修中</div><div class="value">${repairCount}</div></div></div>
+    <div class="stat-card"><div class="icon red"><i class="fa-solid fa-trash-can"></i></div><div class="info"><div class="label">已报废</div><div class="value">${scrapCount}</div></div></div>
+    <div class="stat-card"><div class="icon green"><i class="fa-solid fa-chart-simple"></i></div><div class="info"><div class="label">总资产</div><div class="value">${assets.length}</div></div></div>
+  `;
+
+  // Trend line chart (last 6 months)
+  renderTrendChart(assets);
+
+  // Status distribution
+  const statuses = getSettings().statuses;
+  const maxCount = Math.max(...statuses.map(s => assets.filter(a => a.status === s).length), 1);
+  const barColors = ['#3b82f6','#f59e0b','#7c3aed','#f97316','#ef4444'];
+  document.getElementById('statStatusDist').innerHTML = statuses.map((s, i) => {
+    const count = assets.filter(a => a.status === s).length;
+    const pct = Math.round((count / maxCount) * 100);
+    return `<div class="dist-item"><span class="label">${s}</span><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${barColors[i]}"></div></div><span class="count">${count}</span></div>`;
+  }).join('');
+
+  // Category distribution
+  const categories = getSettings().categories;
+  const maxCat = Math.max(...categories.map(c => assets.filter(a => a.category === c).length), 1);
+  document.getElementById('statCategoryDist').innerHTML = categories.map(c => {
+    const count = assets.filter(a => a.category === c).length;
+    const pct = Math.round((count / maxCat) * 100);
+    return `<div class="dist-item"><span class="label">${c}</span><div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:#6366f1"></div></div><span class="count">${count}</span></div>`;
+  }).join('');
+}
+
+function renderTrendChart(assets) {
+  if (charts.trend) charts.trend.destroy();
+  // Generate last 6 months
+  const months = [];
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+  }
+  const monthLabels = months.map(m => {
+    const [y, mo] = m.split('-');
+    return mo + '月';
+  });
+  const counts = months.map(m => assets.filter(a => a.createdAt && a.createdAt.startsWith(m)).length);
+
+  const ctx = document.getElementById('chartTrendLine').getContext('2d');
+  charts.trend = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: monthLabels,
+      datasets: [{ label: '新增资产', data: counts, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', fill: true, tension: 0.3, pointBackgroundColor: '#4f46e5' }]
+    },
+    options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+}
+
+// ==================== PAGE 5: SETTINGS ====================
+function renderSettingsPage() {
+  renderCategoryTags();
+  renderStatusTags();
+}
+
+function renderCategoryTags() {
+  const settings = getSettings();
+  document.getElementById('categoryTagList').innerHTML = settings.categories.map((c, i) =>
+    `<span class="tag">${c}<i class="fa-solid fa-xmark" onclick="removeCategory(${i})"></i></span>`
+  ).join('');
+}
+
+function renderStatusTags() {
+  const settings = getSettings();
+  document.getElementById('statusTagList').innerHTML = settings.statuses.map((s, i) =>
+    `<span class="tag">${s}<i class="fa-solid fa-xmark" onclick="removeStatus(${i})"></i></span>`
+  ).join('');
+}
+
+function addCategory() {
+  const input = document.getElementById('newCategoryInput');
+  const val = input.value.trim();
+  if (!val) return;
+  if (!appData.settings) appData.settings = { ...DEFAULT_SETTINGS };
+  if (appData.settings.categories.includes(val)) { showToast('类别已存在', 'error'); return; }
+  appData.settings.categories.push(val);
+  saveData();
+  input.value = '';
+  renderCategoryTags();
+  updateCategoryFilter();
+  showToast('类别添加成功', 'success');
+}
+
+function removeCategory(idx) {
+  if (!appData.settings) return;
+  appData.settings.categories.splice(idx, 1);
+  saveData();
+  renderCategoryTags();
+  updateCategoryFilter();
+}
+
+function addStatus() {
+  const input = document.getElementById('newStatusInput');
+  const val = input.value.trim();
+  if (!val) return;
+  if (!appData.settings) appData.settings = { ...DEFAULT_SETTINGS };
+  if (appData.settings.statuses.includes(val)) { showToast('状态已存在', 'error'); return; }
+  appData.settings.statuses.push(val);
+  saveData();
+  input.value = '';
+  renderStatusTags();
+  showToast('状态添加成功', 'success');
+}
+
+function removeStatus(idx) {
+  if (!appData.settings) return;
+  appData.settings.statuses.splice(idx, 1);
+  saveData();
+  renderStatusTags();
+}
+
+function saveSettings() {
+  if (!appData.settings) appData.settings = { ...DEFAULT_SETTINGS };
+  appData.settings.sysName = document.getElementById('setSysName').value.trim() || DEFAULT_SETTINGS.sysName;
+  appData.settings.codePrefix = document.getElementById('setCodePrefix').value.trim() || DEFAULT_SETTINGS.codePrefix;
+  appData.settings.pageSize = parseInt(document.getElementById('setPageSize').value) || 10;
+  saveData();
+  showToast('设置已保存', 'success');
+}
+
+// ==================== IMPORT / EXPORT ====================
+function exportExcel() {
+  const assets = appData.assets || [];
+  const wsData = [['资产编码', '序列号', '类别', '品牌', '型号', '状态', '使用人', '购买日期', '备注', '创建日期']];
+  assets.forEach(a => wsData.push([a.code, a.sn, a.category, a.brand, a.model, a.status, a.user, a.purchaseDate, a.remarks, a.createdAt]));
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '资产列表');
+  XLSX.writeFile(wb, '资产列表_' + new Date().toISOString().split('T')[0] + '.xlsx');
+  showToast('导出成功', 'success');
+}
+
+function handleFileImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      if (data.length < 2) { showToast('文件无数据', 'error'); return; }
+
+      const headers = data[0];
+      const codeIdx = headers.findIndex(h => String(h).includes('资产编码') || String(h).includes('编码'));
+      const snIdx = headers.findIndex(h => String(h).includes('序列号') || String(h).includes('SN'));
+      const catIdx = headers.findIndex(h => String(h).includes('类别'));
+      const brandIdx = headers.findIndex(h => String(h).includes('品牌'));
+      const modelIdx = headers.findIndex(h => String(h).includes('型号'));
+      const statusIdx = headers.findIndex(h => String(h).includes('状态'));
+      const userIdx = headers.findIndex(h => String(h).includes('使用人') || String(h).includes('人员'));
+      const dateIdx = headers.findIndex(h => String(h).includes('购买日期') || String(h).includes('日期'));
+      const remarkIdx = headers.findIndex(h => String(h).includes('备注'));
+
+      let imported = 0;
+      const today = new Date().toISOString().split('T')[0];
+      for (let i = 1; i < data.length; i++) {
+        const row = data[i];
+        if (!row || !row.some(c => c)) continue;
+        const id = appData.nextAssetId || ((appData.assets || []).length + 1);
+        appData.assets = appData.assets || [];
+        appData.assets.push({
+          id, code: (row[codeIdx] || generateAssetCode()), sn: String(row[snIdx] || ''),
+          category: String(row[catIdx] || ''), brand: String(row[brandIdx] || ''),
+          model: String(row[modelIdx] || ''), status: String(row[statusIdx] || '闲置'),
+          user: String(row[userIdx] || ''), purchaseDate: String(row[dateIdx] || ''),
+          remarks: String(row[remarkIdx] || ''), createdAt: today,
+        });
+        appData.nextAssetId = id + 1;
+        imported++;
+      }
+      saveData();
+      document.getElementById('importModal').classList.remove('show');
+      showToast(`成功导入 ${imported} 条资产`, 'success');
+      renderAssetTable();
+    } catch (err) {
+      showToast('导入失败：' + err.message, 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function exportStatReport() {
+  const assets = appData.assets || [];
+  const summary = [
+    ['企业资产统计报表', '', '', ''],
+    ['生成时间', new Date().toLocaleString('zh-CN'), '', ''],
+    ['', '', '', ''],
+    ['一、资产总览', '', '', ''],
+    ['资产总数', assets.length, '', ''],
+  ];
+  const settings = getSettings();
+  settings.statuses.forEach(s => summary.push([s, assets.filter(a => a.status === s).length, '', '']));
+  summary.push(['', '', '', '']);
+  summary.push(['二、类别分布', '', '', '']);
+  settings.categories.forEach(c => summary.push([c, assets.filter(a => a.category === c).length, '', '']));
+  summary.push(['', '', '', '']);
+  summary.push(['三、资产明细', '', '', '']);
+  summary.push(['资产编码', '类别', '品牌', '型号', '状态', '使用人', '购买日期']);
+  assets.forEach(a => summary.push([a.code, a.category, a.brand, a.model, a.status, a.user, a.purchaseDate]));
+
+  const ws = XLSX.utils.aoa_to_sheet(summary);
+  ws['!cols'] = [{ wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 10 }, { wch: 10 }, { wch: 12 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '统计报表');
+  XLSX.writeFile(wb, '资产统计报表_' + new Date().toISOString().split('T')[0] + '.xlsx');
+  showToast('统计报表导出成功', 'success');
+}
+
+// ==================== BOOT ====================
+document.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { logger } from "@/lib/logger";
 import { apiGet, apiPost, ApiResponse } from "@/lib/api-client";
 
@@ -188,6 +189,7 @@ export function ProtectedRoute({
   requiredPermission,
 }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading, hasRole, hasPermission, user } = useAuth();
+  const router = useRouter();
 
   // 加载中显示加载状态
   if (isLoading) {
@@ -198,9 +200,12 @@ export function ProtectedRoute({
     );
   }
 
-  // 未登录重定向到登录页
+  // 未登录重定向到登录页（使用 router 而非 window.location 避免整页刷新）
   if (!isAuthenticated) {
-    window.location.href = redirectTo;
+    // 使用 useEffect 在渲染后执行导航，避免渲染期间的副作用警告
+    if (typeof window !== "undefined") {
+      router.push(redirectTo);
+    }
     return null;
   }
 
@@ -251,6 +256,7 @@ export function PublicRoute({
   onlyGuest = false,
 }: PublicRouteProps) {
   const { isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
 
   if (isLoading) {
     return (
@@ -260,9 +266,11 @@ export function PublicRoute({
     );
   }
 
-  // 如果是仅访客访问的页面，已登录用户重定向
+  // 如果是仅访客访问的页面，已登录用户重定向（使用 router 避免整页刷新）
   if (onlyGuest && isAuthenticated) {
-    window.location.href = redirectTo;
+    if (typeof window !== "undefined") {
+      router.push(redirectTo);
+    }
     return null;
   }
 

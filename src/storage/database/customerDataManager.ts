@@ -185,44 +185,17 @@ function safeParseJSON<T>(jsonStr: string | null | undefined, fallback: T): T {
   try { return JSON.parse(jsonStr); } catch { return fallback; }
 }
 
-let seedPromise: Promise<void> | null = null;
+let seedInitialized = false;
 
 async function ensureSeedData(): Promise<void> {
-  if (seedPromise) return seedPromise;
-
-  seedPromise = (async () => {
-    try {
-      const db = await getDb(null);
-      const count = db.prepare("SELECT COUNT(*) as cnt FROM trade_customers").get() as { cnt: number };
-      if (count.cnt > 0) return;
-
-      logger.info("客户数据表为空，开始 seed...");
-      const stmt = db.prepare(`
-        INSERT INTO trade_customers (id, name, company, industry, country, email, phone, score, source, notes, tier, totalOrders, totalAmount, status, lifecycleStage, createdAt, lastContact, tags)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-
-      for (const c of SEED_CUSTOMERS) {
-        stmt.run(
-          c.id, c.name, c.company, c.industry, c.country, c.email, c.phone,
-          c.score || 5, c.source || "", c.notes || "",
-          c.tier || "Standard", c.totalOrders || 0, c.totalAmount || 0,
-          c.status, c.lifecycleStage || "customer", c.createdAt, c.lastContact || null,
-          JSON.stringify(c.tags)
-        );
-      }
-      logger.info("客户数据 seed 完成");
-    } catch (error) {
-      logger.error("客户数据 seed 失败:", error);
-    }
-  })();
-
-  return seedPromise;
+  if (seedInitialized) return;
+  seedInitialized = true;
+  logger.debug("CustomerDataManager: seed 已委托给 TradeDataManager 统一管理");
 }
 
 class CustomerDataManager {
   constructor() {
-    ensureSeedData().catch(err => logger.error("CustomerDataManager seed 初始化失败:", err));
+    // seed 已委托给 TradeDataManager 统一管理，避免多套 seed 逻辑互相干扰
   }
 
   private generateId(): string {

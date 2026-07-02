@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   ...(process.platform !== 'win32' ? { output: 'standalone' } : {}),
   outputFileTracingRoot: path.resolve(__dirname),
 
+  allowedDevOrigins: ["127.0.0.1"],
+
   images: {
     remotePatterns: [
       {
@@ -33,17 +35,14 @@ const nextConfig: NextConfig = {
 
   productionBrowserSourceMaps: false,
 
+  // 开发模式：延长 inactive 缓存时间避免频繁重新编译导致的页面跳转延迟
   onDemandEntries: {
-    maxInactiveAge: 25 * 1000,
-    pagesBufferLength: 2,
+    maxInactiveAge: 120 * 1000, // 120秒，避免频繁切换页面时的重新编译
+    pagesBufferLength: 5,       // 缓冲更多页面以支撑快速跳转
   },
 
   typescript: {
     ignoreBuildErrors: false,
-  },
-
-  eslint: {
-    ignoreDuringBuilds: false,
   },
 
   transpilePackages: [],
@@ -84,18 +83,22 @@ const nextConfig: NextConfig = {
   ],
 };
 
-export default withSentryConfig(nextConfig, {
-  // Sentry 构建配置
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT || "zaep",
-  silent: true,
-  // 上传 sourcemaps 到 Sentry
-  ...(process.env.SENTRY_AUTH_TOKEN ? {
-    authToken: process.env.SENTRY_AUTH_TOKEN,
-  } : {}),
-}, {
-  // 高级配置
-  widenClientFileUpload: true,
-  hideSourceMaps: true,
-  disableLogger: true,
-});
+// 仅在 Sentry DSN 配置时启用 Sentry（生产环境），开发环境跳过以提升编译速度
+const hasSentry = !!(process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN);
+
+const finalConfig = hasSentry
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG,
+      project: process.env.SENTRY_PROJECT || "zaep",
+      silent: true,
+      ...(process.env.SENTRY_AUTH_TOKEN ? {
+        authToken: process.env.SENTRY_AUTH_TOKEN,
+      } : {}),
+    }, {
+      widenClientFileUpload: true,
+      hideSourceMaps: true,
+      disableLogger: true,
+    })
+  : nextConfig;
+
+export default finalConfig;

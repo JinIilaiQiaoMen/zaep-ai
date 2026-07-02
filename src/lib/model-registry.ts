@@ -35,26 +35,33 @@ export function modelToLLMConfig(model: AIModel): LLMConfig {
     endpoint,
     apiKey: model.apiKey,
     model: model.modelName,
-    authType: model.authType as 'bearer_token' | 'api_key',
+    authType: model.authType as 'bearer_token' | 'api_key' | 'none',
   };
 }
 
 /**
  * 获取当前生效的 LLM 配置
- * 优先从模型管理中获取活跃模型，回退到环境变量
+ * 优先从 AI 能力中台获取活跃模型，回退到环境变量
+ *
+ * 支持无需认证的本地模型（如 Ollama，authType='none'）
  */
 export function getActiveLLMConfig(): LLMConfig {
   const model = getActiveModel();
-  if (model && model.apiKey) {
-    return modelToLLMConfig(model);
+  // 活跃模型有效条件：status=active 且（有 apiKey 或 authType=none）
+  // authType=none 适用于 Ollama 等本地模型，无需 apiKey
+  if (model && model.status === 'active') {
+    const isNoAuth = model.authType === 'none' || !model.authType;
+    if (model.apiKey || isNoAuth) {
+      return modelToLLMConfig(model);
+    }
   }
-  
+
   // 回退到环境变量
   return {
     endpoint: process.env.LLM_API_URL || 'http://localhost:11434',
     apiKey: process.env.LLM_API_KEY,
     model: process.env.LLM_MODEL || 'qwen2.5:7b',
-    authType: (process.env.LLM_AUTH_TYPE as 'bearer_token' | 'api_key') || 'bearer_token',
+    authType: (process.env.LLM_AUTH_TYPE as 'bearer_token' | 'api_key' | 'none') || 'none',
   };
 }
 
@@ -96,5 +103,7 @@ export function listAvailableModels() {
  */
 export function hasAvailableModel(): boolean {
   const model = getActiveModel();
-  return !!(model && model.apiKey);
+  if (!model || model.status !== 'active') return false;
+  const isNoAuth = model.authType === 'none' || !model.authType;
+  return !!(model.apiKey || isNoAuth);
 }

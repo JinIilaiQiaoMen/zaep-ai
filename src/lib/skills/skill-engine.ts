@@ -593,7 +593,7 @@ export async function executeSkill(
 
     let fullResponse = "";
 
-    if (context.llmEndpoint && context.llmApiKey && context.llmModel) {
+    if (context.llmEndpoint && context.llmModel) {
       const apiUrl = isOllama && !context.llmEndpoint.endsWith("/api/chat")
         ? context.llmEndpoint + "/api/chat"
         : context.llmEndpoint;
@@ -602,7 +602,8 @@ export async function executeSkill(
         "Content-Type": "application/json",
       };
 
-      if (!isOllama) {
+      // Ollama 等本地模型无需认证；其他模型需要 apiKey
+      if (!isOllama && context.llmApiKey) {
         headers["Authorization"] = `Bearer ${context.llmApiKey}`;
       }
 

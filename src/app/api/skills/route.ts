@@ -116,14 +116,18 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // 通过 AI 能力中台获取 LLM 配置
+    const { getActiveLLMConfig } = await import("@/lib/model-registry");
+    const activeConfig = getActiveLLMConfig();
+
     const context: SkillContext = {
       projectPath: projectPath || process.cwd(),
       userMessage: message,
       conversationHistory: conversationHistory || [],
       agentInfo,
-      llmEndpoint: llmEndpoint || process.env.LLM_API_URL,
-      llmApiKey: llmApiKey || process.env.LLM_API_KEY,
-      llmModel: llmModel || process.env.LLM_MODEL,
+      llmEndpoint: llmEndpoint || activeConfig.endpoint,
+      llmApiKey: llmApiKey || activeConfig.apiKey,
+      llmModel: llmModel || activeConfig.model,
     };
 
     const { executeSkill } = await import("@/lib/skills/skill-engine");

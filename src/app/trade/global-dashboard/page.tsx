@@ -35,8 +35,9 @@ import {
   RefreshCw,
   MapPin,
   Download,
+  Loader2,
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { exportGlobalDashboardReport } from "@/lib/export-utils";
 import { toast } from "sonner";
 import dynamic from "next/dynamic";
@@ -50,7 +51,7 @@ const Globe3D = dynamic(() => import("@/components/trade/Globe3D"), {
   ),
 });
 
-const monthlyRevenueData = [
+const FALLBACK_REVENUE = [
   { month: "1月", revenue: 120000, orders: 85 },
   { month: "2月", revenue: 98000, orders: 72 },
   { month: "3月", revenue: 150000, orders: 98 },
@@ -59,7 +60,7 @@ const monthlyRevenueData = [
   { month: "6月", revenue: 210000, orders: 145 },
 ];
 
-const countrySalesData = [
+const FALLBACK_COUNTRY = [
   { name: "美国", value: 45, color: "#3b82f6" },
   { name: "中国", value: 38, color: "#ef4444" },
   { name: "德国", value: 28, color: "#10b981" },
@@ -68,13 +69,28 @@ const countrySalesData = [
   { name: "其他", value: 25, color: "#64748b" },
 ];
 
-const regionDistributionData = [
-  { name: "北美", value: 45, color: "#3b82f6" },
-  { name: "欧洲", value: 35, color: "#10b981" },
-  { name: "亚太", value: 30, color: "#f59e0b" },
-  { name: "南美", value: 12, color: "#8b5cf6" },
-  { name: "中东", value: 8, color: "#ec4899" },
+const FALLBACK_REGION = [
+  { name: "美国", value: 45, color: "#3b82f6" },
+  { name: "中国", value: 35, color: "#10b981" },
+  { name: "日本", value: 30, color: "#f59e0b" },
+  { name: "德国", value: 12, color: "#8b5cf6" },
+  { name: "英国", value: 8, color: "#ec4899" },
 ];
+
+const COUNTRY_COORDS: Record<string, { lat: number; lng: number }> = {
+  "中国": { lat: 35.8617, lng: 104.1954 },
+  "美国": { lat: 37.0902, lng: -95.7129 },
+  "日本": { lat: 36.2048, lng: 138.2529 },
+  "德国": { lat: 51.1657, lng: 10.4515 },
+  "英国": { lat: 55.3781, lng: -3.4360 },
+  "法国": { lat: 46.2276, lng: 2.2137 },
+  "韩国": { lat: 35.9078, lng: 127.7669 },
+  "澳大利亚": { lat: -25.2744, lng: 133.7751 },
+  "加拿大": { lat: 56.1304, lng: -106.3468 },
+  "印度": { lat: 20.5937, lng: 78.9629 },
+  "巴西": { lat: -14.2350, lng: -51.9253 },
+  "俄罗斯": { lat: 61.5240, lng: 105.3188 },
+};
 
 interface CountryData {
   id: string;
@@ -90,13 +106,80 @@ interface CountryData {
 export default function GlobalDashboardPage() {
   const [timeRange, setTimeRange] = useState("6months");
   const [selectedCountry, setSelectedCountry] = useState<CountryData | null>(null);
+  const [monthlyRevenueData, setMonthlyRevenueData] = useState(FALLBACK_REVENUE);
+  const [countrySalesData, setCountrySalesData] = useState(FALLBACK_COUNTRY);
+  const [regionDistributionData, setRegionDistributionData] = useState(FALLBACK_REGION);
+  const [isLoading, setIsLoading] = useState(true);
+  const [dashboardStats, setDashboardStats] = useState<any>(null);
+  const [regionDataList, setRegionDataList] = useState<any[]>([]);
+
+  // 从统一 API 加载数据（SQLite 实时数据）
+  const loadDashboardData = useCallback(async () => {
+    try {
+      const res = await fetch("/api/trade/dashboard-data");
+      if (!res.ok) throw new Error("加载失败");
+      const data = await res.json();
+      if (data.success) {
+        // 保存完整统计
+        setDashboardStats(data.stats);
+        
+        // 销售数据 → 图表
+        if (data.salesData && data.salesData.length > 0) {
+          const months = ["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
+          setMonthlyRevenueData(
+            data.salesData.slice(-12).map((d: any) => ({
+              month: months[new Date(d.month + "-01").getMonth()] || d.month,
+              revenue: d.revenue,
+              orders: d.orders,
+            }))
+          );
+        }
+        
+        // 区域数据 → 饼图
+        if (data.regionData && data.regionData.length > 0) {
+          const regionMapped = data.regionData.map((r: any) => ({
+            name: r.name,
+            value: r.percentage,
+            color: r.color,
+          }));
+          setCountrySalesData(regionMapped);
+          setRegionDistributionData(regionMapped);
+          setRegionDataList(data.regionData);
+        }
+      }
+    } catch (e) {
+      console.error("加载仪表盘数据失败，使用示例数据:", e);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboardData();
+    // 每 10 秒自动刷新（确保实时反映 CRUD 变化）
+    const interval = setInterval(loadDashboardData, 10000);
+
+    const handleVisibility = () => {
+      if (!document.hidden) loadDashboardData();
+    };
+    const handleFocus = () => loadDashboardData();
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, [loadDashboardData]);
 
   const stats = useMemo(() => {
     const monthsMap: Record<string, number> = {
-      "1month": 1,
-      "3months": 3,
+      "30days": 1,
+      "90days": 3,
       "6months": 6,
-      "12months": 12,
+      "1year": 12,
     };
     const months = monthsMap[timeRange] || 6;
     const filteredData = monthlyRevenueData.slice(-months);
@@ -105,14 +188,40 @@ export default function GlobalDashboardPage() {
     const totalOrders = filteredData.reduce((sum, item) => sum + item.orders, 0);
     const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
     
+    let growthRate = 0;
+    if (filteredData.length >= 2) {
+      const lastMonth = filteredData[filteredData.length - 1]?.revenue || 0;
+      const prevMonth = filteredData[filteredData.length - 2]?.revenue || 0;
+      if (prevMonth > 0) {
+        growthRate = Math.round(((lastMonth - prevMonth) / prevMonth) * 1000) / 10;
+      }
+    }
+    
     return {
       totalRevenue,
       totalOrders,
       avgOrderValue,
-      growthRate: 12.5,
-      countries: 10,
+      growthRate,
+      countries: regionDataList.length || 0,
     };
-  }, [timeRange]);
+  }, [timeRange, monthlyRevenueData, regionDataList]);
+
+  const globeCountryData = useMemo<CountryData[]>(() => {
+    if (!regionDataList || regionDataList.length === 0) return [];
+    return regionDataList.map((r, i) => {
+      const coords = COUNTRY_COORDS[r.name] || { lat: 0, lng: 0 };
+      return {
+        id: `region-${i}`,
+        name: r.name,
+        lat: coords.lat,
+        lng: coords.lng,
+        value: r.percentage,
+        color: r.color,
+        revenue: r.revenue || 0,
+        orders: r.orders || 0,
+      };
+    });
+  }, [regionDataList]);
 
   const getStatusBadge = (value: number) => {
     if (value >= 40) {
@@ -292,7 +401,7 @@ export default function GlobalDashboardPage() {
             </CardHeader>
             <CardContent className="p-0 h-[520px] relative">
               <div className="absolute inset-0">
-                <Globe3D onCountrySelect={setSelectedCountry} />
+                <Globe3D data={globeCountryData} onCountrySelect={setSelectedCountry} />
               </div>
             </CardContent>
           </Card>

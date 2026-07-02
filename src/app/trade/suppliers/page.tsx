@@ -1,7 +1,7 @@
 "use client";
 
 import { MainLayout } from "@/components/layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -49,8 +49,9 @@ import {
   FileText,
   CheckCircle,
   Star,
+  Loader2,
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 
 interface Supplier {
   id: string;
@@ -68,60 +69,17 @@ interface Supplier {
   updatedAt: string;
 }
 
-const initialSuppliers: Supplier[] = [
-  {
-    id: "1",
-    name: "深圳电子制造有限公司",
-    contactPerson: "王经理",
-    email: "sales@sz-electronics.com",
-    phone: "+86 755 1234 5678",
-    address: "深圳市宝安区西乡街道",
-    country: "中国",
-    status: "active",
-    rating: 4.5,
-    products: ["智能无线耳机 Pro", "便携充电宝 20000mAh"],
-    notes: "主要电子产品供应商，质量稳定",
-    createdAt: "2023-10-15",
-    updatedAt: "2024-02-28",
-  },
-  {
-    id: "2",
-    name: "广东智能设备厂",
-    contactPerson: "李总",
-    email: "contact@gd-smart.com",
-    phone: "+86 20 8765 4321",
-    address: "广州市天河区珠江新城",
-    country: "中国",
-    status: "active",
-    rating: 4.8,
-    products: ["智能家居套装", "防水运动手表"],
-    notes: "高端智能设备供应商，交货准时",
-    createdAt: "2023-11-20",
-    updatedAt: "2024-03-05",
-  },
-  {
-    id: "3",
-    name: "香港环球贸易公司",
-    contactPerson: "陈小姐",
-    email: "info@hk-global.com",
-    phone: "+852 1234 5678",
-    address: "香港中环",
-    country: "中国香港",
-    status: "pending",
-    rating: 0,
-    products: [],
-    notes: "新供应商，正在评估中",
-    createdAt: "2024-02-10",
-    updatedAt: "2024-02-10",
-  },
-];
+const API_BASE = "/api/trade/suppliers";
 
 export default function SuppliersPage() {
-  const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<Partial<Supplier>>({
     name: "",
     contactPerson: "",
@@ -134,30 +92,61 @@ export default function SuppliersPage() {
     notes: "",
   });
 
+  // ========== API 加载 ==========
+  const fetchSuppliers = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setLoadError(null);
+      const res = await fetch(API_BASE);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const apiSuppliers = await res.json();
+      const mapped: Supplier[] = apiSuppliers.map((s: any) => ({
+        id: s.id,
+        name: s.name,
+        contactPerson: s.contactPerson || "",
+        email: s.email || "",
+        phone: s.phone || "",
+        address: s.address || "",
+        country: s.country || "",
+        status: (s.status as Supplier["status"]) || "active",
+        rating: s.rating || 0,
+        products: s.products || [],
+        notes: s.notes || "",
+        createdAt: s.createdAt || "",
+        updatedAt: s.updatedAt || "",
+      }));
+      setSuppliers(mapped);
+    } catch (err: any) {
+      console.error("加载供应商数据失败:", err);
+      setLoadError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSuppliers();
+  }, [fetchSuppliers]);
+
   const stats = useMemo(() => {
     const totalSuppliers = suppliers.length;
     const activeSuppliers = suppliers.filter((s) => s.status === "active").length;
     const pendingSuppliers = suppliers.filter((s) => s.status === "pending").length;
-    const avgRating = activeSuppliers > 0
-      ? suppliers.filter(s => s.status === "active" && s.rating > 0).reduce((sum, s) => sum + s.rating, 0) / 
-        suppliers.filter(s => s.status === "active" && s.rating > 0).length
-      : 0;
-    return {
-      totalSuppliers,
-      activeSuppliers,
-      pendingSuppliers,
-      avgRating,
-    };
+    const activeRated = suppliers.filter((s) => s.status === "active" && s.rating > 0);
+    const avgRating =
+      activeRated.length > 0
+        ? activeRated.reduce((sum, s) => sum + s.rating, 0) / activeRated.length
+        : 0;
+    return { totalSuppliers, activeSuppliers, pendingSuppliers, avgRating };
   }, [suppliers]);
 
   const filteredSuppliers = useMemo(() => {
     return suppliers.filter((supplier) => {
       const matchesSearch =
-        supplier.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        supplier.contactPerson.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        supplier.email.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus =
-        statusFilter === "all" || supplier.status === statusFilter;
+        supplier.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        supplier.contactPerson?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        supplier.email?.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesStatus = statusFilter === "all" || supplier.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
   }, [suppliers, searchTerm, statusFilter]);
@@ -184,44 +173,83 @@ export default function SuppliersPage() {
     setIsDialogOpen(true);
   };
 
-  const handleSave = () => {
+  // ========== 保存（调用 API） ==========
+  const handleSave = async () => {
     if (!formData.name) {
       alert("请填写供应商名称");
       return;
     }
-
-    if (editingSupplier) {
-      setSuppliers(
-        suppliers.map((s) =>
-          s.id === editingSupplier.id
-            ? { ...s, ...formData, updatedAt: new Date().toISOString().split("T")[0] }
-            : s
-        )
-      );
-    } else {
-      const newSupplier: Supplier = {
-        id: Date.now().toString(),
-        name: formData.name!,
-        contactPerson: formData.contactPerson || "",
-        email: formData.email || "",
-        phone: formData.phone || "",
-        address: formData.address || "",
-        country: formData.country || "",
-        status: formData.status as "active" | "inactive" | "pending",
-        rating: formData.rating || 0,
-        products: [],
-        notes: formData.notes || "",
-        createdAt: new Date().toISOString().split("T")[0],
-        updatedAt: new Date().toISOString().split("T")[0],
-      };
-      setSuppliers([newSupplier, ...suppliers]);
+    setIsSaving(true);
+    try {
+      if (editingSupplier) {
+        const res = await fetch(`${API_BASE}?id=${editingSupplier.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formData.name,
+            contactPerson: formData.contactPerson || "",
+            email: formData.email || "",
+            phone: formData.phone || "",
+            address: formData.address || "",
+            country: formData.country || "",
+            status: formData.status,
+            rating: formData.rating || 0,
+            products: formData.products || [],
+            notes: formData.notes || "",
+          }),
+        });
+        if (!res.ok) throw new Error("更新失败");
+      } else {
+        const res = await fetch(API_BASE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formData.name,
+            contactPerson: formData.contactPerson || "",
+            email: formData.email || "",
+            phone: formData.phone || "",
+            address: formData.address || "",
+            country: formData.country || "",
+            status: formData.status,
+            rating: formData.rating || 0,
+            products: [],
+            notes: formData.notes || "",
+          }),
+        });
+        if (!res.ok) throw new Error("新增失败");
+      }
+      await fetchSuppliers();
+      setIsDialogOpen(false);
+    } catch (err: any) {
+      alert(`操作失败: ${err.message}`);
+    } finally {
+      setIsSaving(false);
     }
-    setIsDialogOpen(false);
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm("确定要删除这个供应商吗？")) {
-      setSuppliers(suppliers.filter((s) => s.id !== id));
+  // ========== 删除 ==========
+  const handleDelete = async (id: string) => {
+    if (!confirm("确定要删除这个供应商吗？")) return;
+    try {
+      const res = await fetch(`${API_BASE}?id=${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("删除失败");
+      await fetchSuppliers();
+    } catch (err: any) {
+      alert(`删除失败: ${err.message}`);
+    }
+  };
+
+  // ========== 审核通过 ==========
+  const approveSupplier = async (id: string) => {
+    try {
+      await fetch(`${API_BASE}?id=${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "active" }),
+      });
+      await fetchSuppliers();
+    } catch (err: any) {
+      alert(`操作失败: ${err.message}`);
     }
   };
 
@@ -251,6 +279,32 @@ export default function SuppliersPage() {
     return stars;
   };
 
+  if (isLoading && suppliers.length === 0) {
+    return (
+      <MainLayout>
+        <div className="p-6 flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-3 text-primary" />
+            <p className="text-muted-foreground">正在加载供应商数据...</p>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  if (loadError && suppliers.length === 0) {
+    return (
+      <MainLayout>
+        <div className="p-6 flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <p className="text-red-600 mb-3">加载失败: {loadError}</p>
+            <Button onClick={fetchSuppliers} variant="outline">重试</Button>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
+
   return (
     <MainLayout>
       <div className="p-6 space-y-6">
@@ -260,14 +314,15 @@ export default function SuppliersPage() {
               <Warehouse className="h-7 w-7" />
               供应商管理
             </h1>
-            <p className="text-muted-foreground mt-1">
-              管理供应商信息和合作关系
-            </p>
+            <p className="text-muted-foreground mt-1">管理供应商信息和合作关系</p>
           </div>
-          <Button onClick={openNewDialog} className="gap-2">
-            <Plus className="h-4 w-4" />
-            新增供应商
-          </Button>
+          <div className="flex gap-2">
+            {isLoading && <Loader2 className="h-4 w-4 animate-spin self-center mr-2" />}
+            <Button onClick={openNewDialog} className="gap-2">
+              <Plus className="h-4 w-4" />
+              新增供应商
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -430,17 +485,7 @@ export default function SuppliersPage() {
                             查看详情
                           </DropdownMenuItem>
                           {supplier.status === "pending" && (
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setSuppliers(
-                                  suppliers.map((s) =>
-                                    s.id === supplier.id
-                                      ? { ...s, status: "active", updatedAt: new Date().toISOString().split("T")[0] }
-                                      : s
-                                  )
-                                );
-                              }}
-                            >
+                            <DropdownMenuItem onClick={() => approveSupplier(supplier.id)}>
                               <CheckCircle className="h-4 w-4 mr-2" />
                               审核通过
                             </DropdownMenuItem>
@@ -478,9 +523,7 @@ export default function SuppliersPage() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="sm:max-w-[600px]">
             <DialogHeader>
-              <DialogTitle>
-                {editingSupplier ? "编辑供应商" : "新增供应商"}
-              </DialogTitle>
+              <DialogTitle>{editingSupplier ? "编辑供应商" : "新增供应商"}</DialogTitle>
               <DialogDescription>
                 {editingSupplier ? "修改供应商信息" : "添加新的供应商"}
               </DialogDescription>
@@ -597,7 +640,8 @@ export default function SuppliersPage() {
               <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
                 取消
               </Button>
-              <Button onClick={handleSave}>
+              <Button onClick={handleSave} disabled={isSaving}>
+                {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {editingSupplier ? "保存修改" : "添加供应商"}
               </Button>
             </DialogFooter>

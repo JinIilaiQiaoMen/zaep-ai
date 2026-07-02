@@ -2,40 +2,95 @@
 
 import { MainLayout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { DollarSign, FileText, CheckCircle, Clock, Download } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { DollarSign, Users, TrendingUp, Calendar, AlertCircle } from "lucide-react";
+import { useState } from "react";
+
+const DEMO_SALARY = {
+  totalPayroll: 1560000,
+  employees: 152,
+  avgSalary: 10300,
+  departments: 4,
+  monthlyPayroll: [
+    { month: "2024年1月", total: 1480000, employees: 148 },
+    { month: "2024年2月", total: 1520000, employees: 150 },
+    { month: "2024年3月", total: 1560000, employees: 152 },
+  ],
+};
 
 export default function SalaryPage() {
+  const [data] = useState(DEMO_SALARY);
+
   return (
-    <MainLayout title="薪资管理">
+    <MainLayout title="薪酬管理">
       <div className="space-y-6">
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 text-blue-600" />
+          <p className="text-sm text-blue-700">
+            <strong>演示模式</strong> — 当前展示示例数据。接入企业薪酬系统后可显示真实工资数据。
+          </p>
+        </div>
+
         <div className="grid gap-4 md:grid-cols-4">
-          <Card><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-2xl font-bold">¥156万</p><p className="text-sm text-muted-foreground">本月薪资总额</p></div><DollarSign className="h-8 w-8 text-muted-foreground" /></div></CardContent></Card>
-          <Card><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-2xl font-bold">152</p><p className="text-sm text-muted-foreground">已发放</p></div><CheckCircle className="h-8 w-8 text-green-500" /></div></CardContent></Card>
-          <Card><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-2xl font-bold">4</p><p className="text-sm text-muted-foreground">待审批</p></div><Clock className="h-8 w-8 text-amber-500" /></div></CardContent></Card>
-          <Card><CardContent className="p-4"><div className="flex items-center justify-between"><div><p className="text-2xl font-bold">12</p><p className="text-sm text-muted-foreground">异常提醒</p></div><FileText className="h-8 w-8 text-red-500" /></div></CardContent></Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-2xl font-bold">{(data.totalPayroll / 10000).toFixed(0)}万</p>
+                  <p className="text-sm text-muted-foreground">月度薪酬总额</p>
+                </div>
+                <DollarSign className="h-8 w-8 text-green-500" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-2xl font-bold">{data.employees}</p>
+                  <p className="text-sm text-muted-foreground">员工总数</p>
+                </div>
+                <Users className="h-8 w-8 text-blue-500" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-2xl font-bold">¥{data.avgSalary.toLocaleString()}</p>
+                  <p className="text-sm text-muted-foreground">人均薪酬</p>
+                </div>
+                <TrendingUp className="h-8 w-8 text-purple-500" />
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-2xl font-bold">{data.departments}</p>
+                  <p className="text-sm text-muted-foreground">部门数</p>
+                </div>
+                <Calendar className="h-8 w-8 text-amber-500" />
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>薪资发放记录</CardTitle>
-              <Button variant="outline" className="gap-2"><Download className="h-4 w-4" />导出报表</Button>
-            </div>
-          </CardHeader>
+          <CardHeader><CardTitle>月度薪酬趋势</CardTitle></CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {["2024年3月", "2024年2月", "2024年1月"].map((month, i) => (
-                <div key={month} className="flex items-center justify-between p-4 rounded-lg border">
-                  <div><h3 className="font-medium">{month}</h3><p className="text-sm text-muted-foreground">{[152, 150, 148][i]} 人</p></div>
-                  <div className="flex items-center gap-4">
-                    <span className="font-medium">¥{[1560000, 1530000, 1500000][i].toLocaleString()}</span>
-                    <Badge variant="default">已发放</Badge>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={data.monthlyPayroll}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="month" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="total" fill="#3b82f6" name="薪酬总额" />
+              </BarChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
       </div>

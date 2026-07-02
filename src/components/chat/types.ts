@@ -2,6 +2,18 @@ export interface ToolCall {
   toolName: string;
   status: "pending" | "success" | "error";
   result?: any;
+  params?: Record<string, unknown> | string;
+  thought?: string;
+  duration?: number;
+  error?: string;
+}
+
+export interface Citation {
+  id: number;
+  title: string;
+  page?: number;
+  similarity: number;
+  snippet: string;
 }
 
 export interface ThinkingStep {
@@ -19,6 +31,9 @@ export interface Message {
   thinking?: string;
   thinkingSteps?: ThinkingStep[];
   toolCalls?: ToolCall[];
+  citations?: Citation[];
+  isStreaming?: boolean;
+  isError?: boolean;
 }
 
 export interface Attachment {

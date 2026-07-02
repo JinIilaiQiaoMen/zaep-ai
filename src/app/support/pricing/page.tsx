@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { MainLayout } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,7 @@ const PLAN_COLORS: Record<string, string> = {
 };
 
 export default function PricingPage() {
+  const router = useRouter();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [currentSubscription, setCurrentSubscription] = useState<Subscription | null>(null);
   const [currentPlanId, setCurrentPlanId] = useState<string>("free");
@@ -106,7 +108,7 @@ export default function PricingPage() {
   const handleSubscribe = async (planId: string) => {
     const userStr = localStorage.getItem("user");
     if (!userStr) {
-      window.location.href = "/login";
+      router.push("/login");
       return;
     }
     const user = JSON.parse(userStr);

@@ -633,6 +633,10 @@ export async function getDb(schema: any) {
     prepare: (sql: string) => {
       return db!.prepare(sql);
     },
+
+    exec: (sql: string) => {
+      return db!.exec(sql);
+    },
   };
 }
 
@@ -1035,6 +1039,81 @@ function initTables(database: Database.Database) {
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
       expires_at TEXT,
       synced INTEGER DEFAULT 0
+    )
+  `);
+
+  // ==========================================
+  // 外贸业务模块表（tradeDataManager 依赖）
+  // ==========================================
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS trade_customers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      company TEXT DEFAULT '',
+      industry TEXT DEFAULT '',
+      country TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      phone TEXT DEFAULT '',
+      tier TEXT DEFAULT 'Standard',
+      totalOrders INTEGER DEFAULT 0,
+      totalAmount REAL DEFAULT 0,
+      status TEXT DEFAULT 'active',
+      lifecycleStage TEXT DEFAULT 'customer',
+      createdAt TEXT,
+      lastContact TEXT,
+      tags TEXT DEFAULT '[]'
+    )
+  `);
+
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS trade_products (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      sku TEXT DEFAULT '',
+      category TEXT DEFAULT '',
+      price REAL DEFAULT 0,
+      cost REAL DEFAULT 0,
+      stock INTEGER DEFAULT 0,
+      status TEXT DEFAULT 'active',
+      description TEXT DEFAULT '',
+      images TEXT DEFAULT '[]',
+      createdAt TEXT,
+      updatedAt TEXT
+    )
+  `);
+
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS trade_orders (
+      id TEXT PRIMARY KEY,
+      orderNumber TEXT NOT NULL,
+      customerId TEXT DEFAULT '',
+      customerName TEXT DEFAULT '',
+      items TEXT DEFAULT '[]',
+      totalAmount REAL DEFAULT 0,
+      status TEXT DEFAULT 'pending',
+      paymentStatus TEXT DEFAULT 'unpaid',
+      shippingAddress TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      createdAt TEXT,
+      updatedAt TEXT
+    )
+  `);
+
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS trade_suppliers (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      contactPerson TEXT DEFAULT '',
+      email TEXT DEFAULT '',
+      phone TEXT DEFAULT '',
+      address TEXT DEFAULT '',
+      country TEXT DEFAULT '',
+      status TEXT DEFAULT 'active',
+      rating REAL DEFAULT 0,
+      products TEXT DEFAULT '[]',
+      notes TEXT DEFAULT '',
+      createdAt TEXT,
+      updatedAt TEXT
     )
   `);
 }

@@ -104,42 +104,17 @@ function safeParseJSON<T>(jsonStr: string | null | undefined, fallback: T): T {
   try { return JSON.parse(jsonStr); } catch { return fallback; }
 }
 
-let seedPromise: Promise<void> | null = null;
+let seedInitialized = false;
 
 async function ensureSeedData(): Promise<void> {
-  if (seedPromise) return seedPromise;
-
-  seedPromise = (async () => {
-    try {
-      const db = await getDb(null);
-      const count = db.prepare("SELECT COUNT(*) as cnt FROM trade_products").get() as { cnt: number };
-      if (count.cnt > 0) return;
-
-      logger.info("产品数据表为空，开始 seed...");
-      const stmt = db.prepare(`
-        INSERT INTO trade_products (id, name, sku, category, price, cost, stock, status, description, images, createdAt, updatedAt)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-
-      for (const p of SEED_PRODUCTS) {
-        stmt.run(
-          p.id, p.name, p.sku, p.category, p.price, p.cost, p.stock,
-          p.status, p.description, JSON.stringify(p.images || []),
-          p.createdAt, p.updatedAt
-        );
-      }
-      logger.info("产品数据 seed 完成");
-    } catch (error) {
-      logger.error("产品数据 seed 失败:", error);
-    }
-  })();
-
-  return seedPromise;
+  if (seedInitialized) return;
+  seedInitialized = true;
+  logger.debug("ProductDataManager: seed 已委托给 TradeDataManager 统一管理");
 }
 
 class ProductDataManager {
   constructor() {
-    ensureSeedData().catch(err => logger.error("ProductDataManager seed 初始化失败:", err));
+    // seed 已委托给 TradeDataManager 统一管理，避免多套 seed 逻辑互相干扰
   }
 
   private generateId(): string {

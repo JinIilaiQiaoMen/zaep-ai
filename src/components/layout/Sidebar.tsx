@@ -41,6 +41,7 @@ import {
   ClipboardList,
   PieChart,
   Receipt,
+  DatabaseZap,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -89,7 +90,8 @@ const navigation: NavItem[] = [
       { title: "订单管理", href: "/trade/orders", icon: ClipboardList },
       { title: "供应商", href: "/trade/suppliers", icon: Warehouse },
       { title: "邮件看板", href: "/trade/emails", icon: Mail },
-      { title: "客户搜索", href: "/trade/due-diligence", icon: FileText },
+      { title: "智能背调", href: "/trade/due-diligence", icon: FileText },
+      { title: "批量客户搜索", href: "/trade/batch-search", icon: Globe },
     ],
   },
   {
@@ -139,6 +141,7 @@ const navigation: NavItem[] = [
     icon: Brain,
     children: [
       { title: "模型管理", href: "/ai-hub/models", icon: Cpu },
+      { title: "数据源配置", href: "/ai-hub/datasources", icon: DatabaseZap },
       { title: "路由配置", href: "/ai-hub/routing", icon: Share2 },
       { title: "用量统计", href: "/ai-hub/usage", icon: BarChart3 },
       { title: "成本分析", href: "/ai-hub/cost", icon: DollarSign },

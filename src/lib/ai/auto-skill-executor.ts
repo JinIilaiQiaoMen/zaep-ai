@@ -282,12 +282,32 @@ async function executeSkillWithContext(
   message: string,
   context: SkillContext
 ): Promise<SkillResult> {
+  // 通过 AI 能力中台获取 LLM 配置作为兜底
+  let fallbackEndpoint = context.llmEndpoint;
+  let fallbackApiKey = context.llmApiKey;
+  let fallbackModel = context.llmModel;
+
+  if (!fallbackEndpoint || !fallbackModel) {
+    try {
+      const { getActiveLLMConfig } = require('../model-registry');
+      const activeConfig = getActiveLLMConfig();
+      fallbackEndpoint = fallbackEndpoint || activeConfig.endpoint;
+      fallbackApiKey = fallbackApiKey || activeConfig.apiKey;
+      fallbackModel = fallbackModel || activeConfig.model;
+    } catch {
+      // 中台不可用时使用环境变量
+      fallbackEndpoint = fallbackEndpoint || process.env.LLM_API_URL;
+      fallbackApiKey = fallbackApiKey || process.env.LLM_API_KEY;
+      fallbackModel = fallbackModel || process.env.LLM_MODEL;
+    }
+  }
+
   const enrichedContext: SkillContext = {
     ...context,
     userMessage: message,
-    llmEndpoint: context.llmEndpoint || process.env.LLM_API_URL,
-    llmApiKey: context.llmApiKey || process.env.LLM_API_KEY,
-    llmModel: context.llmModel || process.env.LLM_MODEL,
+    llmEndpoint: fallbackEndpoint,
+    llmApiKey: fallbackApiKey,
+    llmModel: fallbackModel,
   };
 
   return await executeSkill(skillName, enrichedContext);

@@ -1,0 +1,127 @@
+[
+  {
+    "id": "ds-aiqicha",
+    "name": "aiqicha",
+    "displayName": "爱企查",
+    "description": "百度旗下企业信息查询平台，提供企业工商信息、法人、注册资本、经营范围、股东信息等",
+    "category": "enterprise",
+    "fields": [
+      {
+        "key": "apiKey",
+        "label": "API Key",
+        "type": "apiKey",
+        "required": true,
+        "placeholder": "请输入爱企查 API Key",
+        "helpText": "在爱企查开放平台申请"
+      },
+      {
+        "key": "apiBase",
+        "label": "API 地址",
+        "type": "url",
+        "required": true,
+        "placeholder": "https://api.aiqicha.baidu.com",
+        "helpText": "爱企查 API 基础地址"
+      }
+    ],
+    "enabled": false,
+    "config": {},
+    "applyUrl": "https://aiqicha.baidu.com/open",
+    "docsUrl": "https://aiqicha.baidu.com/open/doc",
+    "createdAt": "2026-07-02T13:39:38.558Z",
+    "updatedAt": "2026-07-02T13:39:38.558Z"
+  },
+  {
+    "id": "ds-amap",
+    "name": "amap",
+    "displayName": "高德地图",
+    "description": "高德开放平台，提供地址验证、POI 搜索、地理编码等服务",
+    "category": "location",
+    "fields": [
+      {
+        "key": "apiKey",
+        "label": "API Key",
+        "type": "apiKey",
+        "required": true,
+        "placeholder": "请输入高德地图 Web 服务 API Key",
+        "helpText": "在高德开放平台控制台创建应用获取"
+      }
+    ],
+    "enabled": true,
+    "config": {
+      "apiKey": "d3fadd9163f8a5bc25177ee97834ce21"
+    },
+    "applyUrl": "https://lbs.amap.com/dev/key/app",
+    "docsUrl": "https://lbs.amap.com/api/webservice/guide/create-project/get-key",
+    "createdAt": "2026-07-02T13:39:38.558Z",
+    "updatedAt": "2026-07-02T16:33:37.119Z"
+  },
+  {
+    "id": "ds-wenshu",
+    "name": "wenshu",
+    "displayName": "中国裁判文书网",
+    "description": "最高人民法院裁判文书网，提供司法案件、诉讼记录查询（需对接或爬虫）",
+    "category": "legal",
+    "fields": [
+      {
+        "key": "apiKey",
+        "label": "API Key",
+        "type": "apiKey",
+        "required": false,
+        "placeholder": "如有第三方代理服务请填写",
+        "helpText": "裁判文书网暂无开放API，可通过第三方数据服务接入"
+      }
+    ],
+    "enabled": false,
+    "config": {},
+    "applyUrl": "https://wenshu.court.gov.cn/",
+    "docsUrl": "https://wenshu.court.gov.cn/",
+    "createdAt": "2026-07-02T13:39:38.558Z",
+    "updatedAt": "2026-07-02T13:39:38.558Z"
+  },
+  {
+    "id": "ds-creditchina",
+    "name": "creditchina",
+    "displayName": "信用中国",
+    "description": "国家公共信用信息中心，提供行政处罚、失信记录查询",
+    "category": "compliance",
+    "fields": [
+      {
+        "key": "apiKey",
+        "label": "API Key",
+        "type": "apiKey",
+        "required": false,
+        "placeholder": "如有第三方代理服务请填写",
+        "helpText": "信用中国 API 需申请授权"
+      }
+    ],
+    "enabled": false,
+    "config": {},
+    "applyUrl": "https://www.creditchina.gov.cn/",
+    "docsUrl": "https://www.creditchina.gov.cn/",
+    "createdAt": "2026-07-02T13:39:38.558Z",
+    "updatedAt": "2026-07-02T13:39:38.558Z"
+  },
+  {
+    "id": "ds-cnipa",
+    "name": "cnipa",
+    "displayName": "国家知识产权局",
+    "description": "提供专利、商标、软件著作权等知识产权信息查询",
+    "category": "ip",
+    "fields": [
+      {
+        "key": "apiKey",
+        "label": "API Key",
+        "type": "apiKey",
+        "required": false,
+        "placeholder": "如有第三方代理服务请填写",
+        "helpText": "可通过第三方知识产权数据服务接入"
+      }
+    ],
+    "enabled": false,
+    "config": {},
+    "applyUrl": "https://www.cnipa.gov.cn/",
+    "docsUrl": "https://www.cnipa.gov.cn/",
+    "createdAt": "2026-07-02T13:39:38.558Z",
+    "updatedAt": "2026-07-02T13:39:38.558Z"
+  }
+]

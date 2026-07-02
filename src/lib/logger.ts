@@ -140,18 +140,19 @@ function createLogEntry(level: LogLevel, message: string, context?: Record<strin
 }
 
 /**
- * 写入日志文件（仅在服务端）
+ * 写入日志文件（仅在服务端 Node.js 环境）
  */
 async function writeToFile(entry: LogEntry) {
   if (!config.enableFile || typeof window !== 'undefined') return;
+  if (typeof EdgeRuntime !== 'undefined') return;
   
   try {
     const logLine = formatLogEntry(entry) + '\n';
-    // 使用 appendFile 追加到日志文件
-    const fs = await import('fs/promises');
-    await fs.appendFile(config.logFilePath, logLine, 'utf-8');
+    const fsMod = (process as any).binding?.('fs') ? await import('fs/promises') : null;
+    if (fsMod) {
+      await fsMod.appendFile(config.logFilePath, logLine, 'utf-8');
+    }
   } catch (error) {
-    // 静默处理文件写入错误，避免无限循环
     console.error('[Logger] Failed to write to log file:', error);
   }
 }

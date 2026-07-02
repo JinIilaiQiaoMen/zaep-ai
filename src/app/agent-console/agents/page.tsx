@@ -1,6 +1,6 @@
 "use client";
 
-import { MainLayout } from "@/components/layout";
+import { usePageTitle } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -158,6 +158,8 @@ const defaultFormData = {
 };
 
 export default function AgentsPage() {
+  usePageTitle("Agent管理");
+
   // 数据持久化
   const { 
     data: agents, 
@@ -529,8 +531,39 @@ export default function AgentsPage() {
 
     setIsSubmitting(true);
     try {
+      const newAgentData = {
+        name: formData.name,
+        role: formData.role,
+        department: formData.department,
+        parentId: formData.parentId === NO_PARENT_VALUE ? null : formData.parentId,
+        capabilities: formData.capabilities,
+        knowledgeBase: formData.knowledgeBase === NO_KNOWLEDGE_BASE_VALUE ? "" : formData.knowledgeBase,
+        description: formData.description,
+        systemPrompt: formData.systemPrompt,
+        model: formData.model,
+        temperature: formData.temperature,
+        maxTokens: formData.maxTokens,
+        status: "active" as const,
+      };
+
+      // 尝试通过 API 创建
+      let apiId: string | null = null;
+      try {
+        const res = await fetch("/api/agents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(newAgentData),
+        });
+        if (res.ok) {
+          const result = await res.json();
+          apiId = result.id || result.agent?.id;
+        }
+      } catch (apiErr) {
+        console.warn("API创建失败，仅使用本地存储:", apiErr);
+      }
+
       const newAgent: Agent = {
-        id: uuidv4(),
+        id: apiId || uuidv4(),
         name: formData.name,
         role: formData.role,
         department: formData.department,
@@ -568,6 +601,26 @@ export default function AgentsPage() {
 
     setIsSubmitting(true);
     try {
+      // 尝试通过 API 更新
+      try {
+        await fetch(`/api/agents?id=${selectedAgent.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formData.name,
+            role: formData.role,
+            department: formData.department,
+            description: formData.description,
+            systemPrompt: formData.systemPrompt,
+            model: formData.model,
+            temperature: formData.temperature,
+            maxTokens: formData.maxTokens,
+          }),
+        });
+      } catch (apiErr) {
+        console.warn("API更新失败，仅使用本地存储:", apiErr);
+      }
+
       setAgents(prev => prev.map(agent => {
         if (agent.id === selectedAgent.id) {
           return {
@@ -609,6 +662,13 @@ export default function AgentsPage() {
 
     setIsSubmitting(true);
     try {
+      // 尝试通过 API 删除
+      try {
+        await fetch(`/api/agents?id=${selectedAgent.id}`, { method: "DELETE" });
+      } catch (apiErr) {
+        console.warn("API删除失败，仅使用本地存储:", apiErr);
+      }
+
       setAgents(prev => prev.filter(agent => agent.id !== selectedAgent.id));
       saveAgentsImmediately();
       
@@ -1012,17 +1072,15 @@ export default function AgentsPage() {
 
   if (isLoading) {
     return (
-      <MainLayout title="Agent管理">
-        <div className="flex items-center justify-center h-64">
-          <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      </MainLayout>
+      <div className="flex items-center justify-center h-64">
+        <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
     );
   }
 
   return (
-    <MainLayout title="Agent管理">
-      <div className="space-y-6">
+    <>
+    <div className="space-y-6">
         {/* 统计卡片 */}
         <div className="grid gap-4 md:grid-cols-4">
           <Card>
@@ -1362,6 +1420,6 @@ export default function AgentsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </MainLayout>
+    </>
   );
 }

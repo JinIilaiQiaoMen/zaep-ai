@@ -5,7 +5,7 @@
     "provider": "deepseek",
     "providerName": "DeepSeek",
     "type": "chat",
-    "modelName": "deepseek-v4-pro",
+    "modelName": "deepseek-chat",
     "speed": "fast",
     "costPer1kInput": 0.001,
     "costPer1kOutput": 0.002,
@@ -25,38 +25,9 @@
     "endpoint": "https://api.deepseek.com/v1/chat/completions",
     "authType": "bearer_token",
     "authHeader": "Authorization",
-    "apiKey": "",
+    "apiKey": "sk-504c5b0661e24d2b9a611dc30cc882e8",
     "templateId": "deepseek-chat",
     "createdAt": "2026-06-17T19:10:45.456Z",
-    "updatedAt": "2026-06-17T19:10:45.456Z"
-  },
-  {
-    "id": "model-1781723464228",
-    "name": "GPT-4o",
-    "provider": "openai",
-    "providerName": "OpenAI",
-    "type": "chat",
-    "modelName": "GPT-4o",
-    "speed": "medium",
-    "costPer1kInput": 0.01,
-    "costPer1kOutput": 0.01,
-    "maxTokens": 32000,
-    "contextWindow": 8192,
-    "status": "standby",
-    "capabilities": {
-      "chat": true,
-      "streaming": true,
-      "functionCalling": true,
-      "vision": true,
-      "codeGeneration": true,
-      "longContext": true,
-      "reasoning": true,
-      "jsonMode": true
-    },
-    "endpoint": "https://api.openai.com/v1",
-    "authType": "bearer_token",
-    "authHeader": "Authorization",
-    "createdAt": "2026-06-17T19:11:04.228Z",
-    "updatedAt": "2026-06-17T19:11:04.228Z"
+    "updatedAt": "2026-07-02T17:21:10.310Z"
   }
 ]

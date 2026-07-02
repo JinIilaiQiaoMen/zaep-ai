@@ -91,7 +91,10 @@ export default class ErrorBoundary extends Component<Props, State> {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => window.location.href = "/"}
+                onClick={() => {
+                  // 在 ErrorBoundary 中使用 window.location 兜底是合理的，因为页面可能处于错误状态
+                  window.location.href = "/";
+                }}
               >
                 返回首页
               </Button>

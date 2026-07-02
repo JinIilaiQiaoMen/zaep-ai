@@ -36,7 +36,7 @@ export default function SignInPage() {
         setError(result.error);
       } else {
         router.push("/");
-        router.refresh();
+        // router.refresh() 在客户端导航后不必要，会触发全量服务端重新验证
       }
     } catch (err) {
       setError("登录失败，请重试");

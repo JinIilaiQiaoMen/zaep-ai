@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import type { Message, ToolCall, ThinkingStep } from "./types";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import StreamingMessage from "./StreamingMessage";
 
 interface MessageBubbleProps {
   message: Message;
@@ -29,6 +30,7 @@ interface MessageBubbleProps {
   onCopy?: (content: string) => void;
   onRegenerate?: (messageId: string) => void;
   onFeedback?: (messageId: string, feedback: "up" | "down") => void;
+  isStreaming?: boolean;
 }
 
 function ToolCallItem({ toolCall }: { toolCall: ToolCall }) {
@@ -142,6 +144,7 @@ export function MessageBubble({
   onCopy,
   onRegenerate,
   onFeedback,
+  isStreaming = false,
 }: MessageBubbleProps) {
   const [copied, setCopied] = useState(false);
   const [feedback, setFeedback] = useState<"up" | "down" | null>(null);
@@ -279,12 +282,17 @@ export function MessageBubble({
                   : "bg-card border border-border/55 text-foreground rounded-tl-lg"
             )}
           >
-            {hasMarkdown ? (
+            {/* Use StreamingMessage for assistant messages (M2-2.2) */}
+            {!isUser ? (
+              <StreamingMessage
+                content={message.content}
+                isStreaming={isStreaming}
+                isUser={false}
+              />
+            ) : hasMarkdown ? (
               <div className={cn(
                 "prose prose-sm max-w-none",
-                isUser 
-                  ? "prose-invert prose-headings:text-primary-foreground prose-strong:text-primary-foreground prose-code:bg-primary-foreground/15 prose-code:text-primary-foreground prose-pre:bg-black/20 prose-blockquote:border-primary-foreground/30 prose-blockquote:text-primary-foreground/80"
-                  : "prose-slate"
+                "prose-invert prose-headings:text-primary-foreground prose-strong:text-primary-foreground prose-code:bg-primary-foreground/15 prose-code:text-primary-foreground prose-pre:bg-black/20 prose-blockquote:border-primary-foreground/30 prose-blockquote:text-primary-foreground/80"
               )}>
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>
                   {message.content}

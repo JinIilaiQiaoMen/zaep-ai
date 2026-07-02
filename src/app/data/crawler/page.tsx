@@ -155,11 +155,7 @@ export default function DataCenterPage() {
   const [selectedResult, setSelectedResult] = useState<CrawlerResult | null>(null);
 
   // 批量采集状态
-  const [batchTasks, setBatchTasks] = useState<BatchTask[]>([
-    { id: "1", name: "产品目录批量采集", urlCount: 100, status: "completed", progress: 100, createdAt: "2024-03-05" },
-    { id: "2", name: "新闻资讯批量采集", urlCount: 50, status: "running", progress: 65, createdAt: "2024-03-05" },
-    { id: "3", name: "社交媒体内容采集", urlCount: 200, status: "pending", progress: 0, createdAt: "2024-03-05" },
-  ]);
+  const [batchTasks, setBatchTasks] = useState<BatchTask[]>([]);
   const [batchUrls, setBatchUrls] = useState("");
   const [batchDialogOpen, setBatchDialogOpen] = useState(false);
 

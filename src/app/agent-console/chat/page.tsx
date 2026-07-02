@@ -3,11 +3,18 @@
 import { useState, useRef, useEffect, useCallback, Suspense } from "react";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
+import { usePageTitle } from "@/components/layout";
 import { Loader2 } from "lucide-react";
 import { ChatSidebar } from "@/components/chat/ChatSidebar";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { ContextPanel } from "@/components/chat/ContextPanel";
+import ToolCallCard from "@/components/chat/ToolCallCard";
+import StreamingMessage from "@/components/chat/StreamingMessage";
+import CitationCard, { processCitationMarkers } from "@/components/chat/CitationCard";
+import ConversationSidebar from "@/components/chat/ConversationSidebar";
+import QuickCommandPanel from "@/components/chat/QuickCommandPanel";
+import FileUploadArea from "@/components/chat/FileUploadArea";
 import { QuickCommands } from "@/components/chat/QuickCommands";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -38,7 +45,7 @@ import {
 } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { defaultAgents, type Message, type Conversation, type Agent, type Attachment, type KnowledgeBase, type SearchResult } from "@/components/chat/types";
+import { defaultAgents, type Message, type Conversation, type Agent, type Attachment, type KnowledgeBase, type SearchResult, type Citation } from "@/components/chat/types";
 import {
   Maximize2,
   Minimize2,
@@ -59,8 +66,8 @@ function ChatContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [agents, setAgents] = useState<Agent[]>(defaultAgents);
-  const [selectedAgent, setSelectedAgent] = useState<Agent>(defaultAgents[0]);
+  const [agents, setAgents] = useState<Agent[]>([]);
+  const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -87,6 +94,10 @@ function ChatContent() {
   const [knowledgeSearchQuery, setKnowledgeSearchQuery] = useState("");
   const [knowledgeResults, setKnowledgeResults] = useState<any[]>([]);
   const [isSearchingKnowledge, setIsSearchingKnowledge] = useState(false);
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showQuickCommands, setShowQuickCommands] = useState(false);
+  const [tokenUsage, setTokenUsage] = useState<{ total: number; limit: number }>({ total: 0, limit: 100000 });
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isVoiceRecording, setIsVoiceRecording] = useState(false);
@@ -149,11 +160,16 @@ function ChatContent() {
             department: a.department,
           }));
           setAgents(formatted);
+          setSelectedAgent(formatted[0]);
+          return;
         }
       }
     } catch (e) {
       console.error("加载智能体失败:", e);
     }
+    // API 失败时回退到默认智能体
+    setAgents(defaultAgents);
+    setSelectedAgent(defaultAgents[0]);
   }, []);
 
   const loadConversations = useCallback(async () => {
@@ -729,6 +745,7 @@ function ChatContent() {
 
   const handleNewChat = (agent?: Agent) => {
     const currentAgent = agent || selectedAgent;
+    if (!currentAgent) return;
     setMessages([{
       id: `welcome_new_${Date.now()}`,
       role: "assistant",
@@ -740,13 +757,13 @@ function ChatContent() {
   };
 
   const handleAgentChange = (agent: Agent) => {
-    if (agent.id === selectedAgent.id) return;
+    if (selectedAgent && agent.id === selectedAgent.id) return;
     setSelectedAgent(agent);
     handleNewChat(agent);
   };
 
   const handleSend = () => {
-    if (input.trim() && !isLoading) {
+    if (input.trim() && !isLoading && selectedAgent) {
       sendMessage(input);
     }
   };
@@ -852,29 +869,40 @@ function ChatContent() {
   };
 
   const filteredConversations = conversations.filter(
-    conv => conv.agentId === selectedAgent.id
+    conv => selectedAgent ? conv.agentId === selectedAgent.id : false
   );
+
+  if (!selectedAgent) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-background">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-3 text-primary" />
+          <p className="text-muted-foreground">正在加载智能助手...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={cn(
       "flex h-screen bg-background",
       isFullscreen && "fixed inset-0 z-50"
     )}>
-      <ChatSidebar
+      <ConversationSidebar
         agents={agents}
         selectedAgent={selectedAgent}
         conversations={filteredConversations}
         currentConversationId={currentConversationId}
         conversationSearchQuery={conversationSearchQuery}
-        showHistory={showHistory}
         onAgentChange={handleAgentChange}
         onNewChat={handleNewChat}
         onConversationSelect={loadConversation}
         onConversationDelete={deleteConversation}
         onConversationRename={handleRenameConversation}
-        onConversationExport={handleExportConversation}
         onSearchChange={setConversationSearchQuery}
-        onToggleHistory={() => setShowHistory(!showHistory)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        tokenUsage={tokenUsage}
       />
 
       <main className="flex-1 flex flex-col min-w-0">
@@ -978,16 +1006,51 @@ function ChatContent() {
                 </div>
               )}
 
-              {!isLoadingMessages && messages.map((message) => (
-                <MessageBubble
-                  key={message.id}
-                  message={message}
-                  agentName={selectedAgent.name}
-                  onCopy={(content) => handleCopy(content, message.id)}
-                  onRegenerate={handleRegenerate}
-                  onFeedback={(id, feedback) => handleFeedback(id, feedback === "up" ? "positive" : "negative")}
-                />
-              ))}
+              {!isLoadingMessages && messages.map((message) => {
+                const isLastAssistantMsg = message.role === "assistant" && message.id === messages[messages.length - 1]?.id;
+                const isCurrentlyStreaming = isLastAssistantMsg && isGenerating;
+                return (
+                  <div key={message.id} className="space-y-2">
+                    {/* Tool Call Cards (M2-2.1) */}
+                    {message.toolCalls && message.toolCalls.length > 0 && (
+                      <div className="space-y-1.5">
+                        {message.toolCalls.map((tc, idx) => (
+                          <ToolCallCard
+                            key={`tc-${message.id}-${idx}`}
+                            toolName={tc.toolName}
+                            status={tc.status === "pending" ? "running" : tc.status === "error" ? "error" : "success"}
+                            thought={tc.thought}
+                            params={tc.params}
+                            result={tc.result}
+                            duration={tc.duration}
+                            error={tc.error}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Message bubble with StreamingMessage (M2-2.2) */}
+                    <MessageBubble
+                      message={message}
+                      agentName={selectedAgent.name}
+                      onCopy={(content) => handleCopy(content, message.id)}
+                      onRegenerate={handleRegenerate}
+                      onFeedback={(id, feedback) => handleFeedback(id, feedback === "up" ? "positive" : "negative")}
+                      isStreaming={isCurrentlyStreaming}
+                    />
+
+                    {/* Citation Cards (M2-2.3) */}
+                    {message.citations && message.citations.length > 0 && (
+                      <CitationCard
+                        citations={message.citations}
+                        onViewOriginal={(id) => {
+                          toast.info(`查看引用原文 #${id}`);
+                        }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
 
               {!isLoadingMessages && messages.length === 1 && messages[0].role === "assistant" && messages[0].id.startsWith("welcome") && (
                 <div className="mt-4 animate-fade-in">
@@ -1227,36 +1290,78 @@ function ChatContent() {
           </div>
         )}
 
-        <ChatInput
-          value={input}
-          onChange={setInput}
-          onSend={handleSend}
-          onStop={handleStopGeneration}
-          onFileSelect={handleFileSelect}
-          onWebSearch={() => {
-            setShowSearchPanel(!showSearchPanel);
-            setShowKnowledgePanel(false);
-          }}
-          onKnowledgeBase={() => {
-            loadKnowledgeBases();
-            setShowKnowledgePanel(!showKnowledgePanel);
-            setShowSearchPanel(false);
-          }}
-          onVoiceInput={handleVoiceInput}
-          attachments={attachments}
-          onRemoveAttachment={removeAttachment}
-          isLoading={isLoading}
-          isVoiceRecording={isVoiceRecording}
-          showWebSearch={showSearchPanel}
-          showKnowledgeBase={showKnowledgePanel}
-          placeholder={`向 ${selectedAgent.name} 提问...`}
-        />
+        {/* File Upload Area (M2-2.6) */}
+        <div className="border-t bg-background/80 backdrop-blur-xl px-4 pt-2 pb-1">
+          <div className="max-w-4xl mx-auto">
+            <FileUploadArea
+              onFilesChange={(uploadedFiles) => {
+                const newAttachments: Attachment[] = uploadedFiles.map(f => ({
+                  id: f.id,
+                  name: f.name,
+                  type: f.type,
+                  size: f.size,
+                  url: URL.createObjectURL(f.file),
+                }));
+                setAttachments(newAttachments);
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Chat Input with QuickCommandPanel (M2-2.5) */}
+        <div className="relative">
+          {/* Quick Command Panel overlay */}
+          {showQuickCommands && (
+            <QuickCommandPanel
+              onSelect={(command) => {
+                setInput(command.prefix + " ");
+                setShowQuickCommands(false);
+              }}
+              onClose={() => setShowQuickCommands(false)}
+              filter={input}
+            />
+          )}
+          <ChatInput
+            value={input}
+            onChange={(value) => {
+              setInput(value);
+              // Show quick commands when typing "/"
+              if (value.startsWith("/") && !value.includes(" ") && value.length <= 20) {
+                setShowQuickCommands(true);
+              } else {
+                setShowQuickCommands(false);
+              }
+            }}
+            onSend={handleSend}
+            onStop={handleStopGeneration}
+            onFileSelect={handleFileSelect}
+            onWebSearch={() => {
+              setShowSearchPanel(!showSearchPanel);
+              setShowKnowledgePanel(false);
+            }}
+            onKnowledgeBase={() => {
+              loadKnowledgeBases();
+              setShowKnowledgePanel(!showKnowledgePanel);
+              setShowSearchPanel(false);
+            }}
+            onVoiceInput={handleVoiceInput}
+            attachments={attachments}
+            onRemoveAttachment={removeAttachment}
+            isLoading={isLoading}
+            isVoiceRecording={isVoiceRecording}
+            showWebSearch={showSearchPanel}
+            showKnowledgeBase={showKnowledgePanel}
+            placeholder={`向 ${selectedAgent.name} 提问...`}
+          />
+        </div>
       </main>
     </div>
   );
 }
 
 export default function ChatPage() {
+  usePageTitle("对话中心");
+
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center h-screen">

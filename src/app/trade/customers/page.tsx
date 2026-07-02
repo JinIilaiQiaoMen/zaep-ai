@@ -1,11 +1,12 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { MainLayout } from "@/components/layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +14,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -43,12 +43,10 @@ import {
   Search,
   Plus,
   Building2,
-  Globe,
   Mail,
   Phone,
   Calendar,
   Star,
-  TrendingUp,
   UserCheck,
   UserX,
   MoreHorizontal,
@@ -61,10 +59,10 @@ import {
   Loader2,
   CheckCircle,
 } from "lucide-react";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
 
-// 统一客户数据类型
+// 客户数据类型（融合API和页面需求）
 interface Customer {
   id: string;
   name: string;
@@ -73,228 +71,34 @@ interface Customer {
   country: string;
   email: string;
   phone: string;
-  // 线索特有
   score?: number;
   source?: string;
   notes?: string;
-  // 客户特有
   tier?: "VIP" | "Premium" | "Standard";
   totalOrders?: number;
   totalAmount?: number;
-  // 通用
-  status: "active" | "inactive" | "converted" | "lost";
+  status: "active" | "inactive";
   lifecycleStage: "lead" | "prospect" | "customer" | "churned";
   createdAt: string;
   lastContact?: string;
   tags: string[];
 }
 
-// 初始数据
-const initialCustomers: Customer[] = [
-  // 线索阶段
-  {
-    id: "1",
-    name: "张伟",
-    company: "上海科技有限公司",
-    industry: "电子科技",
-    country: "中国",
-    email: "zhangwei@example.com",
-    phone: "+86 138 0000 0001",
-    score: 9.2,
-    source: "展会",
-    status: "active",
-    lifecycleStage: "lead",
-    createdAt: "2024-03-05",
-    lastContact: "2024-03-04",
-    tags: ["高潜力", "展会线索"],
-    notes: "对产品非常感兴趣，计划下周来访"
-  },
-  {
-    id: "2",
-    name: "John Smith",
-    company: "Tech Solutions Inc.",
-    industry: "Software",
-    country: "USA",
-    email: "john.smith@example.com",
-    phone: "+1 555 123 4567",
-    score: 8.5,
-    source: "网站",
-    status: "active",
-    lifecycleStage: "prospect",
-    createdAt: "2024-03-04",
-    lastContact: "2024-03-03",
-    tags: ["北美", "网站线索"],
-    notes: "已发送产品目录，等待回复"
-  },
-  {
-    id: "3",
-    name: "田中太郎",
-    company: "東京商事株式会社",
-    industry: "贸易",
-    country: "日本",
-    email: "tanaka@example.jp",
-    phone: "+81 3 1234 5678",
-    score: 7.8,
-    source: "B2B平台",
-    status: "active",
-    lifecycleStage: "lead",
-    createdAt: "2024-03-03",
-    lastContact: "2024-03-01",
-    tags: ["日本市场"],
-    notes: "新线索，待联系"
-  },
-  // 成交客户
-  {
-    id: "4",
-    name: "李明",
-    company: "深圳创新科技",
-    industry: "智能制造",
-    country: "中国",
-    email: "liming@example.com",
-    phone: "+86 139 0000 0004",
-    tier: "VIP",
-    totalOrders: 45,
-    totalAmount: 1250000,
-    status: "active",
-    lifecycleStage: "customer",
-    createdAt: "2021-03-01",
-    lastContact: "2024-03-01",
-    tags: ["长期合作", "大客户"],
-    notes: "合作3年，信誉良好"
-  },
-  {
-    id: "5",
-    name: "Emma Wilson",
-    company: "Global Trade Ltd.",
-    industry: "Import/Export",
-    country: "UK",
-    email: "emma.wilson@example.co.uk",
-    phone: "+44 20 7123 4567",
-    tier: "Premium",
-    totalOrders: 28,
-    totalAmount: 680000,
-    status: "active",
-    lifecycleStage: "customer",
-    createdAt: "2023-01-15",
-    lastContact: "2024-02-28",
-    tags: ["欧洲市场", "分销商"],
-    notes: "欧洲主要分销商"
-  },
-  {
-    id: "6",
-    name: "王芳",
-    company: "北京数据服务",
-    industry: "数据服务",
-    country: "中国",
-    email: "wangfang@example.com",
-    phone: "+86 136 0000 0006",
-    tier: "Standard",
-    totalOrders: 8,
-    totalAmount: 180000,
-    status: "inactive",
-    lifecycleStage: "churned",
-    createdAt: "2022-06-01",
-    lastContact: "2023-12-01",
-    tags: ["流失风险"],
-    notes: "6个月无订单，需要激活"
-  },
-  {
-    id: "7",
-    name: "Michael Brown",
-    company: "Enterprise Solutions",
-    industry: "Enterprise",
-    country: "USA",
-    email: "michael.brown@example.com",
-    phone: "+1 555 987 6543",
-    score: 6.5,
-    source: "推荐",
-    status: "active",
-    lifecycleStage: "prospect",
-    createdAt: "2024-02-28",
-    lastContact: "2024-02-27",
-    tags: ["推荐", "中型企业"],
-    notes: "正在培育中，暂无紧急需求"
-  },
-  {
-    id: "8",
-    name: "陈静",
-    company: "杭州数字营销",
-    industry: "数字营销",
-    country: "中国",
-    email: "chenjing@example.com",
-    phone: "+86 137 0000 0008",
-    tier: "Premium",
-    totalOrders: 35,
-    totalAmount: 890000,
-    status: "active",
-    lifecycleStage: "customer",
-    createdAt: "2022-09-01",
-    lastContact: "2024-03-05",
-    tags: ["数字营销", "KA客户"],
-    notes: "快速增长客户"
-  }
-];
+const API_BASE = "/api/trade/customers";
 
 export default function CustomerPage() {
-  const [customers, setCustomers] = useState<Customer[]>(initialCustomers);
+  const router = useRouter();
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [isConverting, setIsConverting] = useState<string | null>(null);
   const [importCount, setImportCount] = useState(0);
-  
-  // 检查是否有批量导入的数据
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('import') === 'true') {
-      const importData = sessionStorage.getItem('batchImportCustomers');
-      if (importData) {
-        try {
-          const batchCustomers = JSON.parse(importData);
-          const newCustomers: Customer[] = batchCustomers.map((biz: {
-            name: string;
-            address: string;
-            type: string;
-            phone: string;
-            rating: number;
-            employees: string;
-          }, index: number) => ({
-            id: `batch-${Date.now()}-${index}`,
-            name: biz.name,
-            company: biz.name,
-            email: biz.phone,
-            phone: biz.phone,
-            industry: biz.type,
-            country: "中国",
-            companySize: biz.employees,
-            status: "active" as const,
-            lifecycleStage: "lead" as const,
-            tags: ["批量导入", biz.type],
-            notes: `地址：${biz.address} | 评分：${biz.rating}⭐`,
-            leadScore: Math.round(biz.rating * 20),
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          }));
-          
-          setCustomers(prev => [...newCustomers, ...prev]);
-          setImportCount(newCustomers.length);
-          
-          // 清除 sessionStorage
-          sessionStorage.removeItem('batchImportCustomers');
-          
-          // 清除 URL 参数
-          window.history.replaceState({}, '', '/trade/customers');
-          
-          // 3秒后清除导入提示
-          setTimeout(() => setImportCount(0), 5000);
-        } catch (e) {
-          console.error('导入失败', e);
-        }
-      }
-    }
-  }, []);
-  
+  const [isSaving, setIsSaving] = useState(false);
+
   // 表单状态
   const [formData, setFormData] = useState<Partial<Customer>>({
     name: "",
@@ -308,50 +112,180 @@ export default function CustomerPage() {
     tags: [],
   });
 
-  // 统计数据
+  // ========== 从 API 加载数据 ==========
+  const fetchCustomers = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setLoadError(null);
+      const res = await fetch(API_BASE);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const apiCustomers = await res.json();
+      // 将 API 数据映射到页面格式
+      const mapped: Customer[] = apiCustomers.map((c: any) => ({
+        id: c.id,
+        name: c.name,
+        company: c.company,
+        industry: c.industry,
+        country: c.country,
+        email: c.email,
+        phone: c.phone,
+        tier: c.tier || "Standard",
+        totalOrders: c.totalOrders || 0,
+        totalAmount: c.totalAmount || 0,
+        status: c.status === "inactive" ? "inactive" : "active",
+        lifecycleStage: c.lifecycleStage || "customer",
+        createdAt: c.createdAt || "",
+        lastContact: c.lastContact || undefined,
+        tags: c.tags || [],
+        score: c.score,
+        source: c.source,
+        notes: c.notes,
+      }));
+      setCustomers(mapped);
+    } catch (err: any) {
+      console.error("加载客户数据失败:", err);
+      setLoadError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCustomers();
+  }, [fetchCustomers]);
+
+  // ========== 批量导入数据 ==========
+  const [isImporting, setIsImporting] = useState(false);
+  const [importError, setImportError] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("import") !== "true") return;
+
+    const importData = localStorage.getItem("batchImportCustomers");
+    if (!importData) return;
+
+    let cancelled = false;
+
+    async function doImport() {
+      setIsImporting(true);
+      setImportError("");
+
+      try {
+        const batchCustomers = JSON.parse(importData);
+
+        const results: Customer[] = [];
+        for (let i = 0; i < batchCustomers.length; i++) {
+          const biz = batchCustomers[i];
+          try {
+            const res = await fetch(API_BASE, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                name: biz.name,
+                company: biz.name,
+                industry: biz.type || "",
+                country: "中国",
+                email: biz.phone || "",
+                phone: biz.phone || "",
+                status: "active",
+                tags: ["批量导入", biz.type].filter(Boolean),
+                notes: `地址：${biz.address || ""} | 评分：${biz.rating || "-"}⭐ | 规模：${biz.employees || "-"}`,
+              }),
+            });
+            if (res.ok) {
+              const saved = await res.json();
+              results.push({
+                ...saved,
+                lifecycleStage: "lead" as const,
+                score: Math.round((biz.rating || 3) * 20),
+                source: "批量搜索",
+              });
+            }
+          } catch (e) {
+            console.warn(`导入第 ${i + 1} 条失败`, e);
+          }
+        }
+
+        if (cancelled) return;
+
+        if (results.length > 0) {
+          setCustomers((prev) => [...results, ...prev]);
+          setImportCount(results.length);
+        }
+
+        if (results.length < batchCustomers.length) {
+          setImportError(`成功导入 ${results.length} 条，${batchCustomers.length - results.length} 条导入失败`);
+        }
+
+        localStorage.removeItem("batchImportCustomers");
+        window.history.replaceState({}, "", "/trade/customers");
+        setTimeout(() => {
+          setImportCount(0);
+          setImportError("");
+        }, 5000);
+      } catch (e) {
+        if (!cancelled) {
+          setImportError(e instanceof Error ? e.message : "导入失败");
+        }
+      } finally {
+        if (!cancelled) setIsImporting(false);
+      }
+    }
+
+    doImport();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchCustomers]);
+
+  // ========== 统计数据 ==========
   const stats = useMemo(() => {
-    const leads = customers.filter(c => c.lifecycleStage === "lead");
-    const prospects = customers.filter(c => c.lifecycleStage === "prospect");
-    const activeCustomers = customers.filter(c => c.lifecycleStage === "customer" && c.status === "active");
-    const churned = customers.filter(c => c.lifecycleStage === "churned" || c.status === "inactive");
+    const leads = customers.filter((c) => c.lifecycleStage === "lead");
+    const prospects = customers.filter((c) => c.lifecycleStage === "prospect");
+    const activeCustomers = customers.filter(
+      (c) => c.lifecycleStage === "customer" && c.status === "active"
+    );
+    const churned = customers.filter(
+      (c) => c.lifecycleStage === "churned" || c.status === "inactive"
+    );
     const totalRevenue = customers
-      .filter(c => c.totalAmount)
+      .filter((c) => c.totalAmount)
       .reduce((sum, c) => sum + (c.totalAmount || 0), 0);
-    
+
     return {
       leads: leads.length,
       prospects: prospects.length,
       activeCustomers: activeCustomers.length,
       churned: churned.length,
       totalRevenue,
-      avgScore: leads.length > 0 
-        ? (leads.reduce((sum, c) => sum + (c.score || 0), 0) / leads.length).toFixed(1)
-        : "0"
+      avgScore:
+        leads.length > 0
+          ? (leads.reduce((sum, c) => sum + (c.score || 0), 0) / leads.length).toFixed(1)
+          : "0",
     };
   }, [customers]);
 
-  // 筛选客户
+  // ========== 筛选 ==========
   const filteredCustomers = useMemo(() => {
-    return customers.filter(c => {
-      // 搜索过滤
-      const matchesSearch = 
+    return customers.filter((c) => {
+      const matchesSearch =
         c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         c.company.toLowerCase().includes(searchTerm.toLowerCase()) ||
         c.email.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      // 生命周期阶段过滤
-      const matchesTab = 
+      const matchesTab =
         activeTab === "all" ||
         (activeTab === "lead" && c.lifecycleStage === "lead") ||
         (activeTab === "prospect" && c.lifecycleStage === "prospect") ||
         (activeTab === "customer" && c.lifecycleStage === "customer") ||
-        (activeTab === "churned" && (c.lifecycleStage === "churned" || c.status === "inactive"));
-      
+        (activeTab === "churned" &&
+          (c.lifecycleStage === "churned" || c.status === "inactive"));
       return matchesSearch && matchesTab;
     });
   }, [customers, searchTerm, activeTab]);
 
-  // 打开新增对话框
+  // ========== 对话框 ==========
   const openNewDialog = () => {
     setEditingCustomer(null);
     setFormData({
@@ -371,70 +305,166 @@ export default function CustomerPage() {
     setIsDialogOpen(true);
   };
 
-  // 打开编辑对话框
   const openEditDialog = (customer: Customer) => {
     setEditingCustomer(customer);
     setFormData({ ...customer });
     setIsDialogOpen(true);
   };
 
-  // 保存客户
-  const handleSave = () => {
-    if (editingCustomer) {
-      // 更新
-      setCustomers(prev => prev.map(c => 
-        c.id === editingCustomer.id ? { ...c, ...formData } as Customer : c
-      ));
-    } else {
-      // 新增
-      const newCustomer: Customer = {
-        id: Date.now().toString(),
-        createdAt: new Date().toISOString().split("T")[0],
-        status: "active",
-        tags: [],
-        ...formData,
-      } as Customer;
-      setCustomers(prev => [...prev, newCustomer]);
+  // ========== 保存（调用 API） ==========
+  const handleSave = async () => {
+    if (!formData.name) {
+      alert("请填写客户姓名");
+      return;
     }
-    setIsDialogOpen(false);
+    setIsSaving(true);
+    try {
+      if (editingCustomer) {
+        // 更新 → PUT
+        const payload = {
+          name: formData.name,
+          company: formData.company || "",
+          industry: formData.industry || "",
+          country: formData.country || "",
+          email: formData.email || "",
+          phone: formData.phone || "",
+          tier: formData.tier || "Standard",
+          status: formData.status || "active",
+          totalOrders: formData.totalOrders || 0,
+          totalAmount: formData.totalAmount || 0,
+          lastContact: formData.lastContact || null,
+          tags: formData.tags || [],
+        };
+        const res = await fetch(`${API_BASE}?id=${editingCustomer.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("更新失败");
+      } else {
+        // 新增 → POST
+        const payload = {
+          name: formData.name,
+          company: formData.company || "",
+          industry: formData.industry || "",
+          country: formData.country || "",
+          email: formData.email || "",
+          phone: formData.phone || "",
+          tier: formData.tier || "Standard",
+          status: "active",
+          totalOrders: 0,
+          totalAmount: 0,
+          lastContact: new Date().toISOString().split("T")[0],
+          tags: formData.tags || [],
+        };
+        const res = await fetch(API_BASE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("新增失败");
+      }
+      // 重新加载数据
+      await fetchCustomers();
+      setIsDialogOpen(false);
+    } catch (err: any) {
+      alert(`操作失败: ${err.message}`);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // 转化线索为客户
-  const convertToCustomer = (customer: Customer) => {
+  // ========== 转化线索为客户（调用 API） ==========
+  const convertToCustomer = async (customer: Customer) => {
     setIsConverting(customer.id);
-    setTimeout(() => {
-      setCustomers(prev => prev.map(c => 
-        c.id === customer.id 
-          ? { 
-              ...c, 
-              lifecycleStage: "customer",
-              tier: "Standard",
-              totalOrders: 0,
-              totalAmount: 0,
-              score: undefined,
-              source: undefined,
-            } as Customer
-          : c
-      ));
+    try {
+      await fetch(`${API_BASE}?id=${customer.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: customer.name,
+          company: customer.company,
+          industry: customer.industry,
+          country: customer.country,
+          email: customer.email,
+          phone: customer.phone,
+          tier: "Standard",
+          totalOrders: 0,
+          totalAmount: 0,
+          status: "active",
+          tags: customer.tags,
+        }),
+      });
+      await fetchCustomers();
+    } catch (err: any) {
+      console.error("转化失败:", err);
+      // 本地也更新
+      setCustomers((prev) =>
+        prev.map((c) =>
+          c.id === customer.id
+            ? {
+                ...c,
+                lifecycleStage: "customer" as const,
+                tier: "Standard" as const,
+                totalOrders: 0,
+                totalAmount: 0,
+                score: undefined,
+                source: undefined,
+              }
+            : c
+        )
+      );
+    } finally {
       setIsConverting(null);
-    }, 500);
+    }
   };
 
-  // 标记为流失
-  const markAsChurned = (customer: Customer) => {
-    setCustomers(prev => prev.map(c => 
-      c.id === customer.id 
-        ? { ...c, status: "inactive", lifecycleStage: "churned" } as Customer
-        : c
-    ));
+  // ========== 标记为流失 ==========
+  const markAsChurned = async (customer: Customer) => {
+    try {
+      await fetch(`${API_BASE}?id=${customer.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: customer.name,
+          company: customer.company,
+          industry: customer.industry,
+          country: customer.country,
+          email: customer.email,
+          phone: customer.phone,
+          tier: customer.tier,
+          totalOrders: customer.totalOrders || 0,
+          totalAmount: customer.totalAmount || 0,
+          status: "inactive",
+          tags: customer.tags,
+        }),
+      });
+      await fetchCustomers();
+    } catch (err: any) {
+      console.error("标记流失失败:", err);
+      setCustomers((prev) =>
+        prev.map((c) =>
+          c.id === customer.id
+            ? { ...c, status: "inactive" as const, lifecycleStage: "churned" as const }
+            : c
+        )
+      );
+    }
   };
 
-  // 删除
-  const handleDelete = (id: string) => {
-    setCustomers(prev => prev.filter(c => c.id !== id));
+  // ========== 删除 ==========
+  const handleDelete = async (id: string) => {
+    if (!confirm("确定要删除这个客户吗？")) return;
+    try {
+      const res = await fetch(`${API_BASE}?id=${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("删除失败");
+      await fetchCustomers();
+    } catch (err: any) {
+      alert(`删除失败: ${err.message}`);
+    }
   };
 
-  // 获取状态徽章
+  // ========== 徽章渲染 ==========
   const getLifecycleBadge = (stage: Customer["lifecycleStage"]) => {
     switch (stage) {
       case "lead":
@@ -448,14 +478,12 @@ export default function CustomerPage() {
     }
   };
 
-  // 获取评分颜色
   const getScoreColor = (score: number) => {
     if (score >= 8) return "text-green-600";
     if (score >= 6) return "text-yellow-600";
     return "text-red-600";
   };
 
-  // 获取等级颜色
   const getTierBadge = (tier?: Customer["tier"]) => {
     if (!tier) return null;
     switch (tier) {
@@ -467,6 +495,33 @@ export default function CustomerPage() {
         return <Badge variant="secondary">Standard</Badge>;
     }
   };
+
+  // ========== 加载中 / 错误状态 ==========
+  if (isLoading && customers.length === 0) {
+    return (
+      <MainLayout>
+        <div className="p-6 flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-3 text-primary" />
+            <p className="text-muted-foreground">正在加载客户数据...</p>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  if (loadError && customers.length === 0) {
+    return (
+      <MainLayout>
+        <div className="p-6 flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <p className="text-red-600 mb-3">加载失败: {loadError}</p>
+            <Button onClick={fetchCustomers} variant="outline">重试</Button>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>
@@ -481,7 +536,7 @@ export default function CustomerPage() {
             </div>
           </div>
         )}
-        
+
         {/* 页面标题 */}
         <div className="flex justify-between items-center">
           <div>
@@ -493,10 +548,13 @@ export default function CustomerPage() {
               统一管理从线索到成交的完整客户生命周期
             </p>
           </div>
-          <Button onClick={openNewDialog} className="gap-2">
-            <Plus className="h-4 w-4" />
-            新增客户
-          </Button>
+          <div className="flex gap-2">
+            {isLoading && <Loader2 className="h-4 w-4 animate-spin self-center mr-2" />}
+            <Button onClick={openNewDialog} className="gap-2">
+              <Plus className="h-4 w-4" />
+              新增客户
+            </Button>
+          </div>
         </div>
 
         {/* 统计卡片 */}
@@ -514,7 +572,6 @@ export default function CustomerPage() {
               </div>
             </CardContent>
           </Card>
-
           <Card>
             <CardContent className="pt-4">
               <div className="flex items-center justify-between">
@@ -528,7 +585,6 @@ export default function CustomerPage() {
               </div>
             </CardContent>
           </Card>
-
           <Card>
             <CardContent className="pt-4">
               <div className="flex items-center justify-between">
@@ -542,7 +598,6 @@ export default function CustomerPage() {
               </div>
             </CardContent>
           </Card>
-
           <Card>
             <CardContent className="pt-4">
               <div className="flex items-center justify-between">
@@ -556,7 +611,6 @@ export default function CustomerPage() {
               </div>
             </CardContent>
           </Card>
-
           <Card>
             <CardContent className="pt-4">
               <div className="flex items-center justify-between">
@@ -583,12 +637,12 @@ export default function CustomerPage() {
               <TabsTrigger value="churned">流失 ({stats.churned})</TabsTrigger>
             </TabsList>
           </Tabs>
-          
+
           <div className="flex gap-2">
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               size="sm"
-              onClick={() => window.location.href = "/trade/due-diligence"}
+              onClick={() => router.push("/trade/due-diligence")}
               className="gap-2"
             >
               <Search className="h-4 w-4" />
@@ -655,9 +709,7 @@ export default function CustomerPage() {
                     <TableCell>
                       {getLifecycleBadge(customer.lifecycleStage)}
                       {customer.source && (
-                        <p className="text-xs text-muted-foreground mt-1">
-                          来源: {customer.source}
-                        </p>
+                        <p className="text-xs text-muted-foreground mt-1">来源: {customer.source}</p>
                       )}
                     </TableCell>
                     <TableCell>
@@ -713,9 +765,8 @@ export default function CustomerPage() {
                             <Edit className="h-4 w-4 mr-2" />
                             编辑
                           </DropdownMenuItem>
-                          
                           {customer.lifecycleStage === "lead" && (
-                            <DropdownMenuItem 
+                            <DropdownMenuItem
                               onClick={() => convertToCustomer(customer)}
                               disabled={isConverting === customer.id}
                             >
@@ -727,15 +778,14 @@ export default function CustomerPage() {
                               转为客户
                             </DropdownMenuItem>
                           )}
-                          
-                          {(customer.lifecycleStage === "customer" || customer.lifecycleStage === "prospect") && (
+                          {(customer.lifecycleStage === "customer" ||
+                            customer.lifecycleStage === "prospect") && (
                             <DropdownMenuItem onClick={() => markAsChurned(customer)}>
                               <UserX className="h-4 w-4 mr-2" />
                               标记流失
                             </DropdownMenuItem>
                           )}
-                          
-                          <DropdownMenuItem 
+                          <DropdownMenuItem
                             onClick={() => handleDelete(customer.id)}
                             className="text-destructive"
                           >
@@ -747,18 +797,13 @@ export default function CustomerPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                
                 {filteredCustomers.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={7} className="text-center py-8">
                       <div className="text-muted-foreground">
                         <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
                         <p>暂无客户数据</p>
-                        <Button 
-                          variant="link" 
-                          onClick={openNewDialog}
-                          className="mt-2"
-                        >
+                        <Button variant="link" onClick={openNewDialog} className="mt-2">
                           添加第一个客户
                         </Button>
                       </div>
@@ -774,20 +819,15 @@ export default function CustomerPage() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>
-                {editingCustomer ? "编辑客户" : "新增客户"}
-              </DialogTitle>
+              <DialogTitle>{editingCustomer ? "编辑客户" : "新增客户"}</DialogTitle>
               <DialogDescription>
-                {editingCustomer 
-                  ? "修改客户信息" 
-                  : "添加新的线索或客户"}
+                {editingCustomer ? "修改客户信息" : "添加新的线索或客户"}
               </DialogDescription>
             </DialogHeader>
-            
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name">姓名</Label>
+                  <Label htmlFor="name">姓名 *</Label>
                   <Input
                     id="name"
                     value={formData.name || ""}
@@ -805,7 +845,6 @@ export default function CustomerPage() {
                   />
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="industry">行业</Label>
@@ -818,15 +857,28 @@ export default function CustomerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="country">国家/地区</Label>
-                  <Input
-                    id="country"
+                  <Select
                     value={formData.country || ""}
-                    onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                    placeholder="国家或地区"
-                  />
+                    onValueChange={(v) => setFormData({ ...formData, country: v })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="选择国家/地区" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="中国">中国</SelectItem>
+                      <SelectItem value="美国">美国</SelectItem>
+                      <SelectItem value="日本">日本</SelectItem>
+                      <SelectItem value="德国">德国</SelectItem>
+                      <SelectItem value="英国">英国</SelectItem>
+                      <SelectItem value="法国">法国</SelectItem>
+                      <SelectItem value="韩国">韩国</SelectItem>
+                      <SelectItem value="澳大利亚">澳大利亚</SelectItem>
+                      <SelectItem value="加拿大">加拿大</SelectItem>
+                      <SelectItem value="其他">其他</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="email">邮箱</Label>
@@ -848,13 +900,14 @@ export default function CustomerPage() {
                   />
                 </div>
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="stage">生命周期阶段</Label>
-                  <Select 
-                    value={formData.lifecycleStage} 
-                    onValueChange={(v) => setFormData({ ...formData, lifecycleStage: v as Customer["lifecycleStage"] })}
+                  <Select
+                    value={formData.lifecycleStage}
+                    onValueChange={(v) =>
+                      setFormData({ ...formData, lifecycleStage: v as Customer["lifecycleStage"] })
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="选择阶段" />
@@ -869,8 +922,8 @@ export default function CustomerPage() {
                 {formData.lifecycleStage === "lead" && (
                   <div className="space-y-2">
                     <Label htmlFor="source">来源</Label>
-                    <Select 
-                      value={formData.source} 
+                    <Select
+                      value={formData.source}
                       onValueChange={(v) => setFormData({ ...formData, source: v })}
                     >
                       <SelectTrigger>
@@ -889,8 +942,8 @@ export default function CustomerPage() {
                 {formData.lifecycleStage === "customer" && (
                   <div className="space-y-2">
                     <Label htmlFor="tier">客户等级</Label>
-                    <Select 
-                      value={formData.tier} 
+                    <Select
+                      value={formData.tier}
                       onValueChange={(v) => setFormData({ ...formData, tier: v as Customer["tier"] })}
                     >
                       <SelectTrigger>
@@ -905,7 +958,6 @@ export default function CustomerPage() {
                   </div>
                 )}
               </div>
-
               <div className="space-y-2">
                 <Label htmlFor="notes">备注</Label>
                 <Textarea
@@ -917,12 +969,12 @@ export default function CustomerPage() {
                 />
               </div>
             </div>
-
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
                 取消
               </Button>
-              <Button onClick={handleSave}>
+              <Button onClick={handleSave} disabled={isSaving}>
+                {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {editingCustomer ? "保存修改" : "添加客户"}
               </Button>
             </DialogFooter>

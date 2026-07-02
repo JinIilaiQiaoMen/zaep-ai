@@ -1,7 +1,7 @@
 "use client";
 
 import { MainLayout } from "@/components/layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,8 +49,9 @@ import {
   Share2,
   FileText,
   CheckCircle,
+  Loader2,
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 
 interface Product {
   id: string;
@@ -68,85 +68,17 @@ interface Product {
   updatedAt: string;
 }
 
-const initialProducts: Product[] = [
-  {
-    id: "1",
-    name: "智能无线耳机 Pro",
-    sku: "TW-001",
-    category: "电子产品",
-    price: 299.99,
-    cost: 120.00,
-    stock: 500,
-    status: "active",
-    description: "高品质无线蓝牙耳机，支持主动降噪",
-    images: [],
-    createdAt: "2024-01-15",
-    updatedAt: "2024-03-01",
-  },
-  {
-    id: "2",
-    name: "便携充电宝 20000mAh",
-    sku: "PB-002",
-    category: "电子产品",
-    price: 49.99,
-    cost: 18.00,
-    stock: 1200,
-    status: "active",
-    description: "大容量便携式移动电源，支持快充",
-    images: [],
-    createdAt: "2024-01-20",
-    updatedAt: "2024-03-05",
-  },
-  {
-    id: "3",
-    name: "智能家居套装",
-    sku: "SM-003",
-    category: "智能家居",
-    price: 199.99,
-    cost: 85.00,
-    stock: 0,
-    status: "out_of_stock",
-    description: "包含智能灯泡、插座、温湿度传感器的完整套装",
-    images: [],
-    createdAt: "2024-02-01",
-    updatedAt: "2024-02-28",
-  },
-  {
-    id: "4",
-    name: "防水运动手表",
-    sku: "WT-004",
-    category: "手表",
-    price: 149.99,
-    cost: 55.00,
-    stock: 300,
-    status: "active",
-    description: "50米防水，支持心率监测和GPS定位",
-    images: [],
-    createdAt: "2024-02-10",
-    updatedAt: "2024-03-02",
-  },
-  {
-    id: "5",
-    name: "旧款蓝牙音箱",
-    sku: "SP-005",
-    category: "电子产品",
-    price: 79.99,
-    cost: 30.00,
-    stock: 150,
-    status: "inactive",
-    description: "已停产的旧款产品",
-    images: [],
-    createdAt: "2023-12-01",
-    updatedAt: "2024-01-15",
-  },
-];
+const API_BASE = "/api/trade/products";
 
 export default function ProductsPage() {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState<Partial<Product>>({
     name: "",
     sku: "",
@@ -158,6 +90,41 @@ export default function ProductsPage() {
     description: "",
   });
 
+  // ========== API 加载 ==========
+  const fetchProducts = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setLoadError(null);
+      const res = await fetch(API_BASE);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const apiProducts = await res.json();
+      const mapped: Product[] = apiProducts.map((p: any) => ({
+        id: p.id,
+        name: p.name,
+        sku: p.sku,
+        category: p.category,
+        price: p.price,
+        cost: p.cost,
+        stock: p.stock,
+        status: p.status as Product["status"],
+        description: p.description || "",
+        images: p.images || [],
+        createdAt: p.createdAt || "",
+        updatedAt: p.updatedAt || p.createdAt || "",
+      }));
+      setProducts(mapped);
+    } catch (err: any) {
+      console.error("加载产品数据失败:", err);
+      setLoadError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
+
   const stats = useMemo(() => {
     const totalProducts = products.length;
     const activeProducts = products.filter((p) => p.status === "active").length;
@@ -165,12 +132,7 @@ export default function ProductsPage() {
       .filter((p) => p.status === "active")
       .reduce((sum, p) => sum + p.price * p.stock, 0);
     const outOfStock = products.filter((p) => p.status === "out_of_stock").length;
-    return {
-      totalProducts,
-      activeProducts,
-      totalValue,
-      outOfStock,
-    };
+    return { totalProducts, activeProducts, totalValue, outOfStock };
   }, [products]);
 
   const filteredProducts = useMemo(() => {
@@ -179,8 +141,7 @@ export default function ProductsPage() {
         product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         product.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
         product.category.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesStatus =
-        statusFilter === "all" || product.status === statusFilter;
+      const matchesStatus = statusFilter === "all" || product.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
   }, [products, searchTerm, statusFilter]);
@@ -206,43 +167,65 @@ export default function ProductsPage() {
     setIsDialogOpen(true);
   };
 
-  const handleSave = () => {
+  // ========== 保存（调用 API） ==========
+  const handleSave = async () => {
     if (!formData.name || !formData.sku) {
       alert("请填写产品名称和SKU");
       return;
     }
-
-    if (editingProduct) {
-      setProducts(
-        products.map((p) =>
-          p.id === editingProduct.id
-            ? { ...p, ...formData, updatedAt: new Date().toISOString().split("T")[0] }
-            : p
-        )
-      );
-    } else {
-      const newProduct: Product = {
-        id: Date.now().toString(),
-        name: formData.name!,
-        sku: formData.sku!,
-        category: formData.category || "",
-        price: formData.price || 0,
-        cost: formData.cost || 0,
-        stock: formData.stock || 0,
-        status: formData.status as "active" | "inactive" | "out_of_stock",
-        description: formData.description || "",
-        images: [],
-        createdAt: new Date().toISOString().split("T")[0],
-        updatedAt: new Date().toISOString().split("T")[0],
-      };
-      setProducts([newProduct, ...products]);
+    setIsSaving(true);
+    try {
+      if (editingProduct) {
+        const res = await fetch(`${API_BASE}?id=${editingProduct.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formData.name,
+            sku: formData.sku,
+            category: formData.category || "",
+            price: formData.price || 0,
+            cost: formData.cost || 0,
+            stock: formData.stock || 0,
+            status: formData.status,
+            description: formData.description || "",
+          }),
+        });
+        if (!res.ok) throw new Error("更新失败");
+      } else {
+        const res = await fetch(API_BASE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formData.name,
+            sku: formData.sku,
+            category: formData.category || "",
+            price: formData.price || 0,
+            cost: formData.cost || 0,
+            stock: formData.stock || 0,
+            status: formData.status,
+            description: formData.description || "",
+          }),
+        });
+        if (!res.ok) throw new Error("新增失败");
+      }
+      await fetchProducts();
+      setIsDialogOpen(false);
+    } catch (err: any) {
+      alert(`操作失败: ${err.message}`);
+    } finally {
+      setIsSaving(false);
     }
-    setIsDialogOpen(false);
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm("确定要删除这个产品吗？")) {
-      setProducts(products.filter((p) => p.id !== id));
+  // ========== 删除 ==========
+  const handleDelete = async (id: string) => {
+    if (!confirm("确定要删除这个产品吗？")) return;
+    try {
+      const res = await fetch(`${API_BASE}?id=${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("删除失败");
+      await fetchProducts();
+    } catch (err: any) {
+      alert(`删除失败: ${err.message}`);
     }
   };
 
@@ -262,6 +245,32 @@ export default function ProductsPage() {
     return ((price - cost) / cost) * 100;
   };
 
+  if (isLoading && products.length === 0) {
+    return (
+      <MainLayout>
+        <div className="p-6 flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-3 text-primary" />
+            <p className="text-muted-foreground">正在加载产品数据...</p>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  if (loadError && products.length === 0) {
+    return (
+      <MainLayout>
+        <div className="p-6 flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <p className="text-red-600 mb-3">加载失败: {loadError}</p>
+            <Button onClick={fetchProducts} variant="outline">重试</Button>
+          </div>
+        </div>
+      </MainLayout>
+    );
+  }
+
   return (
     <MainLayout>
       <div className="p-6 space-y-6">
@@ -271,14 +280,15 @@ export default function ProductsPage() {
               <ShoppingCart className="h-7 w-7" />
               产品管理
             </h1>
-            <p className="text-muted-foreground mt-1">
-              管理产品信息、库存和报价
-            </p>
+            <p className="text-muted-foreground mt-1">管理产品信息、库存和报价</p>
           </div>
-          <Button onClick={openNewDialog} className="gap-2">
-            <Plus className="h-4 w-4" />
-            新增产品
-          </Button>
+          <div className="flex gap-2">
+            {isLoading && <Loader2 className="h-4 w-4 animate-spin self-center mr-2" />}
+            <Button onClick={openNewDialog} className="gap-2">
+              <Plus className="h-4 w-4" />
+              新增产品
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -477,9 +487,7 @@ export default function ProductsPage() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent className="sm:max-w-[600px]">
             <DialogHeader>
-              <DialogTitle>
-                {editingProduct ? "编辑产品" : "新增产品"}
-              </DialogTitle>
+              <DialogTitle>{editingProduct ? "编辑产品" : "新增产品"}</DialogTitle>
               <DialogDescription>
                 {editingProduct ? "修改产品信息" : "添加新产品到产品库"}
               </DialogDescription>
@@ -587,7 +595,8 @@ export default function ProductsPage() {
               <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
                 取消
               </Button>
-              <Button onClick={handleSave}>
+              <Button onClick={handleSave} disabled={isSaving}>
+                {isSaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {editingProduct ? "保存修改" : "添加产品"}
               </Button>
             </DialogFooter>

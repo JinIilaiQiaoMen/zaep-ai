@@ -120,4 +120,21 @@ dogfood-output/
 web-qa-report/
 
 # CI/CD 工作流（保留）
-!.github/workflows/
+# !.github/workflows/
+.github/workflows/
+
+# TRAE IDE 配置
+.trae/
+
+# 备份文件
+*.bak
+
+# 临时测试脚本
+create_test_report.js
+
+# 临时 HTML 文件
+index.html
+overview.md
+
+# UI 设计草稿
+zaep-ui-design/

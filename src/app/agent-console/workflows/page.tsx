@@ -1,6 +1,7 @@
 "use client";
 
-import { MainLayout } from "@/components/layout";
+import { useRouter } from "next/navigation";
+import { usePageTitle } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -136,6 +137,8 @@ const triggerTypeMap: Record<string, string> = {
 };
 
 export default function WorkflowsPage() {
+  const router = useRouter();
+  usePageTitle("工作流监控");
   const [executions, setExecutions] = useState<ExecutionRecord[]>([]);
   const [stats, setStats] = useState<StatsData>({
     total: 0,
@@ -258,8 +261,7 @@ export default function WorkflowsPage() {
   };
 
   return (
-    <MainLayout title="工作流监控">
-      <div className="flex flex-col lg:flex-row gap-6 min-h-[calc(100vh-8rem)]">
+    <div className="flex flex-col lg:flex-row gap-6 min-h-[calc(100vh-8rem)]">
         {/* 左侧列表 */}
         <div className="flex-1 space-y-6">
           {/* 统计卡片 */}
@@ -480,7 +482,7 @@ export default function WorkflowsPage() {
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     // 跳转到任务详情
-                                    window.location.href = `/agent-console/tasks?id=${execution.taskId}`;
+                                    router.push(`/agent-console/tasks?id=${execution.taskId}`);
                                   }}
                                 >
                                   <ArrowRight className="h-3 w-3" />
@@ -533,7 +535,7 @@ export default function WorkflowsPage() {
                         size="sm"
                         className="h-8 gap-1"
                         onClick={() => {
-                          window.location.href = `/agent-console/tasks?id=${selectedExecution.taskId}`;
+                          router.push(`/agent-console/tasks?id=${selectedExecution.taskId}`);
                         }}
                       >
                         <ExternalLink className="h-4 w-4" />
@@ -647,6 +649,5 @@ export default function WorkflowsPage() {
           </CardContent>
         </Card>
       </div>
-    </MainLayout>
   );
 }

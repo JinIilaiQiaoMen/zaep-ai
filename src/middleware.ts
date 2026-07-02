@@ -82,6 +82,7 @@ export async function middleware(request: NextRequest) {
   try {
     if (process.env.NODE_ENV === 'development' && process.env.SKIP_AUTH === 'true') {
       logger.warn('开发环境认证跳过已启用，请勿在生产环境使用', { pathname });
+      return NextResponse.next();
     }
 
     const authHeader = request.headers.get('authorization');
