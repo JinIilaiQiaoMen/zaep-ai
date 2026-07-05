@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { usePageTitle } from "@/components/layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -51,7 +51,6 @@ import {
   PowerOff,
   Users,
   Activity,
-  BookOpen,
   Zap,
   ChevronDown,
   ChevronRight,
@@ -161,11 +160,7 @@ export default function AgentsPage() {
   usePageTitle("Agent管理");
 
   // 数据持久化
-  const { 
-    data: agents, 
-    setData: setAgents,
-    saveImmediately: saveAgentsImmediately 
-  } = useAgentsPersistence();
+  const [agents, setAgents] = useState<Agent[]>([]);
   
   // 计算统计数据
   const stats = useCallback(() => {
@@ -206,6 +201,10 @@ export default function AgentsPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [isAICreateDialogOpen, setIsAICreateDialogOpen] = useState(false);
+  const [isCapabilityDialogOpen, setIsCapabilityDialogOpen] = useState(false);
+  const [apiConfigs, setApiConfigs] = useState<any[]>([]);
+  const [isLoadingApiConfigs, setIsLoadingApiConfigs] = useState(false);
+  const [newApiConfig, setNewApiConfig] = useState({ name: "", url: "", method: "GET", description: "" });
   const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAIAnalyzing, setIsAIAnalyzing] = useState(false);
@@ -217,10 +216,41 @@ export default function AgentsPage() {
   // 表单数据
   const [formData, setFormData] = useState(defaultFormData);
 
-  // 加载智能体列表（已通过persistence hook自动加载）
-  const loadAgents = useCallback(() => {
-    setIsLoading(false);
-  }, []);
+  // 加载智能体列表（从后端 API 拉取，确保与聊天创建的智能体同步）
+  const loadAgents = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/agents");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.agents?.length > 0) {
+          const formatted = data.agents.map((a: any) => ({
+            id: a.id,
+            name: a.name,
+            role: a.role || "智能体",
+            department: a.department || "",
+            parentId: a.parentId || null,
+            status: a.isActive === false || a.status === "inactive" ? "inactive" : "active",
+            capabilities: Array.isArray(a.capabilities) ? a.capabilities : [],
+            knowledgeBase: a.knowledgeBase || "",
+            description: a.description || "",
+            systemPrompt: a.systemPrompt || "",
+            model: a.model || "doubao-pro-32k",
+            temperature: a.temperature ?? 0.7,
+            maxTokens: a.maxTokens ?? 4096,
+            taskCount: a.taskCount ?? 0,
+            successRate: a.successRate ?? 100,
+            createdAt: a.createdAt || new Date().toISOString(),
+          }));
+          setAgents(formatted);
+                  }
+      }
+    } catch (error) {
+      console.error("[Agents] Load error:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [setAgents]);
 
   // 加载知识库列表
   const loadKnowledgeBases = useCallback(async () => {
@@ -351,9 +381,46 @@ export default function AgentsPage() {
 
   // 初始化加载
   useEffect(() => {
-    loadAgents();
-    loadKnowledgeBases();
-  }, [loadAgents, loadKnowledgeBases]);
+    const loadData = async () => {
+      const res = await fetch("/api/agents");
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.agents) {
+          const formatted = data.agents.map((a: any) => ({
+            id: a.id,
+            name: a.name,
+            role: a.role || "智能体",
+            department: a.department || "",
+            parentId: a.parentId || null,
+            status: a.isActive === false || a.status === "inactive" ? "inactive" : "active",
+            capabilities: Array.isArray(a.capabilities) ? a.capabilities : [],
+            knowledgeBase: a.knowledgeBase || "",
+            description: a.description || "",
+            systemPrompt: a.systemPrompt || "",
+            model: a.model || "doubao-pro-32k",
+            temperature: a.temperature ?? 0.7,
+            maxTokens: a.maxTokens ?? 4096,
+            taskCount: a.taskCount ?? 0,
+            successRate: a.successRate ?? 100,
+            createdAt: a.createdAt || new Date().toISOString(),
+          }));
+          setAgents(formatted);
+        }
+      }
+    };
+    const loadKb = async () => {
+      const response = await fetch("/api/knowledge/bases");
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          setKnowledgeBases(data.knowledgeBases);
+        }
+      }
+    };
+    loadData();
+    loadKb();
+  }, []);
+
 
   // 过滤智能体
   const filteredAgents = agents.filter((agent) => {
@@ -512,6 +579,95 @@ export default function AgentsPage() {
     setIsConfigDialogOpen(true);
   };
 
+  // 打开能力配置对话框
+  const openCapabilityDialog = async (agent: Agent) => {
+    setSelectedAgent(agent);
+    setIsCapabilityDialogOpen(true);
+    setNewApiConfig({ name: "", url: "", method: "GET", description: "" });
+    setIsLoadingApiConfigs(true);
+    try {
+      const res = await fetch(`/api/agents/${agent.id}/api-configs`);
+      if (res.ok) {
+        const data = await res.json();
+        setApiConfigs(data.configs || []);
+      } else {
+        setApiConfigs([]);
+      }
+    } catch (e) {
+      setApiConfigs([]);
+    } finally {
+      setIsLoadingApiConfigs(false);
+    }
+  };
+
+  // 保存新 API 配置（自动同步能力到 agent）
+  const handleSaveApiConfig = async () => {
+    if (!selectedAgent || !newApiConfig.name || !newApiConfig.url) {
+      alert("请填写 API 名称和地址");
+      return;
+    }
+    try {
+      const res = await fetch(`/api/agents/${selectedAgent.id}/api-configs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newApiConfig),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setApiConfigs(prev => [data.config, ...prev]);
+          setNewApiConfig({ name: "", url: "", method: "GET", description: "" });
+          // 刷新 agent 列表以反映 capabilities 变化
+          await loadAgents();
+        }
+      }
+    } catch (e) {
+      alert("保存失败");
+    }
+  };
+
+  // 删除 API 配置
+  const handleDeleteApiConfig = async (configId: string) => {
+    if (!selectedAgent) return;
+    try {
+      const res = await fetch(`/api/agents/${selectedAgent.id}/api-configs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete", configId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setApiConfigs(prev => prev.filter(c => c.id !== configId));
+          await loadAgents();
+        }
+      }
+    } catch (e) {
+      alert("删除失败");
+    }
+  };
+
+  // 手动同步能力（将所有 API 配置 name 合并到 capabilities）
+  const handleSyncCapabilities = async () => {
+    if (!selectedAgent) return;
+    try {
+      const res = await fetch(`/api/agents/${selectedAgent.id}/api-configs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sync" }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          alert(`能力已同步，当前能力标签：${(data.capabilities || []).join("、") || "无"}`);
+          await loadAgents();
+        }
+      }
+    } catch (e) {
+      alert("同步失败");
+    }
+  };
+
   // 切换能力标签
   const toggleCapability = (capability: string) => {
     setFormData(prev => ({
@@ -583,7 +739,6 @@ export default function AgentsPage() {
       };
 
       setAgents(prev => [...prev, newAgent]);
-      saveAgentsImmediately();
       
       setIsCreateDialogOpen(false);
       setFormData(defaultFormData);
@@ -642,8 +797,6 @@ export default function AgentsPage() {
         return agent;
       }));
       
-      saveAgentsImmediately();
-      
       setIsEditDialogOpen(false);
       setIsConfigDialogOpen(false);
       setSelectedAgent(null);
@@ -670,7 +823,6 @@ export default function AgentsPage() {
       }
 
       setAgents(prev => prev.filter(agent => agent.id !== selectedAgent.id));
-      saveAgentsImmediately();
       
       setIsDeleteDialogOpen(false);
       setSelectedAgent(null);
@@ -694,7 +846,6 @@ export default function AgentsPage() {
       }
       return a;
     }));
-    saveAgentsImmediately();
   };
 
   // 渲染智能体行
@@ -794,11 +945,7 @@ export default function AgentsPage() {
                   <Settings className="mr-2 h-4 w-4" />
                   高级配置
                 </DropdownMenuItem>
-                <DropdownMenuItem>
-                  <BookOpen className="mr-2 h-4 w-4" />
-                  知识库配置
-                </DropdownMenuItem>
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={() => openCapabilityDialog(agent)}>
                   <Zap className="mr-2 h-4 w-4" />
                   能力配置
                 </DropdownMenuItem>
@@ -1416,6 +1563,140 @@ export default function AgentsPage() {
             <Button variant="destructive" onClick={deleteAgent} disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
               确认删除
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 能力配置对话框 */}
+      <Dialog open={isCapabilityDialogOpen} onOpenChange={setIsCapabilityDialogOpen}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Zap className="h-5 w-5" />
+              能力配置 - {selectedAgent?.name}
+            </DialogTitle>
+            <DialogDescription>
+              管理该智能体的 API 配置。新增 API 配置会自动将其名称同步为能力标签。
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* 当前能力标签 */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">当前能力标签</Label>
+            <div className="flex flex-wrap gap-1.5 p-3 bg-muted/40 rounded-md min-h-[44px]">
+              {selectedAgent?.capabilities && selectedAgent.capabilities.length > 0 ? (
+                selectedAgent.capabilities.map((cap, i) => (
+                  <Badge key={i} variant="secondary" className="gap-1">
+                    <Zap className="h-3 w-3" />
+                    {cap}
+                  </Badge>
+                ))
+              ) : (
+                <span className="text-sm text-muted-foreground">暂无能力标签</span>
+              )}
+            </div>
+            <Button variant="outline" size="sm" onClick={handleSyncCapabilities} className="w-full">
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+              从 API 配置同步能力标签
+            </Button>
+          </div>
+
+          {/* API 配置列表 */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">
+              已配置的 API（{apiConfigs.length}）
+            </Label>
+            {isLoadingApiConfigs ? (
+              <div className="flex items-center justify-center py-6">
+                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              </div>
+            ) : apiConfigs.length > 0 ? (
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {apiConfigs.map((cfg) => (
+                  <div key={cfg.id} className="flex items-start justify-between gap-2 p-2.5 border rounded-md">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-medium text-sm truncate">{cfg.name}</span>
+                        <Badge variant="outline" className="text-xs">{cfg.method}</Badge>
+                        {!cfg.isActive && <Badge variant="secondary" className="text-xs">禁用</Badge>}
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate mt-0.5">{cfg.url}</p>
+                      {cfg.description && (
+                        <p className="text-xs text-muted-foreground mt-0.5">{cfg.description}</p>
+                      )}
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-destructive hover:text-destructive shrink-0"
+                      onClick={() => handleDeleteApiConfig(cfg.id)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-4">暂无 API 配置</p>
+            )}
+          </div>
+
+          {/* 新增 API 配置表单 */}
+          <div className="space-y-3 p-3 border rounded-md bg-muted/20">
+            <Label className="text-sm font-medium">新增 API 配置</Label>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">名称 *</Label>
+                <Input
+                  placeholder="如：查询订单"
+                  value={newApiConfig.name}
+                  onChange={(e) => setNewApiConfig(prev => ({ ...prev, name: e.target.value }))}
+                  className="h-8"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">方法</Label>
+                <Select
+                  value={newApiConfig.method}
+                  onValueChange={(v) => setNewApiConfig(prev => ({ ...prev, method: v }))}
+                >
+                  <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["GET", "POST", "PUT", "DELETE", "PATCH"].map(m => (
+                      <SelectItem key={m} value={m}>{m}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">URL *</Label>
+              <Input
+                placeholder="https://api.example.com/endpoint"
+                value={newApiConfig.url}
+                onChange={(e) => setNewApiConfig(prev => ({ ...prev, url: e.target.value }))}
+                className="h-8"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">描述</Label>
+              <Input
+                placeholder="可选"
+                value={newApiConfig.description}
+                onChange={(e) => setNewApiConfig(prev => ({ ...prev, description: e.target.value }))}
+                className="h-8"
+              />
+            </div>
+            <Button size="sm" onClick={handleSaveApiConfig} className="w-full">
+              <Plus className="h-3.5 w-3.5 mr-1.5" />
+              添加并同步能力
+            </Button>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsCapabilityDialogOpen(false)}>
+              关闭
             </Button>
           </DialogFooter>
         </DialogContent>

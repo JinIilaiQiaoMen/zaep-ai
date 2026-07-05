@@ -1,3 +1,5 @@
+import { logger } from "./logger";
+
 export interface PerformanceMetrics {
   pageLoadTime: number;
   apiResponseTimes: Record<string, number>;

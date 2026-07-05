@@ -308,7 +308,7 @@ class Logger {
       timestamp: Date.now(),
       source: "zaep",
       context,
-      traceId: this.currentTraceId,
+      traceId: this.currentTraceId ?? undefined,
     };
 
     this.logs.push(entry);

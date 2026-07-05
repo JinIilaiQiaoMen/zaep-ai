@@ -117,7 +117,7 @@ export const cache = new RedisCache();
 export async function withCache<T>(
   key: string,
   fn: () => Promise<T>,
-  options: CacheOptions & { ttl?: number } = {}
+  optionsOrTtl?: CacheOptions & { ttl?: number } | number
 ): Promise<T> {
   const cached = await cache.get<T>(key);
   if (cached !== null) {
@@ -125,6 +125,9 @@ export async function withCache<T>(
   }
 
   const result = await fn();
+  const options = typeof optionsOrTtl === 'number' 
+    ? { ttl: optionsOrTtl / 1000 } 
+    : (optionsOrTtl || {});
   await cache.set(key, result, options);
   return result;
 }

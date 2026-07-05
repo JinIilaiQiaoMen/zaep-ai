@@ -43,10 +43,8 @@ export async function executeExternalService(
 ): Promise<string> {
   switch (intent.intent) {
     case "news":
-      return await fetchNews(intent.entities);
-
     case "search":
-      return await performSearch(intent.entities?.query || message);
+      return "";
 
     case "weather":
       return await fetchWeather(intent.entities?.city);
@@ -62,7 +60,7 @@ async function fetchNews(entities?: Record<string, any>): Promise<string> {
     const searchQuery = topic ? `${topic} 今日新闻` : "今日热点新闻";
 
     const response = await fetch(
-      `https://api..allorigins.win/raw?url=${encodeURIComponent(
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(
         `https://www.baidu.com/s?wd=${encodeURIComponent(searchQuery)}&rn=10`
       )}`,
       {
@@ -228,16 +226,18 @@ export async function autoExecuteIntent(
 
   if (intent.needsExternalCall) {
     const externalResult = await executeExternalService(intent, message);
-    return {
-      success: true,
-      intent: intent.intent,
-      output: externalResult,
-      autoInvoked: true,
-      metadata: {
-        confidence: intent.confidence,
-        entities: intent.entities,
-      },
-    };
+    if (externalResult) {
+      return {
+        success: true,
+        intent: intent.intent,
+        output: externalResult,
+        autoInvoked: true,
+        metadata: {
+          confidence: intent.confidence,
+          entities: intent.entities,
+        },
+      };
+    }
   }
 
   if (intent.skill) {

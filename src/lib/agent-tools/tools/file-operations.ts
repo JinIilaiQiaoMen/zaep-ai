@@ -14,6 +14,14 @@ export class FileTool implements Tool {
   version = "1.0.0";
   category = "file";
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: "object",
     properties: {

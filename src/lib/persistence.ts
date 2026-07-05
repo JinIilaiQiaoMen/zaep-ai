@@ -356,6 +356,10 @@ export function usePersistence<T>(
     persistence.saveNow(key, data);
   }, [key, data]);
 
+  const saveWithValue = useCallback((value: T) => {
+    persistence.saveNow(key, value);
+  }, [key]);
+
   useEffect(() => {
     let isMounted = true;
     
@@ -377,6 +381,7 @@ export function usePersistence<T>(
     data,
     setData: setDataWithPersistence,
     saveImmediately,
+    saveWithValue,
     reload: () => setData(persistence.load(key, defaultValue)),
   };
 }

@@ -13,6 +13,7 @@ import {
   Copy, 
   Check, 
   ArrowLeft, 
+  ArrowRight,
   ExternalLink,
   Settings,
   Terminal,
@@ -23,7 +24,8 @@ import {
   Database,
   MessageSquare,
   FileJson,
-  Loader2
+  Loader2,
+  FlaskConical
 } from 'lucide-react';
 import { MainLayout } from '@/components/layout';
 
@@ -145,22 +147,48 @@ const result = await response.json();
     <MainLayout title="工具中心">
       <div className="space-y-6">
         {/* 返回按钮和标题 */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              onClick={() => router.push('/openclaw-integration')}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              返回集成配置
-            </Button>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                onClick={() => router.push('/openclaw-integration')}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                返回集成配置
+              </Button>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className="gap-1">
+                <Zap className="h-3 w-3" />
+                {tools.length} 个可用工具
+              </Badge>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="gap-1">
-              <Zap className="h-3 w-3" />
-              {tools.length} 个可用工具
-            </Badge>
+
+          {/* 实验标记横幅 */}
+          <div className="border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 rounded-lg p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex-shrink-0 mt-0.5">
+                <FlaskConical className="h-5 w-5 text-amber-600 dark:text-amber-500" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-semibold text-amber-800 dark:text-amber-400 mb-1">实验模块</h3>
+                <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
+                  此页面为 OpenClaw 框架集成实验单元，已从主导航隐藏，仅供开发测试使用。系统主功能已迁移至智能体控制台。
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => router.push('/agent-console')}
+                  className="border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                >
+                  前往智能体控制台
+                  <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
 

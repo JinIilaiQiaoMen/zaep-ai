@@ -53,7 +53,7 @@ export interface LLMClient {
 export class ReActAgent {
   private llmClient: LLMClient;
   private toolRegistry: ToolRegistry;
-  private config: Required<ReActAgentConfig>;
+  private config: Omit<Required<ReActAgentConfig>, "contextConfig"> & { contextConfig: ContextWindowConfig };
   private steps: ReActStep[] = [];
   private messages: ChatMessage[] = [];
   private totalTokens: number = 0;
@@ -394,7 +394,7 @@ Final Answer: 你的最终答案
   private checkAndCompressContext(): void {
     // 简化实现，后续可以完善
     // 目前只做简单的滑动窗口
-    const maxMessages = this.config.contextConfig.keepRecentMessages + 2; // +2 是 system 和最新的 user
+    const maxMessages = this.config.contextConfig!.keepRecentMessages + 2;
 
     if (this.messages.length > maxMessages) {
       // 保留 system prompt 和最近的 N 条消息

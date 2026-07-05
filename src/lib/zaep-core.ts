@@ -11,8 +11,8 @@ export { ReActAgent } from "./agent-tools/react-agent";
 export { ContextManager } from "./agent-tools/context-manager";
 
 // 工具
-export { TextProcessTool } from "./agent-tools/tools/text-process";
-export { HTTPRequestTool } from "./agent-tools/tools/http-request";
+export { textProcessTool as TextProcessTool } from "./agent-tools/tools/text-process";
+export { httpRequestTool as HTTPRequestTool } from "./agent-tools/tools/http-request";
 export { FileTool } from "./agent-tools/tools/file-operations";
 export { CalculatorTool } from "./agent-tools/tools/calculator";
 export { DateTimeTool } from "./agent-tools/tools/datetime";

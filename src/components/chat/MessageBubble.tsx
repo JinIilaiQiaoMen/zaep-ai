@@ -17,11 +17,12 @@ import {
   Sparkles,
   Wrench,
   Clock,
+  Globe,
+  ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Message, ToolCall, ThinkingStep } from "./types";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import SafeMarkdown from "./SafeMarkdown";
 import StreamingMessage from "./StreamingMessage";
 
 interface MessageBubbleProps {
@@ -138,6 +139,78 @@ function ThinkingBlock({ steps }: { steps: ThinkingStep[] }) {
   );
 }
 
+interface WebSearchResult {
+  title: string;
+  url: string;
+  snippet: string;
+  siteName: string;
+  publishTime?: string;
+}
+
+function WebSearchBadge({ results }: { results: WebSearchResult[] }) {
+  const [expanded, setExpanded] = useState(false);
+
+  if (!results || results.length === 0) return null;
+
+  return (
+    <div className="mb-2 rounded-xl border border-blue-200/60 bg-blue-50/50 dark:bg-blue-950/20 dark:border-blue-800/30 overflow-hidden">
+      <button
+        className="w-full flex items-center justify-between gap-2 px-3 py-2 hover:bg-blue-100/50 dark:hover:bg-blue-900/20 transition-colors"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <div className="flex items-center gap-2">
+          <div className="w-6 h-6 rounded-md bg-blue-500/10 flex items-center justify-center">
+            <Globe className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+          </div>
+          <div className="text-left">
+            <p className="text-xs font-medium text-blue-700 dark:text-blue-300">
+              已联网搜索 · {results.length} 条结果
+            </p>
+          </div>
+        </div>
+        {expanded
+          ? <ChevronUp className="h-3.5 w-3.5 text-blue-500" />
+          : <ChevronDown className="h-3.5 w-3.5 text-blue-500" />
+        }
+      </button>
+      {expanded && (
+        <div className="px-3 pb-3 pt-1 space-y-2 border-t border-blue-200/40 dark:border-blue-800/20">
+          {results.map((item, idx) => (
+            <a
+              key={idx}
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block p-2.5 rounded-lg bg-white/70 dark:bg-blue-950/30 border border-blue-100/50 dark:border-blue-800/20 hover:border-blue-300/60 dark:hover:border-blue-700/40 transition-colors"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm font-medium text-foreground line-clamp-1 flex-1">
+                  {item.title}
+                </p>
+                <ExternalLink className="h-3 w-3 text-muted-foreground flex-shrink-0 mt-0.5" />
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
+                <span className="text-blue-600 dark:text-blue-400 font-medium">
+                  {item.siteName || "未知来源"}
+                </span>
+                {item.publishTime && (
+                  <>
+                    <span>·</span>
+                    <span>{item.publishTime}</span>
+                  </>
+                )}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2">
+                {item.snippet}
+              </p>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function MessageBubble({
   message,
   agentName = "AI 助手",
@@ -166,6 +239,16 @@ export function MessageBubble({
     }
     return [];
   }, [message.thinking, message.thinkingSteps]);
+
+  const webSearchResults = useMemo<WebSearchResult[]>(() => {
+    if (!message.toolResults || !Array.isArray(message.toolResults)) {
+      return [];
+    }
+    const webSearchResult = message.toolResults.find(
+      (r: any) => r.type === "web_search" && r.results
+    );
+    return webSearchResult?.results || [];
+  }, [message.toolResults]);
 
   const hasMarkdown = useMemo(() => {
     const content = message.content || "";
@@ -262,6 +345,10 @@ export function MessageBubble({
             <ThinkingBlock steps={thinkingSteps} />
           )}
 
+          {webSearchResults.length > 0 && !isUser && (
+            <WebSearchBadge results={webSearchResults} />
+          )}
+
           {message.toolCalls && message.toolCalls.length > 0 && !isUser && (
             <div className="w-full space-y-1.5 mb-1">
               {message.toolCalls.map((tc, idx) => (
@@ -294,9 +381,7 @@ export function MessageBubble({
                 "prose prose-sm max-w-none",
                 "prose-invert prose-headings:text-primary-foreground prose-strong:text-primary-foreground prose-code:bg-primary-foreground/15 prose-code:text-primary-foreground prose-pre:bg-black/20 prose-blockquote:border-primary-foreground/30 prose-blockquote:text-primary-foreground/80"
               )}>
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {message.content}
-                </ReactMarkdown>
+                <SafeMarkdown content={message.content} />
               </div>
             ) : (
               <div className="whitespace-pre-wrap break-words">{message.content}</div>

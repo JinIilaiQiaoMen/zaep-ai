@@ -11,9 +11,7 @@ import {
   Users,
   ArrowRight,
   Sparkles,
-  Network,
-  Settings,
-  Activity,
+  ClipboardList,
 } from "lucide-react";
 
 const menuItems = [
@@ -34,6 +32,14 @@ const menuItems = [
     bgColor: "bg-purple-100 dark:bg-purple-900/30",
   },
   {
+    title: "任务管理",
+    description: "查看和管理所有智能体任务",
+    icon: ClipboardList,
+    href: "/agent-console/tasks",
+    color: "text-amber-600",
+    bgColor: "bg-amber-100 dark:bg-amber-900/30",
+  },
+  {
     title: "工作流编排",
     description: "可视化编排自动化工作流程",
     icon: Workflow,
@@ -48,41 +54,6 @@ const menuItems = [
     href: "/agent-console/collaboration",
     color: "text-green-600",
     bgColor: "bg-green-100 dark:bg-green-900/30",
-  },
-];
-
-const openClawItems = [
-  {
-    title: "OpenClaw控制器",
-    description: "中央控制器和工具管理",
-    icon: Network,
-    href: "/openclaw-controller",
-    color: "text-yellow-600",
-    bgColor: "bg-yellow-100 dark:bg-yellow-900/30",
-  },
-  {
-    title: "集成配置",
-    description: "Webhook和API集成配置",
-    icon: Settings,
-    href: "/openclaw-integration",
-    color: "text-cyan-600",
-    bgColor: "bg-cyan-100 dark:bg-cyan-900/30",
-  },
-  {
-    title: "诊断工具",
-    description: "系统诊断和故障排除",
-    icon: Activity,
-    href: "/openclaw-diagnose",
-    color: "text-red-600",
-    bgColor: "bg-red-100 dark:bg-red-900/30",
-  },
-  {
-    title: "主管助手",
-    description: "智能管理和监控助手",
-    icon: Bot,
-    href: "/openclaw-supervisor",
-    color: "text-indigo-600",
-    bgColor: "bg-indigo-100 dark:bg-indigo-900/30",
   },
 ];
 
@@ -146,41 +117,6 @@ export default function AgentConsolePage() {
           </div>
         </div>
 
-        {/* OpenClaw功能区域 */}
-        <div className="mt-12 pt-8 border-t">
-          <div className="mb-6">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 rounded-lg bg-yellow-100 dark:bg-yellow-900/30">
-                <Network className="h-6 w-6 text-yellow-600" />
-              </div>
-              <h2 className="text-2xl font-bold">OpenClaw集成</h2>
-            </div>
-            <p className="text-muted-foreground">
-              连接外部系统，扩展智能体能力边界
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {openClawItems.map((item) => (
-              <Card
-                key={item.href}
-                className="cursor-pointer hover:shadow-lg transition-all duration-200 hover:border-primary/50"
-                onClick={() => router.push(item.href)}
-              >
-                <CardHeader className="flex flex-row items-center gap-4">
-                  <div className={`p-3 rounded-lg ${item.bgColor}`}>
-                    <item.icon className={`h-6 w-6 ${item.color}`} />
-                  </div>
-                  <div className="flex-1">
-                    <CardTitle className="text-lg">{item.title}</CardTitle>
-                    <CardDescription>{item.description}</CardDescription>
-                  </div>
-                  <ArrowRight className="h-5 w-5 text-muted-foreground" />
-                </CardHeader>
-              </Card>
-            ))}
-          </div>
-        </div>
       </div>
   );
 }

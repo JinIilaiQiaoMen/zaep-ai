@@ -521,13 +521,13 @@ export function getEmailHandler() {
         emailId: email.id,
         title,
         startTime: timeInfo.startTime || email.sentAt,
-        endTime: timeInfo.endTime,
-        location: locationInfo,
+        endTime: timeInfo.endTime ?? undefined,
+        location: locationInfo ?? undefined,
         participants,
         description: email.body.substring(0, 200),
         confidence: timeInfo.confidence,
         isOnline: meetingLink ? true : locationInfo?.includes('线上') || locationInfo?.includes('在线'),
-        meetingLink,
+        meetingLink: meetingLink ?? undefined,
       };
     },
 

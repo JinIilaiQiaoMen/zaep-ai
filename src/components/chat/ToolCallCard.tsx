@@ -153,8 +153,7 @@ export default function ToolCallCard({
             </div>
           )}
 
-          {/* Action (工具名+参数) */}
-          {params && (
+          {params !== undefined && params !== null && (
             <div>
               <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/70 mb-1">
                 <Code2 className="h-3.5 w-3.5" />
@@ -166,8 +165,7 @@ export default function ToolCallCard({
             </div>
           )}
 
-          {/* Observation (工具返回结果) */}
-          {result && (
+          {result !== undefined && result !== null && (
             <div>
               <div className="flex items-center gap-1.5 text-xs font-medium text-foreground/70 mb-1">
                 <Eye className="h-3.5 w-3.5" />

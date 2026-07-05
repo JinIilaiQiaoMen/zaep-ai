@@ -9,7 +9,7 @@ import type {
   WorkflowInstance,
   WorkflowContext,
   WorkflowStatus,
-} from "../types";
+} from "./types";
 import type {
   BaseNodeConfig,
   NodeType,
@@ -24,7 +24,7 @@ import type {
   WaitNodeConfig,
   VariableNodeConfig,
   TemplateNodeConfig,
-} from "./types";
+} from "./nodes/types";
 
 /**
  * 增强版工作流执行器
@@ -528,7 +528,7 @@ export class EnhancedWorkflowExecutor {
           "Content-Type": "application/json",
           ...headers,
         },
-        body: config.method !== "GET" && config.method !== "HEAD" ? body : undefined,
+        body: config.method !== "GET" ? body : undefined,
         signal: AbortSignal.timeout(config.timeout || 30000),
       });
 

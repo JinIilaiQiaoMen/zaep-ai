@@ -200,7 +200,7 @@ export function ApiErrorAlert({
       <AlertTitle className="text-yellow-400">操作失败</AlertTitle>
       <AlertDescription className="text-yellow-400/80 text-sm">
         {error}
-      </Description>
+      </AlertDescription>
       <div className="flex gap-2 mt-2">
         {onRetry && (
           <Button

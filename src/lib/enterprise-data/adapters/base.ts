@@ -1,4 +1,4 @@
-import type { DataSourceAdapter, DataSource, EnterpriseSearchResult, EnterpriseBaseInfo, SearchOptions } from "./types";
+import type { DataSourceAdapter, DataSource, EnterpriseSearchResult, EnterpriseBaseInfo, SearchOptions } from "../types";
 
 export abstract class BaseAdapter implements DataSourceAdapter {
   abstract readonly name: DataSource;

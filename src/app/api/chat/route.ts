@@ -221,7 +221,7 @@ export async function POST(request: NextRequest) {
               taskId: taskId || null,
               userMessage: message,
               agentResponse: fullResponse,
-              modelUsed: llmConfig.model,
+              modelUsed: llmClient.getModel(),
             });
 
             // 如果有任务ID，将对话保存为任务成果并进行智能分类

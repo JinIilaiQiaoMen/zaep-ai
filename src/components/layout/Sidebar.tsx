@@ -72,11 +72,9 @@ const navigation: NavItem[] = [
     children: [
       { title: "对话面板", href: "/agent-console/chat", icon: MessageSquare },
       { title: "Agent管理", href: "/agent-console/agents", icon: Users },
+      { title: "任务管理", href: "/agent-console/tasks", icon: ClipboardList },
       { title: "工作流监控", href: "/agent-console/workflows", icon: Activity },
-      { title: "工具中心", href: "/openclaw-controller", icon: Cpu },
-      { title: "集成配置", href: "/openclaw-integration", icon: Settings },
-      { title: "诊断工具", href: "/openclaw-diagnose", icon: Activity },
-      { title: "开发者助手", href: "/openclaw-supervisor", icon: Bot },
+      { title: "多智能体协作", href: "/agent-console/collaboration", icon: Users },
     ],
   },
   {

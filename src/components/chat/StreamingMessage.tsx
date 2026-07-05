@@ -1,8 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import SafeMarkdown from "./SafeMarkdown";
 import { cn } from "@/lib/utils";
 
 interface StreamingMessageProps {
@@ -83,11 +82,12 @@ export default function StreamingMessage({
             ? "prose-invert prose-headings:text-primary-foreground prose-strong:text-primary-foreground prose-code:bg-primary-foreground/15 prose-code:text-primary-foreground prose-pre:bg-black/20 prose-blockquote:border-primary-foreground/30 prose-blockquote:text-primary-foreground/80"
             : "prose-slate dark:prose-invert prose-headings:text-foreground prose-strong:text-foreground prose-code:bg-muted prose-code:text-foreground prose-pre:bg-muted/60 prose-blockquote:border-primary/30"
         )}>
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
+          <SafeMarkdown
+            content={content}
             components={{
-              code({ node, inline, className, children, ...props }) {
-                if (!inline && (className || String(children).includes("\n"))) {
+              code: ({ className, children, ...props }: any) => {
+                const isBlock = className || String(children).includes("\n");
+                if (isBlock) {
                   return <CodeBlock className={className}>{children}</CodeBlock>;
                 }
                 return (
@@ -96,40 +96,30 @@ export default function StreamingMessage({
                   </code>
                 );
               },
-              table({ children, ...props }) {
-                return (
-                  <div className="overflow-x-auto my-4">
-                    <table className={cn("min-w-full border-collapse border border-border/50", "text-sm")} {...props}>
-                      {children}
-                    </table>
-                  </div>
-                );
-              },
-              th({ children, ...props }) {
-                return (
-                  <th className={cn("border border-border/50 px-3 py-2 bg-muted/60 font-semibold text-left text-sm")} {...props}>
+              table: ({ children, ...props }: any) => (
+                <div className="overflow-x-auto my-4">
+                  <table className={cn("min-w-full border-collapse border border-border/50", "text-sm")} {...props}>
                     {children}
-                  </th>
-                );
-              },
-              td({ children, ...props }) {
-                return (
-                  <td className={cn("border border-border/50 px-3 py-2 text-sm")} {...props}>
-                    {children}
-                  </td>
-                );
-              },
-              blockquote({ children, ...props }) {
-                return (
-                  <blockquote className={cn("border-l-3 pl-4 py-1 my-3 text-foreground/70 italic")} {...props}>
-                    {children}
-                  </blockquote>
-                );
-              },
+                  </table>
+                </div>
+              ),
+              th: ({ children, ...props }: any) => (
+                <th className={cn("border border-border/50 px-3 py-2 bg-muted/60 font-semibold text-left text-sm")} {...props}>
+                  {children}
+                </th>
+              ),
+              td: ({ children, ...props }: any) => (
+                <td className={cn("border border-border/50 px-3 py-2 text-sm")} {...props}>
+                  {children}
+                </td>
+              ),
+              blockquote: ({ children, ...props }: any) => (
+                <blockquote className={cn("border-l-3 pl-4 py-1 my-3 text-foreground/70 italic")} {...props}>
+                  {children}
+                </blockquote>
+              ),
             }}
-          >
-            {content}
-          </ReactMarkdown>
+          />
         </div>
       ) : (
         <div className="whitespace-pre-wrap break-words text-[14.5px] leading-relaxed">
@@ -137,7 +127,6 @@ export default function StreamingMessage({
         </div>
       )}
 
-      {/* Streaming cursor */}
       {isStreaming && (
         <span className="inline-block ml-0.5 w-[2px] h-[18px] bg-primary/70 animate-pulse-stream rounded-sm" />
       )}

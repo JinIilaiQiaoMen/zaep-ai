@@ -172,7 +172,7 @@ export default function CustomerPage() {
       setImportError("");
 
       try {
-        const batchCustomers = JSON.parse(importData);
+        const batchCustomers = JSON.parse(importData!);
 
         const results: Customer[] = [];
         for (let i = 0; i < batchCustomers.length; i++) {

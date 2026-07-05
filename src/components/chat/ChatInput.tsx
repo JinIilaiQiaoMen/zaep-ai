@@ -14,7 +14,6 @@ import {
   Mic,
   StopCircle,
   Sparkles,
-  Globe,
   BookOpen,
   Image,
   File,
@@ -30,14 +29,12 @@ interface ChatInputProps {
   onSend: () => void;
   onStop: () => void;
   onFileSelect: (files: FileList | null) => void;
-  onWebSearch: () => void;
   onKnowledgeBase: () => void;
   onVoiceInput: () => void;
   attachments: Attachment[];
   onRemoveAttachment: (id: string) => void;
   isLoading: boolean;
   isVoiceRecording: boolean;
-  showWebSearch: boolean;
   showKnowledgeBase: boolean;
   disabled?: boolean;
   placeholder?: string;
@@ -49,14 +46,12 @@ export function ChatInput({
   onSend,
   onStop,
   onFileSelect,
-  onWebSearch,
   onKnowledgeBase,
   onVoiceInput,
   attachments,
   onRemoveAttachment,
   isLoading,
   isVoiceRecording,
-  showWebSearch,
   showKnowledgeBase,
   disabled,
   placeholder = "输入消息...",
@@ -167,24 +162,6 @@ export function ChatInput({
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="top">上传文件</TooltipContent>
-              </Tooltip>
-
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={cn(
-                      "h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-xl",
-                      showWebSearch && "text-primary bg-primary/10 hover:bg-primary/15"
-                    )}
-                    onClick={onWebSearch}
-                    disabled={isLoading}
-                  >
-                    <Globe className="h-[18px] w-[18px]" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="top">联网搜索</TooltipContent>
               </Tooltip>
 
               <Tooltip>

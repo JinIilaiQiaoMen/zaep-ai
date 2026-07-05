@@ -75,7 +75,7 @@ export async function PUT(request: NextRequest) {
       }
       // 应用新值（跳过脱敏的占位符）
       for (const [key, value] of Object.entries(config)) {
-        if (value && !value.includes('****')) {
+        if (typeof value === 'string' && value && !value.includes('****')) {
           mergedConfig[key] = value;
         }
       }

@@ -12,6 +12,14 @@ export class CalculatorTool implements Tool {
   version = "1.0.0";
   category = "utility";
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: "object",
     properties: {

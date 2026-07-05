@@ -3,6 +3,27 @@ import {
   MemoryEntry,
 } from "./types";
 
+export interface ReviewResult {
+  reviewerId: string;
+  feedback: string;
+  score?: number;
+  issues?: string[];
+  suggestions?: string[];
+  timestamp: number;
+}
+
+export interface StructuredContext {
+  taskId: string;
+  originalRequirement: string;
+  taskDecomposition: any;
+  completedSubtasks: Record<string, any>;
+  inProgressSubtasks: string[];
+  reviewFeedback: ReviewResult[];
+  finalDeliverable: any;
+  createdAt: number;
+  updatedAt: number;
+}
+
 /**
  * 记忆模块实现
  * 用于存储任务上下文、历史交互、Agent对话等
@@ -12,6 +33,7 @@ export class Memory implements IMemory {
   private globalEntries: MemoryEntry[] = [];
   private maxGlobalSize = 5000;
   private maxTaskSize = 1000;
+  private structuredContexts: Map<string, StructuredContext> = new Map();
 
   constructor() {}
 
@@ -174,11 +196,129 @@ export class Memory implements IMemory {
   }
 
   /**
+   * 初始化任务结构化上下文
+   */
+  async initTaskContext(taskId: string, requirement: string): Promise<void> {
+    const now = Date.now();
+    const context: StructuredContext = {
+      taskId,
+      originalRequirement: requirement,
+      taskDecomposition: null,
+      completedSubtasks: {},
+      inProgressSubtasks: [],
+      reviewFeedback: [],
+      finalDeliverable: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.structuredContexts.set(taskId, context);
+    await this.addTaskContext(taskId, { type: "init", requirement });
+  }
+
+  /**
+   * 设置任务拆解结果
+   */
+  async setDecomposition(taskId: string, decomposition: any): Promise<void> {
+    const context = this.ensureContext(taskId);
+    context.taskDecomposition = decomposition;
+    context.updatedAt = Date.now();
+    this.structuredContexts.set(taskId, context);
+    await this.addTaskContext(taskId, { type: "decomposition", decomposition });
+  }
+
+  /**
+   * 添加子任务执行结果
+   */
+  async addSubtaskResult(taskId: string, subtaskId: string, result: any): Promise<void> {
+    const context = this.ensureContext(taskId);
+    context.completedSubtasks[subtaskId] = result;
+    context.inProgressSubtasks = context.inProgressSubtasks.filter(id => id !== subtaskId);
+    context.updatedAt = Date.now();
+    this.structuredContexts.set(taskId, context);
+    await this.addTaskContext(taskId, { type: "subtask_result", subtaskId, result });
+  }
+
+  /**
+   * 更新子任务状态
+   */
+  async updateSubtaskStatus(taskId: string, subtaskId: string, status: "pending" | "processing" | "completed" | "failed"): Promise<void> {
+    const context = this.ensureContext(taskId);
+    if (status === "processing") {
+      if (!context.inProgressSubtasks.includes(subtaskId)) {
+        context.inProgressSubtasks.push(subtaskId);
+      }
+    } else if (status === "completed" || status === "failed") {
+      context.inProgressSubtasks = context.inProgressSubtasks.filter(id => id !== subtaskId);
+    }
+    context.updatedAt = Date.now();
+    this.structuredContexts.set(taskId, context);
+    await this.addTaskContext(taskId, { type: "subtask_status", subtaskId, status });
+  }
+
+  /**
+   * 添加评审反馈
+   */
+  async addReviewFeedback(taskId: string, feedback: Omit<ReviewResult, "timestamp">): Promise<void> {
+    const context = this.ensureContext(taskId);
+    const reviewResult: ReviewResult = {
+      ...feedback,
+      timestamp: Date.now(),
+    };
+    context.reviewFeedback.push(reviewResult);
+    context.updatedAt = Date.now();
+    this.structuredContexts.set(taskId, context);
+    await this.addTaskContext(taskId, { type: "review", feedback: reviewResult });
+  }
+
+  /**
+   * 获取累积上下文（滚雪球机制）
+   * 整合所有已完成的子任务结果、评审反馈等信息
+   */
+  getAccumulatedContext(taskId: string): StructuredContext {
+    return this.ensureContext(taskId);
+  }
+
+  /**
+   * 设置最终交付物
+   */
+  async setFinalDeliverable(taskId: string, deliverable: any): Promise<void> {
+    const context = this.ensureContext(taskId);
+    context.finalDeliverable = deliverable;
+    context.updatedAt = Date.now();
+    this.structuredContexts.set(taskId, context);
+    await this.addTaskContext(taskId, { type: "final_deliverable", deliverable });
+  }
+
+  /**
+   * 确保任务上下文存在
+   */
+  private ensureContext(taskId: string): StructuredContext {
+    let context = this.structuredContexts.get(taskId);
+    if (!context) {
+      const now = Date.now();
+      context = {
+        taskId,
+        originalRequirement: "",
+        taskDecomposition: null,
+        completedSubtasks: {},
+        inProgressSubtasks: [],
+        reviewFeedback: [],
+        finalDeliverable: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.structuredContexts.set(taskId, context);
+    }
+    return context;
+  }
+
+  /**
    * 清空所有记忆
    */
   clear(): void {
     this.entries.clear();
     this.globalEntries = [];
+    this.structuredContexts.clear();
   }
 
   /**
@@ -186,6 +326,7 @@ export class Memory implements IMemory {
    */
   clearTask(taskId: string): void {
     this.entries.delete(taskId);
+    this.structuredContexts.delete(taskId);
   }
 
   /**

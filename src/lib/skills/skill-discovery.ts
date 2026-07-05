@@ -303,7 +303,6 @@ export function getSkillDiscovery(config?: Partial<DiscoveryConfig>) {
       const invalid: InvalidSkill[] = [];
 
       for (const { content, path } of contents) {
-        filesScanned++;
         const manifest = parseSkillManifest(content);
 
         if (!manifest) {

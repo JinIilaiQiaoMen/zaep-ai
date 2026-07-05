@@ -15,6 +15,14 @@ export class SqlQueryTool implements Tool {
   category = 'data';
   tags = ['SQL', '数据库', '查询'];
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: 'object',
     properties: {
@@ -141,6 +149,14 @@ export class DataFilterTool implements Tool {
   category = 'data';
   tags = ['数据', '过滤', '筛选'];
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: 'object',
     properties: {
@@ -261,7 +277,7 @@ export class DataFilterTool implements Tool {
             break;
           case 'in':
             const list = valueList || [];
-            matches = list.some(v =>
+            matches = list.some((v: unknown) =>
               isCaseSensitive
                 ? fieldStr === String(v)
                 : fieldStr.toLowerCase() === String(v).toLowerCase()
@@ -286,7 +302,7 @@ export class DataFilterTool implements Tool {
           filteredCount: filtered.length,
           filterRatio: filtered.length / (data.length || 1),
           filteredData: filtered,
-          filterCondition: { field, operator, value: compareValue || valueRange || valueList },
+          filterCondition: { field, operator, value: value || valueRange || valueList },
         },
         metadata: {
           executionTime: Date.now() - startTime,
@@ -315,6 +331,14 @@ export class DataAggregateTool implements Tool {
   version = '1.0.0';
   category = 'data';
   tags = ['数据', '聚合', '统计'];
+
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
 
   parameters: ToolParameters = {
     type: 'object',
@@ -445,7 +469,7 @@ export class DataAggregateTool implements Tool {
     }
 
     const values = items
-      .map((item: Record<string, unknown>) => Number(item[field]))
+      .map(item => Number((item as Record<string, unknown>)[field]))
       .filter(v => !isNaN(v));
 
     if (values.length === 0) return null;
@@ -481,6 +505,14 @@ export class DataSortTool implements Tool {
   version = '1.0.0';
   category = 'data';
   tags = ['数据', '排序', '整理'];
+
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
 
   parameters: ToolParameters = {
     type: 'object',

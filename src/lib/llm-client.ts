@@ -45,6 +45,10 @@ export class LLMClient {
                    config.endpoint.includes("ollama");
   }
 
+  getModel(): string {
+    return this.config.model;
+  }
+
   async chat(messages: LLMMessage[]): Promise<LLMResponse> {
     const apiUrl = this.isOllama && !this.config.endpoint.endsWith("/api/chat")
       ? `${this.config.endpoint}/api/chat`

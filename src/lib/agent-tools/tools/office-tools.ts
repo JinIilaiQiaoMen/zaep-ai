@@ -15,6 +15,14 @@ export class SendMessageTool implements Tool {
   category = 'office';
   tags = ['飞书', '消息', '通知', '办公'];
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: 'object',
     properties: {
@@ -99,6 +107,14 @@ export class CheckScheduleTool implements Tool {
   version = '1.0.0';
   category = 'office';
   tags = ['日程', '会议', '飞书', '办公'];
+
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
 
   parameters: ToolParameters = {
     type: 'object',
@@ -221,6 +237,14 @@ export class CreateScheduleTool implements Tool {
   category = 'office';
   tags = ['日程', '会议', '飞书', '办公'];
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: 'object',
     properties: {
@@ -313,6 +337,14 @@ export class CreateTaskTool implements Tool {
   category = 'office';
   tags = ['任务', '待办', '飞书', '办公'];
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: 'object',
     properties: {
@@ -399,6 +431,14 @@ export class QueryApprovalTool implements Tool {
   version = '1.0.0';
   category = 'office';
   tags = ['审批', '流程', '飞书', '办公'];
+
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
 
   parameters: ToolParameters = {
     type: 'object',

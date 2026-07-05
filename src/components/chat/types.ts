@@ -21,6 +21,17 @@ export interface ThinkingStep {
   time?: string;
 }
 
+export interface CollaborationData {
+  sessionId: string;
+  mode: 'simple' | 'medium' | 'complex';
+  status: 'analyzing' | 'planning' | 'executing' | 'reviewing' | 'completed' | 'error';
+  tasks?: Array<{id: string, title: string, status: string, role: string, progress: number}>;
+  team?: Array<{id: string, name: string, role: string, status: string}>;
+  events?: Array<{type: string, data: any, timestamp: number}>;
+  result?: string;
+  progress: number;
+}
+
 export interface Message {
   id: string;
   content: string;
@@ -34,6 +45,8 @@ export interface Message {
   citations?: Citation[];
   isStreaming?: boolean;
   isError?: boolean;
+  collaboration?: CollaborationData;
+  collaborationMode?: 'simple' | 'medium' | 'complex';
 }
 
 export interface Attachment {
@@ -77,6 +90,35 @@ export interface SearchResult {
   url: string;
   siteName: string;
   publishTime?: string;
+}
+
+export interface KnowledgeResult {
+  id: string;
+  title: string;
+  content: string;
+  similarity: number;
+}
+
+export interface OfficeContext {
+  activeAgents: number;
+  pendingTasks: number;
+  knowledgeBases: number;
+}
+
+export interface ModelInfo {
+  name: string;
+  provider: string;
+  tokenUsage?: {
+    prompt: number;
+    completion: number;
+    total: number;
+  };
+}
+
+export interface AutoInvokeResult {
+  skill?: string;
+  intent?: string;
+  message: string;
 }
 
 export const defaultAgents: Agent[] = [

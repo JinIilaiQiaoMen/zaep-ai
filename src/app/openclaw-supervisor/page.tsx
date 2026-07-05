@@ -23,6 +23,8 @@ import {
   Users,
   Clock,
   ArrowLeft,
+  FlaskConical,
+  ArrowRight,
 } from 'lucide-react';
 import { apiPost } from '@/lib/api';
 import { toast } from '@/components/Toast';
@@ -430,15 +432,40 @@ ${tasksInfo}
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
       <div className="container mx-auto p-6 space-y-6">
         {/* 返回按钮和页面标题 */}
-        <div>
+        <div className="space-y-4">
           <Button
             variant="ghost"
             onClick={() => router.push('/')}
-            className="mb-4 text-muted-foreground hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
             返回工作台
           </Button>
+
+          {/* 实验标记横幅 */}
+          <div className="border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 rounded-lg p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex-shrink-0 mt-0.5">
+                <FlaskConical className="h-5 w-5 text-amber-600 dark:text-amber-500" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-semibold text-amber-800 dark:text-amber-400 mb-1">实验模块</h3>
+                <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
+                  此页面为 OpenClaw 框架集成实验单元，已从主导航隐藏，仅供开发测试使用。系统主功能已迁移至智能体控制台。
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => router.push('/agent-console')}
+                  className="border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                >
+                  前往智能体控制台
+                  <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
+              </div>
+            </div>
+          </div>
+
           <div className="flex items-center gap-3 mb-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 text-white">
               <Bot className="h-6 w-6" />

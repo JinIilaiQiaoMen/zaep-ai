@@ -15,6 +15,14 @@ export class WritingPolishTool implements Tool {
   category = 'content';
   tags = ['写作', '润色', '文案'];
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: 'object',
     properties: {
@@ -216,6 +224,14 @@ export class TranslateTool implements Tool {
   category = 'content';
   tags = ['翻译', '多语言'];
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: 'object',
     properties: {
@@ -365,6 +381,14 @@ export class SummarizeTool implements Tool {
   version = '1.0.0';
   category = 'content';
   tags = ['摘要', '总结', '概括'];
+
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
 
   parameters: ToolParameters = {
     type: 'object',
@@ -521,6 +545,14 @@ export class FormatConvertTool implements Tool {
   version = '1.0.0';
   category = 'content';
   tags = ['格式', '转换', 'Markdown', 'HTML'];
+
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
 
   parameters: ToolParameters = {
     type: 'object',
@@ -771,6 +803,14 @@ export class KeywordExtractTool implements Tool {
   version = '1.0.0';
   category = 'content';
   tags = ['关键词', '提取', '分析'];
+
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
 
   parameters: ToolParameters = {
     type: 'object',

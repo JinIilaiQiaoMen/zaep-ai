@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { Copy, Check, Loader2, Send, ExternalLink, Info, Key, Webhook, Shield, Zap, HelpCircle, BookOpen, ArrowLeft } from 'lucide-react';
+import { Copy, Check, Loader2, Send, ExternalLink, Info, Key, Webhook, Shield, Zap, HelpCircle, BookOpen, ArrowLeft, FlaskConical, ArrowRight } from 'lucide-react';
 import { apiGet, apiPost, apiPut } from '@/lib/api';
 import { toast } from '@/components/Toast';
 
@@ -140,6 +140,30 @@ export default function OpenClawIntegrationPage() {
         <ArrowLeft className="h-4 w-4 mr-2" />
         返回工作台
       </Button>
+
+      {/* 实验标记横幅 */}
+      <div className="border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 rounded-lg p-4">
+        <div className="flex items-start gap-3">
+          <div className="flex-shrink-0 mt-0.5">
+            <FlaskConical className="h-5 w-5 text-amber-600 dark:text-amber-500" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold text-amber-800 dark:text-amber-400 mb-1">实验模块</h3>
+            <p className="text-sm text-amber-700 dark:text-amber-300 mb-3">
+              此页面为 OpenClaw 框架集成实验单元，已从主导航隐藏，仅供开发测试使用。系统主功能已迁移至智能体控制台。
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => router.push('/agent-console')}
+              className="border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+            >
+              前往智能体控制台
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
+          </div>
+        </div>
+      </div>
       
       {/* 页面标题 */}
       <div className="flex items-center justify-between">

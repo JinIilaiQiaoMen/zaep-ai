@@ -12,9 +12,6 @@ Sentry.init({
   // 环境标识
   environment: process.env.NODE_ENV || "development",
 
-  // 性能追踪
-  enableTracing: true,
-
   // 忽略特定错误
   ignoreErrors: [
     "ECONNREFUSED",

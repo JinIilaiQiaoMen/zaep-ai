@@ -15,6 +15,14 @@ export class CodeGenerateTool implements Tool {
   category = 'code';
   tags = ['代码', '生成', '开发'];
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: 'object',
     properties: {
@@ -181,6 +189,14 @@ export class CodeExecuteTool implements Tool {
   category = 'code';
   tags = ['代码', '执行', '计算'];
 
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
+
   parameters: ToolParameters = {
     type: 'object',
     properties: {
@@ -309,12 +325,12 @@ export class CodeExecuteTool implements Tool {
       decodeURIComponent,
       encodeURI,
       decodeURI,
-      undefined,
-      null,
-      true,
-      false,
-      NaN,
-      Infinity,
+      undefined: undefined,
+      null: null,
+      true: true,
+      false: false,
+      NaN: NaN,
+      Infinity: Infinity,
     };
 
     try {
@@ -337,6 +353,14 @@ export class CodeReviewTool implements Tool {
   version = '1.0.0';
   category = 'code';
   tags = ['代码', '审查', '质量'];
+
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
 
   parameters: ToolParameters = {
     type: 'object',
@@ -505,6 +529,14 @@ export class CodeExplainTool implements Tool {
   version = '1.0.0';
   category = 'code';
   tags = ['代码', '解释', '理解'];
+
+  get definition() {
+    return {
+      name: this.name,
+      description: this.description,
+      parameters: this.parameters,
+    };
+  }
 
   parameters: ToolParameters = {
     type: 'object',

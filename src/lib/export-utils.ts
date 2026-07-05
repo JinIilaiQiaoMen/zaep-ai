@@ -229,15 +229,11 @@ export const exportDashboardReport = async (data: {
       analysisData.push([sup.name, sup.rating, `${sup.fulfillment}%`]);
     });
 
-    const wsAnalysis = utils.aoa_to_sheet(analysisData);
-    // 设置列宽
-    wsAnalysis["!cols"] = [
-      { wch: 18 },
-      { wch: 22 },
-      { wch: 16 },
-      { wch: 12 },
-    ];
-    utils.book_append_sheet(wb, wsAnalysis, "业务分析摘要");
+    reportData.tables!.push({
+      name: "业务分析摘要",
+      headers: [],
+      data: analysisData,
+    });
   }
 
   // Sheet: 预警详情
@@ -264,14 +260,12 @@ export const exportDashboardReport = async (data: {
         w.detail || "",
       ]);
     });
-    const wsWarnings = utils.aoa_to_sheet(warningData);
-    wsWarnings["!cols"] = [
-      { wch: 14 },
-      { wch: 8 },
-      { wch: 40 },
-      { wch: 30 },
-    ];
-    utils.book_append_sheet(wb, wsWarnings, "预警详情");
+
+    reportData.tables!.push({
+      name: "预警详情",
+      headers: [],
+      data: warningData,
+    });
   }
 
   // Sheet: AI 分析结果（四维评分 + 建议）
@@ -310,23 +304,23 @@ export const exportDashboardReport = async (data: {
       resultData.push([`${i + 1}`, rec]);
     });
 
-    const wsResult = utils.aoa_to_sheet(resultData);
-    wsResult["!cols"] = [
-      { wch: 18 },
-      { wch: 12 },
-      { wch: 50 },
-      { wch: 18 },
-    ];
-    utils.book_append_sheet(wb, wsResult, "AI 分析结果");
+    reportData.tables!.push({
+      name: "AI 分析结果",
+      headers: [],
+      data: resultData,
+    });
   }
 
   // Sheet: AI 分析全文（Markdown 原始输出）
   if (data._analysisText) {
     const textLines = data._analysisText.split("\n");
     const textData = [["AI 分析报告全文"], [""], ...textLines.map((line) => [line])];
-    const wsText = utils.aoa_to_sheet(textData);
-    wsText["!cols"] = [{ wch: 80 }];
-    utils.book_append_sheet(wb, wsText, "AI分析全文");
+
+    reportData.tables!.push({
+      name: "AI分析全文",
+      headers: [],
+      data: textData,
+    });
   }
 
   return exportToExcel(reportData);

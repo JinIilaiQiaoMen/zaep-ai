@@ -547,7 +547,7 @@ export function WorkflowEditor() {
                   wait: '#6b7280',
                   notify: '#6366f1',
                 };
-                return typeColors[node.type] || '#6b7280';
+                return typeColors[node.type as keyof typeof typeColors] || '#6b7280';
               }}
               className="!bg-gray-800 !border-gray-700"
               maskColor="rgba(17, 24, 39, 0.7)"
@@ -557,7 +557,7 @@ export function WorkflowEditor() {
 
         {/* 右侧配置面板 */}
         <PropertiesPanel
-          selectedNode={selectedNode}
+          selectedNode={selectedNode || null}
           onUpdateNodeData={handleUpdateNodeData}
           onDeleteNode={handleDeleteNode}
           nodeTypeDefinitions={nodeTypeDefinitions}

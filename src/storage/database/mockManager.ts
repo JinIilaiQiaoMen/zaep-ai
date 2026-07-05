@@ -1,6 +1,15 @@
 
 import { type Agent, type KnowledgeBase, type Task } from "./shared/schema";
 import { type Workflow } from "@/types/workflow";
+import {
+  saveAgent,
+  deleteAgent as deleteAgentDb,
+  saveTask,
+  deleteTask as deleteTaskDb,
+  saveKnowledgeBase,
+  deleteKnowledgeBase as deleteKnowledgeBaseDb,
+  loadAllFromDb,
+} from "./mockPersistence";
 
 export const mockData: {
   agents: Agent[];
@@ -24,6 +33,26 @@ export const mockData: {
   assets: [],
 };
 
+// ============ 启动时从 SQLite 加载持久化数据 ============
+// 仅对核心业务数据（agents/tasks/knowledgeBases）做持久化；
+// conversations/sessions 等运行时会话数据保持纯内存（无需跨重启保留）
+let _persistedLoaded = false;
+function ensurePersistedLoaded() {
+  if (_persistedLoaded) return;
+  _persistedLoaded = true;
+  try {
+    const persisted = loadAllFromDb();
+    if (persisted.agents.length > 0) mockData.agents = persisted.agents as any;
+    if (persisted.tasks.length > 0) mockData.tasks = persisted.tasks as any;
+    if (persisted.knowledgeBases.length > 0) mockData.knowledgeBases = persisted.knowledgeBases as any;
+  } catch {
+    // 加载失败时保持空数组，后续创建会重新写入
+  }
+}
+
+// 触发首次加载
+ensurePersistedLoaded();
+
 // Mock Agent Manager
 export const agentManager = {
   getAgents: async (opts?: { filters?: { isActive?: boolean }; limit?: number }) => {
@@ -46,12 +75,14 @@ export const agentManager = {
       ...data,
     };
     mockData.agents.push(newAgent);
+    saveAgent(newAgent);
     return newAgent;
   },
   updateAgent: async (id: string, data: any) => {
     const index = mockData.agents.findIndex(a => a.id === id);
     if (index !== -1) {
       mockData.agents[index] = { ...mockData.agents[index], ...data, updatedAt: new Date().toISOString() };
+      saveAgent(mockData.agents[index]);
       return mockData.agents[index];
     }
     return null;
@@ -60,6 +91,7 @@ export const agentManager = {
     const index = mockData.agents.findIndex(a => a.id === id);
     if (index !== -1) {
       mockData.agents.splice(index, 1);
+      deleteAgentDb(id);
       return true;
     }
     return false;
@@ -95,12 +127,14 @@ export const knowledgeBaseManager = {
       ...data,
     };
     mockData.knowledgeBases.push(newKB);
+    saveKnowledgeBase(newKB);
     return newKB;
   },
   updateKnowledgeBase: async (id: string, data: any) => {
     const index = mockData.knowledgeBases.findIndex(k => k.id === id);
     if (index !== -1) {
       mockData.knowledgeBases[index] = { ...mockData.knowledgeBases[index], ...data, updatedAt: new Date() };
+      saveKnowledgeBase(mockData.knowledgeBases[index]);
       return mockData.knowledgeBases[index];
     }
     return null;
@@ -109,6 +143,7 @@ export const knowledgeBaseManager = {
     const index = mockData.knowledgeBases.findIndex(k => k.id === id);
     if (index !== -1) {
       mockData.knowledgeBases.splice(index, 1);
+      deleteKnowledgeBaseDb(id);
       return true;
     }
     return false;
@@ -118,6 +153,7 @@ export const knowledgeBaseManager = {
     if (index !== -1) {
       mockData.knowledgeBases[index].documentCount = Math.max(0, (mockData.knowledgeBases[index].documentCount || 0) + delta);
       mockData.knowledgeBases[index].updatedAt = new Date();
+      saveKnowledgeBase(mockData.knowledgeBases[index]);
     }
   },
   getAll: async (opts?: any) => [...mockData.knowledgeBases],
@@ -143,12 +179,14 @@ export const taskManager = {
       ...data,
     };
     mockData.tasks.push(newTask);
+    saveTask(newTask);
     return newTask;
   },
   updateTask: async (id: string, data: any) => {
     const index = mockData.tasks.findIndex(t => t.id === id);
     if (index !== -1) {
       mockData.tasks[index] = { ...mockData.tasks[index], ...data, updatedAt: new Date() };
+      saveTask(mockData.tasks[index]);
       return mockData.tasks[index];
     }
     return null;
@@ -157,6 +195,7 @@ export const taskManager = {
     const index = mockData.tasks.findIndex(t => t.id === id);
     if (index !== -1) {
       mockData.tasks.splice(index, 1);
+      deleteTaskDb(id);
       return true;
     }
     return false;
@@ -165,6 +204,7 @@ export const taskManager = {
     const index = mockData.tasks.findIndex(t => t.id === id);
     if (index !== -1) {
       mockData.tasks[index] = { ...mockData.tasks[index], status: "in_progress", updatedAt: new Date() };
+      saveTask(mockData.tasks[index]);
       return mockData.tasks[index];
     }
     return null;
@@ -173,6 +213,7 @@ export const taskManager = {
     const index = mockData.tasks.findIndex(t => t.id === id);
     if (index !== -1) {
       mockData.tasks[index] = { ...mockData.tasks[index], status: "completed", completedAt: new Date(), updatedAt: new Date() };
+      saveTask(mockData.tasks[index]);
       return mockData.tasks[index];
     }
     return null;
@@ -181,6 +222,7 @@ export const taskManager = {
     const index = mockData.tasks.findIndex(t => t.id === taskId);
     if (index !== -1) {
       mockData.tasks[index] = { ...mockData.tasks[index], assignedAgentId: agentId, updatedAt: new Date() };
+      saveTask(mockData.tasks[index]);
       return mockData.tasks[index];
     }
     return null;

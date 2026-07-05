@@ -10,6 +10,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
+import { HierarchicalIntentRouter, type HierarchicalIntentResult, type ComplexityAssessment } from '@/lib/ai/hierarchical-intent-router';
 
 // ==================== 类型定义 ====================
 
@@ -70,6 +71,46 @@ export interface AgentCapability {
   description: string;
   skills: string[];
   maxConcurrentTasks: number;
+}
+
+/** 智能分流返回的推荐智能体 */
+interface RecommendedAgent {
+  role: AgentRole;
+  name: string;
+  description: string;
+}
+
+/** 任务大纲子任务 */
+interface TaskOutlineSubtask {
+  id: string;
+  title: string;
+  role: AgentRole;
+  depends_on: string[];
+}
+
+/** 任务大纲 */
+interface TaskOutline {
+  title: string;
+  subtasks: TaskOutlineSubtask[];
+}
+
+/** 智能分流响应数据 */
+interface RouteResponseData {
+  mode: 'simple' | 'medium' | 'complex';
+  intent: {
+    intent: string;
+    confidence: number;
+    category: string;
+    matchedLayer: string;
+  };
+  complexity: {
+    level: string;
+    reasons: string[];
+    suggestedApproach: string;
+    estimatedSteps: number;
+  };
+  recommendedAgent?: RecommendedAgent;
+  taskOutline?: TaskOutline;
 }
 
 // ==================== 智能体配置 ====================
@@ -250,11 +291,171 @@ function simulateAgentExecution(task: Task): Promise<Task> {
 // ==================== API 路由 ====================
 
 /**
+ * 为 medium 模式推荐合适的智能体
+ */
+function recommendAgent(intentResult: HierarchicalIntentResult): RecommendedAgent | undefined {
+  const category = intentResult.category;
+  let recommendedRole: AgentRole | undefined;
+
+  switch (category) {
+    case 'information':
+    case 'knowledge':
+      recommendedRole = 'analyst';
+      break;
+    case 'task_management':
+    case 'agent_management':
+      recommendedRole = 'coo';
+      break;
+    case 'content_creation':
+      recommendedRole = 'product';
+      break;
+    case 'data_analysis':
+      recommendedRole = 'analyst';
+      break;
+    case 'collaboration':
+      recommendedRole = 'ceo';
+      break;
+    default:
+      if (intentResult.intent === 'code_review' || intentResult.intent === 'debug' || 
+          intentResult.intent === 'architecture' || intentResult.intent === 'tech_review' ||
+          intentResult.intent === 'deployment' || intentResult.intent === 'security' ||
+          intentResult.intent === 'performance') {
+        recommendedRole = 'developer';
+      } else if (intentResult.intent === 'planning') {
+        recommendedRole = 'product';
+      } else if (intentResult.intent === 'business_review') {
+        recommendedRole = 'ceo';
+      } else if (intentResult.intent === 'testing') {
+        recommendedRole = 'tester';
+      }
+  }
+
+  if (recommendedRole) {
+    const agent = AGENTS.find(a => a.role === recommendedRole);
+    if (agent) {
+      return {
+        role: agent.role,
+        name: agent.name,
+        description: agent.description,
+      };
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * 为 complex 模式生成任务大纲
+ */
+function generateTaskOutline(
+  message: string,
+  intentResult: HierarchicalIntentResult
+): TaskOutline {
+  const taskType = analyzeTaskType(message);
+  const template = TASK_TEMPLATES[taskType];
+  const subtasks: TaskOutlineSubtask[] = [];
+
+  const phaseRoleMap: Record<string, AgentRole[]> = {
+    '需求分析': ['product'],
+    '架构设计': ['cto', 'developer'],
+    '编码实现': ['developer'],
+    '测试验证': ['tester'],
+    '市场调研': ['marketer', 'analyst'],
+    '原型设计': ['product'],
+    '评审确认': ['ceo', 'cto'],
+    '数据分析': ['analyst'],
+    '策略制定': ['coo', 'marketer'],
+    '执行计划': ['coo'],
+    '效果跟踪': ['analyst'],
+    '数据收集': ['analyst'],
+    '成本核算': ['cfo'],
+    '分析建模': ['analyst'],
+    '报告生成': ['analyst'],
+    '分析理解': ['ceo'],
+    '方案制定': ['coo'],
+    '执行落地': ['coo'],
+    '总结反馈': ['analyst'],
+  };
+
+  template.phases.forEach((phase, index) => {
+    const roles = phaseRoleMap[phase] || template.roles;
+    const primaryRole = roles[0];
+    const subtaskId = `task_${index + 1}`;
+
+    subtasks.push({
+      id: subtaskId,
+      title: `${phase}`,
+      role: primaryRole,
+      depends_on: index > 0 ? [`task_${index}`] : [],
+    });
+  });
+
+  return {
+    title: message.slice(0, 50),
+    subtasks,
+  };
+}
+
+/**
  * POST /api/collaboration
- * 创建协作会话
+ * 创建协作会话 / 智能分流
+ * 
+ * - ?action=route: 智能分流，分析意图并返回处理模式
+ * - 默认: 创建协作会话
  */
 export async function POST(request: NextRequest) {
   try {
+    const searchParams = request.nextUrl.searchParams;
+    const action = searchParams.get('action');
+
+    if (action === 'route') {
+      const body = await request.json();
+      const { message, userId } = body;
+
+      if (!message || !userId) {
+        return NextResponse.json(
+          { success: false, error: 'Missing message or userId' },
+          { status: 400 }
+        );
+      }
+
+      const router = new HierarchicalIntentRouter();
+      const intentResult = await router.detectIntent(message);
+      const complexityResult = router.classifyComplexity(message, intentResult);
+
+      const responseData: RouteResponseData = {
+        mode: complexityResult.level,
+        intent: {
+          intent: intentResult.intent,
+          confidence: intentResult.confidence,
+          category: intentResult.category,
+          matchedLayer: intentResult.matchedLayer,
+        },
+        complexity: {
+          level: complexityResult.level,
+          reasons: complexityResult.reasons,
+          suggestedApproach: complexityResult.suggestedApproach,
+          estimatedSteps: complexityResult.estimatedSteps,
+        },
+      };
+
+      if (complexityResult.level === 'medium') {
+        const recommendedAgent = recommendAgent(intentResult);
+        if (recommendedAgent) {
+          responseData.recommendedAgent = recommendedAgent;
+        }
+      }
+
+      if (complexityResult.level === 'complex') {
+        responseData.taskOutline = generateTaskOutline(message, intentResult);
+      }
+
+      return NextResponse.json({
+        success: true,
+        data: responseData,
+      });
+    }
+
     const body = await request.json();
     const { userId, message } = body;
 
@@ -289,7 +490,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     return NextResponse.json(
-      { success: false, error: 'Failed to create collaboration session' },
+      { success: false, error: 'Failed to process request' },
       { status: 500 }
     );
   }

@@ -633,7 +633,7 @@ export default function TradeDashboardPage() {
                       <TableRow key={order.id}>
                         <TableCell className="font-medium">{order.id}</TableCell>
                         <TableCell>
-                          {dataSet.customers.find((c) => c.id === order.customerId)
+                          {dataSet?.customers.find((c) => c.id === order.customerId)
                             ?.name || order.customerId}
                         </TableCell>
                         <TableCell>

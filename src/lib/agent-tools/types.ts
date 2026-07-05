@@ -55,9 +55,9 @@ export interface ToolResult {
   data?: any;
   error?: string;
   errorType?: "timeout" | "not_found" | "invalid_params" | "execution_error" | "rate_limit" | "unknown";
-  metadata: {
-    executionTime: number;
-    toolName: string;
+  metadata?: {
+    executionTime?: number;
+    toolName?: string;
     retryCount?: number;
     tokenUsage?: number;
   };

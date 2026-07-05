@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getActiveLLMConfig } from "@/lib/model-registry";
 import { rateLimit } from "@/lib/api-security";
 import { getUserFromRequest } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 
 function getClientIP(request: NextRequest): string {
   const forwarded = request.headers.get("x-forwarded-for");

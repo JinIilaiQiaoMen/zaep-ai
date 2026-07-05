@@ -7,7 +7,7 @@ import { taskManager } from "@/storage/database";
 export async function GET() {
   try {
     const tasks = await taskManager.getTasks();
-    return NextResponse.json(tasks);
+    return NextResponse.json({ data: tasks, total: tasks.length });
   } catch (error) {
     console.error("Failed to get tasks:", error);
     return NextResponse.json({ error: "获取任务列表失败" }, { status: 500 });
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     }
 
     const task = await taskManager.createTask(body);
-    return NextResponse.json(task, { status: 201 });
+    return NextResponse.json({ data: task }, { status: 201 });
   } catch (error) {
     console.error("Failed to create task:", error);
     return NextResponse.json({ error: "创建任务失败" }, { status: 500 });

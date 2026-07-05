@@ -144,7 +144,7 @@ function createLogEntry(level: LogLevel, message: string, context?: Record<strin
  */
 async function writeToFile(entry: LogEntry) {
   if (!config.enableFile || typeof window !== 'undefined') return;
-  if (typeof EdgeRuntime !== 'undefined') return;
+  if (typeof (globalThis as any).EdgeRuntime !== 'undefined') return;
   
   try {
     const logLine = formatLogEntry(entry) + '\n';
@@ -201,27 +201,27 @@ function log(level: LogLevel, message: string, context?: Record<string, unknown>
  */
 export function createLogger(module: string) {
   return {
-    debug: (message: string, context?: Record<string, unknown>) => 
-      log('debug', message, context, module),
-    info: (message: string, context?: Record<string, unknown>) => 
-      log('info', message, context, module),
-    warn: (message: string, context?: Record<string, unknown>) => 
-      log('warn', message, context, module),
-    error: (message: string, context?: Record<string, unknown>) => 
-      log('error', message, context, module),
+    debug: (message: string, context?: unknown) => 
+      log('debug', message, typeof context === 'object' && context !== null ? context as Record<string, unknown> : undefined, module),
+    info: (message: string, context?: unknown) => 
+      log('info', message, typeof context === 'object' && context !== null ? context as Record<string, unknown> : undefined, module),
+    warn: (message: string, context?: unknown) => 
+      log('warn', message, typeof context === 'object' && context !== null ? context as Record<string, unknown> : undefined, module),
+    error: (message: string, context?: unknown) => 
+      log('error', message, typeof context === 'object' && context !== null ? context as Record<string, unknown> : undefined, module),
   };
 }
 
 // 默认导出全局日志器
 export const logger = {
-  debug: (message: string, context?: Record<string, unknown>) => 
-    log('debug', message, context),
-  info: (message: string, context?: Record<string, unknown>) => 
-    log('info', message, context),
-  warn: (message: string, context?: Record<string, unknown>) => 
-    log('warn', message, context),
-  error: (message: string, context?: Record<string, unknown>) => 
-    log('error', message, context),
+  debug: (message: string, context?: unknown) => 
+    log('debug', message, typeof context === 'object' && context !== null ? context as Record<string, unknown> : undefined),
+  info: (message: string, context?: unknown) => 
+    log('info', message, typeof context === 'object' && context !== null ? context as Record<string, unknown> : undefined),
+  warn: (message: string, context?: unknown) => 
+    log('warn', message, typeof context === 'object' && context !== null ? context as Record<string, unknown> : undefined),
+  error: (message: string, context?: unknown) => 
+    log('error', message, typeof context === 'object' && context !== null ? context as Record<string, unknown> : undefined),
 };
 
 // 导出日志级别常量

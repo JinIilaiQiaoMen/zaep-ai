@@ -11,7 +11,8 @@ export * from "./types";
 export { ToolRegistry, getToolRegistry, resetToolRegistry } from "./registry";
 
 // ReAct Agent
-export { ReActAgent, ReActAgentConfig, LLMClient } from "./react-agent";
+export { ReActAgent } from "./react-agent";
+export type { ReActAgentConfig, LLMClient } from "./react-agent";
 
 // 基础工具
 export { default as textProcessTool } from "./tools/text-process";

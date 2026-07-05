@@ -9,6 +9,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 
 export interface SecurityConfig {
   enableRateLimit?: boolean;
