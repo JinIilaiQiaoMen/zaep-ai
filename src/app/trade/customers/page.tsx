@@ -642,7 +642,7 @@ export default function CustomerPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => router.push("/trade/due-diligence")}
+              onClick={() => router.push("/trade/batch-search")}
               className="gap-2"
             >
               <Search className="h-4 w-4" />

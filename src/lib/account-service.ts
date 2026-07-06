@@ -8,6 +8,39 @@ import { platformAccounts } from "@/storage/database/shared/schema";
 import { eq, and } from "drizzle-orm";
 import * as schema from "@/storage/database/shared/schema";
 import { decryptIfNeeded } from "@/lib/crypto";
+import path from "path";
+import fs from "fs";
+import Database from "better-sqlite3";
+
+const DB_PATH = path.join(process.cwd(), "data", "zaep.db");
+
+let sqliteDb: Database.Database | null = null;
+
+function getSqliteDb(): Database.Database {
+  if (!sqliteDb) {
+    sqliteDb = new Database(DB_PATH);
+  }
+  return sqliteDb;
+}
+
+interface SqlitePlatformAccount {
+  id: string;
+  platform: string;
+  account_name: string;
+  account_id: string | null;
+  status: string;
+  cookies: string | null;
+  cookies_json: string | null;
+  token: string | null;
+  permissions: string | null;
+  last_used_at: string | null;
+  last_sync_at: string | null;
+  auto_sync: number;
+  sync_interval: number;
+  metadata: string | null;
+  created_at: string;
+  updated_at: string | null;
+}
 
 /**
  * 平台账号信息（包含解密后的凭证）
@@ -55,18 +88,47 @@ export async function getPlatformAccounts(platform: string): Promise<PlatformAcc
         )
       );
     
-    // 解密敏感字段
-    return accounts.map((account: any): PlatformAccount => ({
-      ...account,
-      cookies: account.cookies ? decryptIfNeeded(account.cookies as string) : undefined,
-      cookiesJson: account.cookiesJson ? JSON.parse(decryptIfNeeded(JSON.stringify(account.cookiesJson))) : undefined,
-      token: account.token ? decryptIfNeeded(account.token as string) : undefined,
-      refreshToken: account.refreshToken ? decryptIfNeeded(account.refreshToken as string) : undefined,
-      apiKey: account.apiKey ? decryptIfNeeded(account.apiKey as string) : undefined,
-      apiSecret: account.apiSecret ? decryptIfNeeded(account.apiSecret as string) : undefined,
-    }));
+    if (accounts.length > 0) {
+      return accounts.map((account: any): PlatformAccount => ({
+        ...account,
+        cookies: account.cookies ? decryptIfNeeded(account.cookies as string) : undefined,
+        cookiesJson: account.cookiesJson ? JSON.parse(decryptIfNeeded(JSON.stringify(account.cookiesJson))) : undefined,
+        token: account.token ? decryptIfNeeded(account.token as string) : undefined,
+        refreshToken: account.refreshToken ? decryptIfNeeded(account.refreshToken as string) : undefined,
+        apiKey: account.apiKey ? decryptIfNeeded(account.apiKey as string) : undefined,
+        apiSecret: account.apiSecret ? decryptIfNeeded(account.apiSecret as string) : undefined,
+      }));
+    }
   } catch (error) {
-    console.error(`[AccountService] 获取${platform}账号失败:`, error);
+    console.warn(`[AccountService] Drizzle获取${platform}账号失败，尝试SQLite:`, error);
+  }
+  
+  try {
+    const db = getSqliteDb();
+    const accounts = db.prepare(
+      "SELECT * FROM platform_accounts WHERE platform = ? AND status = 'active'"
+    ).all(platform) as SqlitePlatformAccount[];
+    
+    return accounts.map(account => ({
+      id: account.id,
+      platform: account.platform,
+      accountName: account.account_name,
+      accountId: account.account_id,
+      status: account.status,
+      cookies: account.cookies ? decryptIfNeeded(account.cookies) : undefined,
+      cookiesJson: account.cookies_json ? JSON.parse(account.cookies_json) : undefined,
+      token: account.token ? decryptIfNeeded(account.token) : undefined,
+      permissions: account.permissions ? JSON.parse(account.permissions) : undefined,
+      lastUsedAt: account.last_used_at ? new Date(account.last_used_at) : null,
+      lastSyncAt: account.last_sync_at ? new Date(account.last_sync_at) : null,
+      autoSync: account.auto_sync === 1,
+      syncInterval: account.sync_interval,
+      metadata: account.metadata,
+      createdAt: new Date(account.created_at),
+      updatedAt: account.updated_at ? new Date(account.updated_at) : null,
+    })) as PlatformAccount[];
+  } catch (error) {
+    console.error(`[AccountService] SQLite获取${platform}账号失败:`, error);
     return [];
   }
 }
@@ -127,15 +189,17 @@ export async function updateAccountLastUsed(accountId: string): Promise<void> {
       .update(platformAccounts)
       .set({ lastUsedAt: new Date() })
       .where(eq(platformAccounts.id, accountId));
-  } catch (error) {
-    console.error(`[AccountService] 更新账号使用时间失败:`, error);
+  } catch {
+    try {
+      const db = getSqliteDb();
+      db.prepare("UPDATE platform_accounts SET last_used_at = ? WHERE id = ?")
+        .run(new Date().toISOString(), accountId);
+    } catch (error) {
+      console.error(`[AccountService] 更新账号使用时间失败:`, error);
+    }
   }
 }
 
-/**
- * 更新账号最后同步时间
- * @param accountId 账号ID
- */
 export async function updateAccountLastSync(accountId: string): Promise<void> {
   try {
     const db = await getDb(schema);
@@ -143,7 +207,13 @@ export async function updateAccountLastSync(accountId: string): Promise<void> {
       .update(platformAccounts)
       .set({ lastSyncAt: new Date() })
       .where(eq(platformAccounts.id, accountId));
-  } catch (error) {
-    console.error(`[AccountService] 更新账号同步时间失败:`, error);
+  } catch {
+    try {
+      const db = getSqliteDb();
+      db.prepare("UPDATE platform_accounts SET last_sync_at = ? WHERE id = ?")
+        .run(new Date().toISOString(), accountId);
+    } catch (error) {
+      console.error(`[AccountService] 更新账号同步时间失败:`, error);
+    }
   }
 }

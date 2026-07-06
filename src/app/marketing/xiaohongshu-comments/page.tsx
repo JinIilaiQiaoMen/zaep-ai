@@ -86,6 +86,18 @@ export default function XiaohongshuCommentsPage() {
   const [autoReplyTemplate, setAutoReplyTemplate] = useState("感谢您的关注和支持！如有任何问题，欢迎随时私信我～");
   const [autoLikeEnabled, setAutoLikeEnabled] = useState(false);
   
+  // AI智能回复设置
+  const [aiReplyEnabled, setAiReplyEnabled] = useState(true);
+  const [aiPersonality, setAiPersonality] = useState<'friendly' | 'professional' | 'humorous' | 'warm' | 'concise'>('friendly');
+  const [aiCustomInstructions, setAiCustomInstructions] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
+  
+  // 定时任务状态
+  const [schedulerStatus, setSchedulerStatus] = useState<{
+    isRunning: boolean;
+    todayRepliedCount: number;
+  }>({ isRunning: false, todayRepliedCount: 0 });
+  
   // 统计数据
   const [stats, setStats] = useState<Stats>({
     total: 0,
@@ -220,7 +232,7 @@ export default function XiaohongshuCommentsPage() {
       return;
     }
     
-    if (!confirm(`确定要自动回复 ${unrepliedComments.length} 条评论吗？`)) {
+    if (!confirm(`确定要自动回复 ${unrepliedComments.length} 条评论吗？${aiReplyEnabled ? '（AI智能回复）' : '（模板回复）'}`)) {
       return;
     }
     
@@ -232,6 +244,9 @@ export default function XiaohongshuCommentsPage() {
         body: JSON.stringify({
           action: "autoReply",
           autoReplyContent: autoReplyTemplate,
+          useAI: aiReplyEnabled,
+          personality: aiPersonality,
+          customInstructions: aiCustomInstructions,
         }),
       });
       
@@ -239,7 +254,6 @@ export default function XiaohongshuCommentsPage() {
       
       if (data.success) {
         toast.success(data.message);
-        // 重新同步获取最新状态
         syncComments();
       } else {
         toast.error(data.error || "自动回复失败");
@@ -253,13 +267,59 @@ export default function XiaohongshuCommentsPage() {
 
   // 生成AI回复
   const generateAIReply = async (comment: Comment) => {
-    // 这里可以调用AI生成回复
-    const templates = [
-      `感谢${comment.userName}的关注和支持！如有任何问题，欢迎随时私信我～`,
-      `谢谢${comment.userName}的评论！我们会持续为您带来更多优质内容✨`,
-      `感谢亲的认可！您的支持是我们最大的动力💕`,
-    ];
-    setReplyContent(templates[Math.floor(Math.random() * templates.length)]);
+    if (!aiReplyEnabled) {
+      const templates = [
+        `感谢${comment.userName}的关注和支持！如有任何问题，欢迎随时私信我～`,
+        `谢谢${comment.userName}的评论！我们会持续为您带来更多优质内容✨`,
+        `感谢亲的认可！您的支持是我们最大的动力💕`,
+      ];
+      setReplyContent(templates[Math.floor(Math.random() * templates.length)]);
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const response = await fetch("/api/xiaohongshu/auto-reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "generateReply",
+          comment: {
+            id: comment.id,
+            noteId: comment.noteId,
+            commentId: comment.commentId,
+            commentContent: comment.commentContent,
+            userName: comment.userName,
+            noteTitle: comment.noteTitle,
+          },
+          useAI: true,
+          personality: aiPersonality,
+          customInstructions: aiCustomInstructions,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.success && data.reply) {
+        setReplyContent(data.reply);
+        toast.success("AI回复已生成");
+      } else {
+        toast.error(data.error || "生成失败，使用模板回复");
+        const templates = [
+          `感谢${comment.userName}的关注和支持！如有任何问题，欢迎随时私信我～`,
+          `谢谢${comment.userName}的评论！我们会持续为您带来更多优质内容✨`,
+        ];
+        setReplyContent(templates[Math.floor(Math.random() * templates.length)]);
+      }
+    } catch (error: any) {
+      toast.error("生成失败: " + error.message);
+      const templates = [
+        `感谢${comment.userName}的关注和支持！如有任何问题，欢迎随时私信我～`,
+      ];
+      setReplyContent(templates[0]);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   // 打开回复对话框
@@ -529,6 +589,73 @@ export default function XiaohongshuCommentsPage() {
               
               <Separator />
               
+              {/* AI智能回复开关 */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-amber-500" />
+                    AI智能回复
+                  </Label>
+                  <p className="text-xs text-muted-foreground">
+                    使用大模型生成个性化回复
+                  </p>
+                </div>
+                <Switch
+                  checked={aiReplyEnabled}
+                  onCheckedChange={setAiReplyEnabled}
+                />
+              </div>
+
+              {aiReplyEnabled && (
+                <>
+                  <Separator />
+                  
+                  {/* AI回复风格 */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Bot className="h-4 w-4" />
+                      回复风格
+                    </Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { value: 'friendly', label: '亲切友好', icon: '😊' },
+                        { value: 'professional', label: '专业正式', icon: '💼' },
+                        { value: 'humorous', label: '幽默风趣', icon: '😄' },
+                        { value: 'warm', label: '温暖贴心', icon: '💕' },
+                        { value: 'concise', label: '简洁明了', icon: '✨' },
+                      ].map((style) => (
+                        <Button
+                          key={style.value}
+                          variant={aiPersonality === style.value ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => setAiPersonality(style.value as any)}
+                          className="gap-1"
+                        >
+                          <span>{style.icon}</span>
+                          {style.label}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                  
+                  <Separator />
+                  
+                  {/* 自定义指令 */}
+                  <div className="space-y-2">
+                    <Label>自定义指令（可选）</Label>
+                    <Textarea
+                      value={aiCustomInstructions}
+                      onChange={(e) => setAiCustomInstructions(e.target.value)}
+                      placeholder="例如：强调产品特点、引导用户私信咨询、使用特定话术..."
+                      rows={3}
+                      className="text-sm"
+                    />
+                  </div>
+                </>
+              )}
+              
+              <Separator />
+              
               {/* 回复模板 */}
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
@@ -623,9 +750,14 @@ export default function XiaohongshuCommentsPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => generateAIReply(selectedComment)}
+                      disabled={isGenerating}
                       className="gap-1"
                     >
-                      <Sparkles className="h-4 w-4" />
+                      {isGenerating ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-4 w-4" />
+                      )}
                       AI生成
                     </Button>
                   </div>

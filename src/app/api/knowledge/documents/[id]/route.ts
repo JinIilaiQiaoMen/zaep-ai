@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 
-const DOCUMENTS_FILE = path.join(process.env.COZE_WORKSPACE_PATH || "/workspace/projects", "data", "knowledge_documents.json");
+const DOCUMENTS_FILE = path.join(process.cwd(), "data", "knowledge_documents.json");
 
 // 读取文档列表
 function readDocuments(): any[] {

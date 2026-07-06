@@ -21,13 +21,134 @@ import {
 import { eq, desc, and, or, like, sql } from "drizzle-orm";
 import { mockData } from "./mockManager";
 
-// ==========================================
-// 工作流 CRUD 操作
-// ==========================================
+let _seeded = false;
 
-/**
- * 获取所有工作流
- */
+function ensureSeedData() {
+  if (_seeded) return;
+  _seeded = true;
+  
+  if (mockData.workflows.length === 0) {
+    mockData.workflows = [
+      {
+        id: "wf_1",
+        name: "客户咨询自动回复",
+        description: "当收到客户咨询时，自动使用AI生成回复并发送",
+        type: "event",
+        status: "active",
+        isTemplate: false,
+        tags: null,
+        metadata: {
+          nodes: [
+            { id: "n1", type: "webhook", name: "接收消息", position: { x: 100, y: 150 }, config: {}, inputs: [], outputs: ["message"] },
+            { id: "n2", type: "llm", name: "生成回复", position: { x: 350, y: 150 }, config: { model: "doubao", temperature: 0.7 }, inputs: ["message"], outputs: ["reply"] },
+            { id: "n3", type: "message", name: "发送回复", position: { x: 600, y: 150 }, config: { platform: "taobao" }, inputs: ["reply"], outputs: [] },
+          ],
+          edges: [
+            { id: "e1", source: "n1", target: "n2", label: "消息内容" },
+            { id: "e2", source: "n2", target: "n3", label: "AI回复" },
+          ],
+        },
+        createdBy: "system",
+        createdAt: new Date("2024-01-15T10:00:00"),
+        updatedAt: new Date("2024-03-05T14:30:00"),
+        lastRunAt: new Date("2024-03-05T14:30:00"),
+        runCount: 1523,
+        successCount: 1498,
+        failCount: 25,
+      },
+      {
+        id: "wf_2",
+        name: "订单状态通知",
+        description: "订单状态变更时，自动发送通知给客户",
+        type: "event",
+        status: "active",
+        isTemplate: false,
+        tags: null,
+        metadata: {
+          nodes: [
+            { id: "n1", type: "webhook", name: "订单事件", position: { x: 100, y: 150 }, config: {}, inputs: [], outputs: ["order"] },
+            { id: "n2", type: "condition", name: "状态判断", position: { x: 350, y: 150 }, config: { field: "status" }, inputs: ["order"], outputs: ["true", "false"] },
+            { id: "n3", type: "email", name: "发送邮件", position: { x: 600, y: 100 }, config: {}, inputs: ["true"], outputs: [] },
+            { id: "n4", type: "message", name: "发送短信", position: { x: 600, y: 200 }, config: {}, inputs: ["false"], outputs: [] },
+          ],
+          edges: [
+            { id: "e1", source: "n1", target: "n2" },
+            { id: "e2", source: "n2", target: "n3", label: "已发货" },
+            { id: "e3", source: "n2", target: "n4", label: "其他" },
+          ],
+        },
+        createdBy: "system",
+        createdAt: new Date("2024-02-01T09:00:00"),
+        updatedAt: new Date("2024-03-04T16:00:00"),
+        lastRunAt: new Date("2024-03-05T10:00:00"),
+        runCount: 892,
+        successCount: 885,
+        failCount: 7,
+      },
+      {
+        id: "wf_3",
+        name: "数据同步工作流",
+        description: "定时同步多平台数据到本地数据库",
+        type: "scheduled",
+        status: "paused",
+        isTemplate: false,
+        tags: null,
+        metadata: {
+          nodes: [
+            { id: "n1", type: "schedule", name: "每日同步", position: { x: 100, y: 150 }, config: { cron: "0 2 * * *" }, inputs: [], outputs: ["trigger"] },
+            { id: "n2", type: "http", name: "获取API数据", position: { x: 350, y: 150 }, config: { url: "https://api.example.com/data" }, inputs: ["trigger"], outputs: ["data"] },
+            { id: "n3", type: "transform", name: "数据转换", position: { x: 600, y: 150 }, config: {}, inputs: ["data"], outputs: ["transformed"] },
+            { id: "n4", type: "database", name: "写入数据库", position: { x: 850, y: 150 }, config: { table: "sync_data" }, inputs: ["transformed"], outputs: [] },
+          ],
+          edges: [
+            { id: "e1", source: "n1", target: "n2" },
+            { id: "e2", source: "n2", target: "n3" },
+            { id: "e3", source: "n3", target: "n4" },
+          ],
+        },
+        createdBy: "system",
+        createdAt: new Date("2024-02-15T14:00:00"),
+        updatedAt: new Date("2024-03-03T11:00:00"),
+        lastRunAt: new Date("2024-03-05T02:00:00"),
+        runCount: 45,
+        successCount: 42,
+        failCount: 3,
+      },
+      {
+        id: "wf_template_1",
+        name: "智能客服工作流（模板）",
+        description: "完整的智能客服处理流程，支持多平台接入",
+        type: "manual",
+        status: "draft",
+        isTemplate: true,
+        tags: null,
+        metadata: {
+          nodes: [
+            { id: "n1", type: "trigger", name: "开始", position: { x: 100, y: 200 }, config: {}, inputs: [], outputs: ["start"] },
+            { id: "n2", type: "agent", name: "客服智能体", position: { x: 350, y: 200 }, config: { agentId: "customer_service" }, inputs: ["start"], outputs: ["response"] },
+            { id: "n3", type: "condition", name: "是否转人工", position: { x: 600, y: 200 }, config: {}, inputs: ["response"], outputs: ["yes", "no"] },
+            { id: "n4", type: "message", name: "转人工客服", position: { x: 850, y: 150 }, config: {}, inputs: ["yes"], outputs: [] },
+            { id: "n5", type: "message", name: "发送回复", position: { x: 850, y: 250 }, config: {}, inputs: ["no"], outputs: [] },
+          ],
+          edges: [
+            { id: "e1", source: "n1", target: "n2" },
+            { id: "e2", source: "n2", target: "n3" },
+            { id: "e3", source: "n3", target: "n4", label: "需要人工" },
+            { id: "e4", source: "n3", target: "n5", label: "AI回复" },
+          ],
+        },
+        createdBy: "system",
+        createdAt: new Date("2024-03-01T10:00:00"),
+        updatedAt: new Date("2024-03-01T10:00:00"),
+        lastRunAt: null,
+        runCount: 0,
+        successCount: 0,
+        failCount: 0,
+      },
+    ] as any;
+  }
+}
+
 export async function getWorkflows(options?: {
   status?: string;
   type?: string;
@@ -36,109 +157,80 @@ export async function getWorkflows(options?: {
   search?: string;
   limit?: number;
   offset?: number;
-}): Promise<Workflow[]> {
+}): Promise<any[]> {
+  ensureSeedData();
+
   try {
-    const db = await getDbInstance();
-
-    let query = db.select().from(workflows);
-
-    const conditions = [];
+    let result = [...mockData.workflows];
 
     if (options?.status) {
-      conditions.push(eq(workflows.status, options.status));
+      result = result.filter(w => w.status === options.status);
     }
-
     if (options?.type) {
-      conditions.push(eq(workflows.type, options.type));
+      result = result.filter(w => w.type === options.type);
     }
-
     if (options?.createdBy) {
-      conditions.push(eq(workflows.createdBy, options.createdBy));
+      result = result.filter(w => w.createdBy === options.createdBy);
     }
-
     if (options?.isTemplate !== undefined) {
-      conditions.push(eq(workflows.isTemplate, options.isTemplate));
+      result = result.filter(w => w.isTemplate === options.isTemplate);
     }
-
     if (options?.search) {
-      conditions.push(
-        or(
-          like(workflows.name, `%${options.search}%`),
-          like(workflows.description, `%${options.search}%`)
-        )
+      const q = options.search.toLowerCase();
+      result = result.filter(w =>
+        w.name.toLowerCase().includes(q) ||
+        (w.description && w.description.toLowerCase().includes(q))
       );
     }
 
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions)) as any;
-    }
-
-    query = query.orderBy(desc(workflows.createdAt)) as any;
-
-    if (options?.limit) {
-      query = query.limit(options.limit) as any;
-    }
+    result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     if (options?.offset) {
-      query = query.offset(options.offset) as any;
+      result = result.slice(options.offset);
+    }
+    if (options?.limit) {
+      result = result.slice(0, options.limit);
     }
 
-    return query;
+    return result;
   } catch (error) {
-    console.warn("[WorkflowManager] getWorkflows failed, using mock data:", error);
-    return [...mockData.workflows] as any;
+    console.warn("[WorkflowManager] getWorkflows failed:", error);
+    return [...mockData.workflows];
   }
 }
 
 /**
  * 根据 ID 获取工作流
  */
-export async function getWorkflowById(id: string): Promise<Workflow | null> {
-  try {
-    const db = await getDbInstance();
-    const [workflow] = await db
-      .select()
-      .from(workflows)
-      .where(eq(workflows.id, id))
-      .limit(1);
-
-    return workflow || null;
-  } catch (error) {
-    console.warn("[WorkflowManager] getWorkflowById failed, using mock data:", error);
-    return mockData.workflows.find(w => w.id === id) as any || null;
-  }
+export async function getWorkflowById(id: string): Promise<any | null> {
+  ensureSeedData();
+  return mockData.workflows.find(w => w.id === id) || null;
 }
 
 /**
  * 创建工作流
  */
-export async function createWorkflow(data: InsertWorkflow): Promise<Workflow> {
-  try {
-    const db = await getDbInstance();
-    const [workflow] = await db.insert(workflows).values(data).returning();
-    return workflow;
-  } catch (error) {
-    console.warn("[WorkflowManager] createWorkflow failed, creating mock workflow:", error);
-    const newWorkflow: Workflow = {
-      id: Date.now().toString(),
-      name: data.name,
-      description: data.description,
-      type: data.type,
-      status: data.status || "draft",
-      createdAt: new Date(),
-      updatedAt: null,
-      lastRunAt: null,
-      runCount: 0,
-      successCount: 0,
-      failCount: 0,
-      metadata: data.metadata || {},
-      createdBy: data.createdBy,
-      tags: data.tags || null,
-      isTemplate: data.isTemplate || false,
-    } as Workflow;
-    mockData.workflows.push(newWorkflow);
-    return newWorkflow;
-  }
+export async function createWorkflow(data: any): Promise<any> {
+  ensureSeedData();
+  const newWorkflow = {
+    id: `wf_${Date.now()}`,
+    name: data.name,
+    description: data.description || null,
+    type: data.type || "manual",
+    status: data.status || "draft",
+    isTemplate: data.isTemplate || false,
+    tags: data.tags || null,
+    metadata: data.metadata || {},
+    createdBy: data.createdBy || "system",
+    createdAt: new Date(),
+    updatedAt: null,
+    lastRunAt: null,
+    runCount: 0,
+    successCount: 0,
+    failCount: 0,
+  };
+  mockData.workflows.push(newWorkflow as any);
+  return newWorkflow;
 }
 
 /**
@@ -146,52 +238,32 @@ export async function createWorkflow(data: InsertWorkflow): Promise<Workflow> {
  */
 export async function updateWorkflow(
   id: string,
-  data: UpdateWorkflow
-): Promise<Workflow | null> {
-  try {
-    const db = await getDbInstance();
-    const [workflow] = await db
-      .update(workflows)
-      .set({
-        ...data,
-        updatedAt: new Date(),
-      })
-      .where(eq(workflows.id, id))
-      .returning();
-
-    return workflow || null;
-  } catch (error) {
-    console.warn("[WorkflowManager] updateWorkflow failed:", error);
-    const index = mockData.workflows.findIndex(w => w.id === id);
-    if (index !== -1) {
-      mockData.workflows[index] = { ...mockData.workflows[index], ...data, updatedAt: new Date() };
-      return mockData.workflows[index] as any;
-    }
-    return null;
+  data: any
+): Promise<any | null> {
+  ensureSeedData();
+  const index = mockData.workflows.findIndex(w => w.id === id);
+  if (index !== -1) {
+    mockData.workflows[index] = { 
+      ...mockData.workflows[index], 
+      ...data, 
+      updatedAt: new Date() 
+    };
+    return mockData.workflows[index];
   }
+  return null;
 }
 
 /**
  * 删除工作流
  */
 export async function deleteWorkflow(id: string): Promise<boolean> {
-  try {
-    const db = await getDbInstance();
-    const [deleted] = await db
-      .delete(workflows)
-      .where(eq(workflows.id, id))
-      .returning();
-
-    return !!deleted;
-  } catch (error) {
-    console.warn("[WorkflowManager] deleteWorkflow failed:", error);
-    const index = mockData.workflows.findIndex(w => w.id === id);
-    if (index !== -1) {
-      mockData.workflows.splice(index, 1);
-      return true;
-    }
-    return false;
+  ensureSeedData();
+  const index = mockData.workflows.findIndex(w => w.id === id);
+  if (index !== -1) {
+    mockData.workflows.splice(index, 1);
+    return true;
   }
+  return false;
 }
 
 /**
@@ -201,24 +273,17 @@ export async function updateWorkflowStats(
   id: string,
   success: boolean
 ): Promise<void> {
-  try {
-    const db = await getDbInstance();
-    await db
-      .update(workflows)
-      .set({
-        runCount: sql`${workflows.runCount} + 1`,
-        successCount: success
-          ? sql`${workflows.successCount} + 1`
-          : workflows.successCount,
-        failCount: !success
-          ? sql`${workflows.failCount} + 1`
-          : workflows.failCount,
-        lastRunAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(eq(workflows.id, id));
-  } catch (error) {
-    console.warn("[WorkflowManager] updateWorkflowStats failed:", error);
+  ensureSeedData();
+  const workflow = mockData.workflows.find(w => w.id === id);
+  if (workflow) {
+    (workflow as any).runCount = ((workflow as any).runCount || 0) + 1;
+    if (success) {
+      (workflow as any).successCount = ((workflow as any).successCount || 0) + 1;
+    } else {
+      (workflow as any).failCount = ((workflow as any).failCount || 0) + 1;
+    }
+    (workflow as any).lastRunAt = new Date();
+    (workflow as any).updatedAt = new Date();
   }
 }
 
@@ -475,42 +540,14 @@ export async function getWorkflowStats(): Promise<{
   totalRuns: number;
   runningExecutions: number;
 }> {
-  try {
-    const db = await getDbInstance();
-
-    const [workflowStats] = await db
-      .select({
-        total: sql<number>`count(*)`,
-        active: sql<number>`count(*) filter (where ${workflows.status} = 'active')`,
-        paused: sql<number>`count(*) filter (where ${workflows.status} = 'paused')`,
-        totalRuns: sql<number>`coalesce(sum(${workflows.runCount}), 0)`,
-      })
-      .from(workflows);
-
-    const [executionStats] = await db
-      .select({
-        running: sql<number>`count(*)`,
-      })
-      .from(workflowExecutions)
-      .where(eq(workflowExecutions.status, "running"));
-
-    return {
-      total: Number(workflowStats?.total || 0),
-      active: Number(workflowStats?.active || 0),
-      paused: Number(workflowStats?.paused || 0),
-      totalRuns: Number(workflowStats?.totalRuns || 0),
-      runningExecutions: Number(executionStats?.running || 0),
-    };
-  } catch (error) {
-    console.warn("[WorkflowManager] getWorkflowStats failed, using mock data:", error);
-    return {
-      total: mockData.workflows.length,
-      active: mockData.workflows.filter(w => w.status === 'active').length,
-      paused: mockData.workflows.filter(w => w.status === 'paused').length,
-      totalRuns: mockData.workflows.reduce((sum, w) => sum + ((w as any).runCount || 0), 0),
-      runningExecutions: 0,
-    };
-  }
+  ensureSeedData();
+  return {
+    total: mockData.workflows.length,
+    active: mockData.workflows.filter(w => w.status === 'active').length,
+    paused: mockData.workflows.filter(w => w.status === 'paused').length,
+    totalRuns: mockData.workflows.reduce((sum, w) => sum + ((w as any).runCount || 0), 0),
+    runningExecutions: 0,
+  };
 }
 
 /**

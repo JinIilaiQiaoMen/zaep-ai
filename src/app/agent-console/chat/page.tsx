@@ -322,17 +322,20 @@ function ChatContent() {
     setKnowledgeResults([]);
   };
 
-  const determineCollaborationMode = async (content: string): Promise<'simple' | 'medium' | 'complex'> => {
+  const determineCollaborationMode = async (content: string): Promise<'normal' | 'collaboration'> => {
     const state = useChatStore.getState();
     const currentMode = state.collaborationMode;
 
-    if (currentMode !== 'auto') {
-      return currentMode;
+    if (currentMode === 'normal') {
+      return 'normal';
+    }
+    if (currentMode === 'collaboration') {
+      return 'collaboration';
     }
 
     const keywords = ['协作', '团队', '全套', '完整方案', '多智能体', '多agent', '多Agent'];
     if (keywords.some(kw => content.includes(kw))) {
-      return 'complex';
+      return 'collaboration';
     }
 
     try {
@@ -343,21 +346,21 @@ function ChatContent() {
       });
       if (res.ok) {
         const data = await res.json();
-        if (data.mode && ['simple', 'medium', 'complex'].includes(data.mode)) {
-          return data.mode;
+        if (data.mode && data.mode === 'complex') {
+          return 'collaboration';
         }
       }
     } catch (e) {
-      console.error('路由判断失败，使用简单模式:', e);
+      console.error('路由判断失败，使用普通对话:', e);
     }
 
-    return 'simple';
+    return 'normal';
   };
 
   const executeCollaboration = async (
     aiMsgId: string,
     content: string,
-    mode: 'medium' | 'complex',
+    mode: 'collaboration',
     abortController: AbortController
   ) => {
     const state = useChatStore.getState();
@@ -389,7 +392,7 @@ function ChatContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: content.trim(),
-          mode,
+          mode: 'complex',
           sessionId,
           history: currentMessages,
           agentInfo: {
@@ -602,7 +605,7 @@ function ChatContent() {
 
       let fullContent = "";
 
-      if (mode === 'medium' || mode === 'complex') {
+      if (mode === 'collaboration') {
         fullContent = await executeCollaboration(aiMsgId, content, mode, abortController);
       } else {
         const currentMessages = state.messages.filter(msg =>

@@ -13,8 +13,20 @@ import {
 import { PLATFORMS } from "@/config/platforms";
 import fs from "fs";
 import path from "path";
+import { platformAccounts } from "@/storage/database/shared/schema";
+import Database from "better-sqlite3";
 
 const ACCOUNTS_FILE_PATH = path.join(process.cwd(), "data", "accounts.json");
+const DB_PATH = path.join(process.cwd(), "data", "zaep.db");
+
+let sqliteDb: Database.Database | null = null;
+
+function getSqliteDb(): Database.Database {
+  if (!sqliteDb) {
+    sqliteDb = new Database(DB_PATH);
+  }
+  return sqliteDb;
+}
 
 interface PlatformAccount {
   id: string;
@@ -215,6 +227,18 @@ export async function GET(request: NextRequest) {
     const result = filtered.sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     ).map(account => sanitizeAccount(account));
+
+    try {
+      const db = getSqliteDb();
+      const dbAccounts = db.prepare("SELECT id FROM platform_accounts").all() as Array<{id: string}>;
+      
+      for (const account of result) {
+        const exists = dbAccounts.some(a => a.id === (account as PlatformAccount).id);
+        (account as any).inDb = exists;
+      }
+    } catch (dbError) {
+      console.error("[Accounts] Failed to read from SQLite:", dbError);
+    }
 
     if (includeLinks) {
       const userLinks = accountLinks.filter(l => l.userId === userId);
@@ -439,6 +463,35 @@ export async function POST(request: NextRequest) {
     accounts.push(newAccount);
     writeAccountsData({ accounts, accountLinks });
 
+    try {
+      const db = getSqliteDb();
+      db.prepare(`
+        INSERT INTO platform_accounts 
+        (id, platform, account_name, account_id, status, cookies, cookies_json, token, permissions, 
+         last_used_at, last_sync_at, auto_sync, sync_interval, metadata, created_by, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        newAccount.id,
+        newAccount.platform,
+        newAccount.accountName,
+        newAccount.accountId || null,
+        newAccount.status,
+        newAccount.cookies || null,
+        JSON.stringify(newAccount.cookiesJson) || null,
+        newAccount.token || null,
+        JSON.stringify(newAccount.permissions) || null,
+        newAccount.lastUsedAt || null,
+        newAccount.lastSyncAt || null,
+        newAccount.autoSync ? 1 : 0,
+        3600,
+        JSON.stringify(newAccount.metadata) || null,
+        newAccount.createdBy || "user",
+        newAccount.createdAt
+      );
+    } catch (dbError) {
+      console.error("[Accounts] Failed to save to SQLite:", dbError);
+    }
+
     return successResponse(newAccount, "账号创建成功", 201);
   } catch (error) {
     return errorResponse(error, "操作失败");
@@ -494,6 +547,47 @@ export async function PUT(request: NextRequest) {
 
     writeAccountsData({ accounts, accountLinks });
 
+    try {
+      const db = getSqliteDb();
+      const updateFields: string[] = [];
+      const updateValues: any[] = [];
+      
+      if (data.accountName) {
+        updateFields.push("account_name = ?");
+        updateValues.push(data.accountName);
+      }
+      if (data.accountId) {
+        updateFields.push("account_id = ?");
+        updateValues.push(data.accountId);
+      }
+      if (data.status) {
+        updateFields.push("status = ?");
+        updateValues.push(data.status);
+      }
+      if (data.cookies && typeof data.cookies === 'string') {
+        updateFields.push("cookies = ?");
+        updateValues.push(data.cookies);
+        updateFields.push("cookies_json = ?");
+        updateValues.push(JSON.stringify(parseCookieString(data.cookies)));
+        updateFields.push("last_used_at = ?");
+        updateValues.push(new Date().toISOString());
+      }
+      if (data.metadata) {
+        updateFields.push("metadata = ?");
+        updateValues.push(JSON.stringify({ ...account.metadata, ...data.metadata }));
+      }
+      
+      updateFields.push("updated_at = ?");
+      updateValues.push(new Date().toISOString());
+      
+      if (updateFields.length > 0) {
+        updateValues.push(id);
+        db.prepare(`UPDATE platform_accounts SET ${updateFields.join(", ")} WHERE id = ?`).run(...updateValues);
+      }
+    } catch (dbError) {
+      console.error("[Accounts] Failed to update SQLite:", dbError);
+    }
+
     return successResponse(account, "账号更新成功");
   } catch (error) {
     return errorResponse(error, "更新账号失败");
@@ -537,6 +631,13 @@ export async function DELETE(request: NextRequest) {
     accounts.splice(index, 1);
 
     writeAccountsData({ accounts, accountLinks: filteredLinks });
+
+    try {
+      const db = getSqliteDb();
+      db.prepare("DELETE FROM platform_accounts WHERE id = ?").run(id);
+    } catch (dbError) {
+      console.error("[Accounts] Failed to delete from SQLite:", dbError);
+    }
 
     return successResponse(null, "账号删除成功");
   } catch (error) {

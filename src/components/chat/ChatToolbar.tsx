@@ -47,7 +47,7 @@ interface ChatToolbarProps {
   knowledgeSearchQuery: string;
   isSearchingKnowledge: boolean;
   knowledgeResults: KnowledgeResult[];
-  collaborationMode: 'auto' | 'simple' | 'medium' | 'complex';
+  collaborationMode: 'auto' | 'normal' | 'collaboration';
 
   onToggleFullscreen: () => void;
   onSearchChange: (query: string) => void;
@@ -59,7 +59,7 @@ interface ChatToolbarProps {
   onAddKnowledgeResult: (result: KnowledgeResult) => void;
   onCloseSearchPanel: () => void;
   onCloseKnowledgePanel: () => void;
-  onCollaborationModeChange: (mode: 'auto' | 'simple' | 'medium' | 'complex') => void;
+  onCollaborationModeChange: (mode: 'auto' | 'normal' | 'collaboration') => void;
 }
 
 export function ChatToolbar({
@@ -130,40 +130,33 @@ export function ChatToolbar({
               <div className="flex items-center">
                 <Select
                   value={collaborationMode}
-                  onValueChange={(value) => onCollaborationModeChange(value as 'auto' | 'simple' | 'medium' | 'complex')}
+                  onValueChange={(value) => onCollaborationModeChange(value as 'auto' | 'normal' | 'collaboration')}
                 >
                   <SelectTrigger className="h-8 w-auto gap-1.5 text-xs border-0 bg-transparent hover:bg-muted/60 focus:ring-0 px-2">
                     <SparklesIcon className="h-3.5 w-3.5 text-primary" />
                     <span className="hidden sm:inline">
-                      {collaborationMode === 'auto' && '自动'}
-                      {collaborationMode === 'simple' && '简单对话'}
-                      {collaborationMode === 'medium' && '单智能体'}
-                      {collaborationMode === 'complex' && '团队协作'}
+                      {collaborationMode === 'auto' && '自由模式'}
+                      {collaborationMode === 'normal' && '普通对话'}
+                      {collaborationMode === 'collaboration' && '协作模式'}
                     </span>
                   </SelectTrigger>
                   <SelectContent align="end" className="w-40">
                     <SelectItem value="auto" className="text-sm">
                       <div className="flex items-center gap-2">
                         <Brain className="h-4 w-4 text-primary" />
-                        <span>自动（AI判断）</span>
+                        <span>自由模式（AI判断）</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="simple" className="text-sm">
+                    <SelectItem value="normal" className="text-sm">
                       <div className="flex items-center gap-2">
                         <Zap className="h-4 w-4 text-green-500" />
-                        <span>简单对话</span>
+                        <span>普通对话</span>
                       </div>
                     </SelectItem>
-                    <SelectItem value="medium" className="text-sm">
-                      <div className="flex items-center gap-2">
-                        <Bot className="h-4 w-4 text-blue-500" />
-                        <span>单智能体</span>
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="complex" className="text-sm">
+                    <SelectItem value="collaboration" className="text-sm">
                       <div className="flex items-center gap-2">
                         <Users className="h-4 w-4 text-violet-500" />
-                        <span>团队协作</span>
+                        <span>协作模式</span>
                       </div>
                     </SelectItem>
                   </SelectContent>

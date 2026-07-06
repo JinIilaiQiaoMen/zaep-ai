@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 
-const DOCUMENTS_FILE = path.join(process.env.COZE_WORKSPACE_PATH || "/workspace/projects", "data", "knowledge_documents.json");
+const DOCUMENTS_FILE = path.join(process.cwd(), "data", "knowledge_documents.json");
 
 // 确保数据目录存在
 function ensureDataDir() {
@@ -40,12 +40,20 @@ function saveDocuments(documents: any[]) {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const tableName = searchParams.get("tableName") || "coze_doc_knowledge";
+    const tableName = searchParams.get("tableName");
+    const knowledgeBaseId = searchParams.get("knowledgeBaseId");
 
     const documents = readDocuments();
     
-    // 按表名过滤
-    const filteredDocs = documents.filter(doc => doc.tableName === tableName);
+    let filteredDocs = documents;
+    
+    if (tableName) {
+      filteredDocs = filteredDocs.filter(doc => doc.tableName === tableName);
+    }
+    
+    if (knowledgeBaseId) {
+      filteredDocs = filteredDocs.filter(doc => doc.knowledgeBaseId === knowledgeBaseId);
+    }
 
     return NextResponse.json({
       success: true,

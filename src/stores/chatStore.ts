@@ -60,7 +60,7 @@ interface ChatState {
   activeModelInfo: { name: string; provider: string } | null;
   showContextPanel: boolean;
   autoInvokeResult: { intent: string; skill: string; message: string } | null;
-  collaborationMode: 'auto' | 'simple' | 'medium' | 'complex';
+  collaborationMode: 'auto' | 'normal' | 'collaboration';
 
   abortController: AbortController | null;
 

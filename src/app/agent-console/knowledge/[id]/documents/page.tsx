@@ -44,6 +44,15 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
   FileText,
   Search,
   Trash2,
@@ -51,6 +60,7 @@ import {
   Eye,
   Loader2,
   Upload,
+  Database,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -81,13 +91,22 @@ export default function DocumentsPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingDoc, setDeletingDoc] = useState<DocumentItem | null>(null);
 
+  // 文档预览
+  const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<any>(null);
+  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const [viewTab, setViewTab] = useState<"original" | "vectorized">("original");
+  const [vectorizedChunks, setVectorizedChunks] = useState<any[]>([]);
+  const [isLoadingVectorized, setIsLoadingVectorized] = useState(false);
+
   const fetchKnowledgeBase = useCallback(async () => {
     try {
       setIsLoadingKb(true);
       const res = await fetch("/api/knowledge-bases");
       if (!res.ok) throw new Error("获取知识库信息失败");
       const data = await res.json();
-      const kb = Array.isArray(data) ? data.find((k: any) => k.id === id) : null;
+      const kbList = data.data || (Array.isArray(data) ? data : []);
+      const kb = kbList.find((k: any) => k.id === id);
       setKnowledgeBase(kb || null);
     } catch (error: any) {
       toast.error(error.message || "获取知识库信息失败");
@@ -187,10 +206,44 @@ export default function DocumentsPage() {
   };
 
   // 预览
-  const handlePreview = (doc: DocumentItem) => {
-    toast.info(`预览 ${doc.fileName}`);
-    // 实际预览功能需要后端支持
+  const handlePreview = async (doc: DocumentItem) => {
+    try {
+      setIsLoadingPreview(true);
+      setPreviewDialogOpen(true);
+      setPreviewDoc(null);
+      setVectorizedChunks([]);
+      setViewTab("original");
+
+      const res = await fetch(`/api/knowledge-bases/documents/${doc.id}`);
+      if (!res.ok) throw new Error("获取文档详情失败");
+      const data = await res.json();
+      if (data.success) {
+        setPreviewDoc(data.data);
+      }
+    } catch (error: any) {
+      toast.error(error.message || "加载文档失败");
+    } finally {
+      setIsLoadingPreview(false);
+    }
   };
+
+  // 加载向量化内容
+  const loadVectorizedContent = useCallback(async (docId: string) => {
+    setIsLoadingVectorized(true);
+    try {
+      const res = await fetch(`/api/knowledge-bases/documents/${docId}/vectorized`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success) {
+          setVectorizedChunks(data.data?.chunks || []);
+        }
+      }
+    } catch (error: any) {
+      console.error("Load vectorized content error:", error);
+    } finally {
+      setIsLoadingVectorized(false);
+    }
+  }, []);
 
   return (
     <KnowledgeDetailLayout
@@ -393,6 +446,125 @@ export default function DocumentsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* 文档预览 Dialog */}
+      <Dialog open={previewDialogOpen} onOpenChange={setPreviewDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col overflow-hidden p-0">
+          <DialogHeader className="px-6 pt-6 pb-2">
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5" />
+              查看文档
+            </DialogTitle>
+            <DialogDescription>
+              查看文档详细内容，包括原始文档和向量化分块
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-y-auto px-6 pb-6">
+            {isLoadingPreview ? (
+              <div className="flex items-center justify-center py-16">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-muted-foreground">加载文档中...</span>
+              </div>
+            ) : previewDoc ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
+                  <span>文件名: {previewDoc.fileName}</span>
+                  <span>类型: {previewDoc.fileType}</span>
+                  <span>大小: {((previewDoc.fileSize || 0) / 1024).toFixed(1)} KB</span>
+                  {previewDoc.totalChunks > 0 && (
+                    <span>分块数: {previewDoc.totalChunks}</span>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">文档名称</label>
+                  <p className="text-sm p-2 bg-muted rounded">{previewDoc.name || previewDoc.fileName}</p>
+                </div>
+
+                <div className="space-y-2">
+                  <Tabs
+                    value={viewTab}
+                    onValueChange={(v) => {
+                      setViewTab(v as "original" | "vectorized");
+                      if (v === "vectorized" && vectorizedChunks.length === 0) {
+                        loadVectorizedContent(previewDoc.id);
+                      }
+                    }}
+                  >
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger value="original" className="gap-2">
+                        <FileText className="h-4 w-4" />
+                        原始文档
+                      </TabsTrigger>
+                      <TabsTrigger value="vectorized" className="gap-2">
+                        <Database className="h-4 w-4" />
+                        向量化内容
+                        {vectorizedChunks.length > 0 && (
+                          <Badge variant="secondary" className="ml-1">{vectorizedChunks.length}</Badge>
+                        )}
+                      </TabsTrigger>
+                    </TabsList>
+
+                    <TabsContent value="original" className="mt-4">
+                      <ScrollArea className="h-[400px] border rounded-lg p-4">
+                        <pre className="text-sm whitespace-pre-wrap font-mono">
+                          {previewDoc.fullContent || previewDoc.content || "（无内容）"}
+                        </pre>
+                      </ScrollArea>
+                    </TabsContent>
+
+                    <TabsContent value="vectorized" className="mt-4">
+                      {isLoadingVectorized ? (
+                        <div className="flex items-center justify-center h-[400px] border rounded-lg">
+                          <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
+                        </div>
+                      ) : vectorizedChunks.length > 0 ? (
+                        <ScrollArea className="h-[400px] border rounded-lg p-4">
+                          <div className="space-y-4">
+                            {vectorizedChunks.map((chunk: any, index: number) => (
+                              <div key={index} className="p-3 bg-muted/50 rounded-lg border">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <Badge variant="outline">Chunk {index + 1}</Badge>
+                                  {chunk.score > 0 && (
+                                    <Badge variant="secondary">
+                                      相似度: {(chunk.score * 100).toFixed(1)}%
+                                    </Badge>
+                                  )}
+                                </div>
+                                <pre className="text-sm whitespace-pre-wrap font-mono text-muted-foreground">
+                                  {chunk.content}
+                                </pre>
+                              </div>
+                            ))}
+                          </div>
+                        </ScrollArea>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center h-[400px] border rounded-lg text-muted-foreground">
+                          <Database className="h-12 w-12 mb-3" />
+                          <p>暂无向量化内容</p>
+                          <p className="text-xs mt-1">文档可能正在处理中，请稍后再试</p>
+                        </div>
+                      )}
+                    </TabsContent>
+                  </Tabs>
+                </div>
+
+                <div className="flex justify-between items-center pt-4 border-t">
+                  <div className="text-xs text-muted-foreground">
+                    创建于: {new Date(previewDoc.createdAt || previewDoc.uploadedAt).toLocaleString()}
+                    {previewDoc.updatedAt && (
+                      <span className="ml-4">
+                        更新于: {new Date(previewDoc.updatedAt).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
     </KnowledgeDetailLayout>
   );
 }

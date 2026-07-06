@@ -87,7 +87,7 @@ export default function KnowledgeListPage() {
       const res = await fetch("/api/knowledge-bases");
       if (!res.ok) throw new Error("获取知识库列表失败");
       const data = await res.json();
-      setKnowledgeBases(Array.isArray(data) ? data : []);
+      setKnowledgeBases(data.data || (Array.isArray(data) ? data : []));
     } catch (error: any) {
       toast.error(error.message || "获取知识库列表失败");
       setKnowledgeBases([]);

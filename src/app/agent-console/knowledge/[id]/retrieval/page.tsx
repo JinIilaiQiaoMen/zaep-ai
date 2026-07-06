@@ -51,7 +51,8 @@ export default function RetrievalPage() {
       const res = await fetch("/api/knowledge-bases");
       if (!res.ok) throw new Error("获取知识库信息失败");
       const data = await res.json();
-      const kb = Array.isArray(data) ? data.find((k: any) => k.id === id) : null;
+      const kbList = data.data || (Array.isArray(data) ? data : []);
+      const kb = kbList.find((k: any) => k.id === id);
       setKnowledgeBase(kb || null);
     } catch (error: any) {
       toast.error(error.message || "获取知识库信息失败");
@@ -96,11 +97,23 @@ export default function RetrievalPage() {
 
       const data = await res.json();
 
+      // 兼容两种返回格式：
+      // 1. { success: true, data: { query, count, data: [...] } }
+      // 2. { success: true, data: [...] }
+      let resultList: any[] = [];
+      if (Array.isArray(data.data)) {
+        resultList = data.data;
+      } else if (data.data && Array.isArray(data.data.data)) {
+        resultList = data.data.data;
+      } else if (Array.isArray(data)) {
+        resultList = data;
+      }
+
       // 转换结果格式
-      const searchResults = (data.data || []).map((doc: any, index: number) => ({
+      const searchResults = resultList.map((doc: any, index: number) => ({
         id: doc.id || `result-${index}`,
         documentName: doc.fileName || "未知文档",
-        score: doc.matchScore || Math.random() * 100, // 使用 matchScore 或模拟分数
+        score: doc.matchScore || Math.random() * 100,
         content: doc.contentPreview || doc.content?.substring(0, 500) || "无内容预览",
         chunkIndex: index,
       }));

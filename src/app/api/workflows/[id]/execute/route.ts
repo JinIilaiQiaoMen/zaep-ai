@@ -389,13 +389,16 @@ export async function POST(
     }
 
     // 创建执行记录
+    const metadata = workflow.metadata || {};
+    const nodesArr = metadata.nodes || workflow.nodes || [];
+    
     const execution = await createWorkflowExecution({
       workflowId: id,
       status: "running",
       triggerType: body.triggerType || "manual",
       triggerBy: body.triggerBy || "system",
       input: body.input || {},
-      totalSteps: workflow.nodes?.length || 0,
+      totalSteps: nodesArr.length || 0,
       startedAt: new Date(),
       logs: [],
     });
@@ -424,8 +427,9 @@ async function executeWorkflowAsync(
   workflow: any,
   input: Record<string, any>
 ) {
-  const nodes: WorkflowNode[] = workflow.nodes || [];
-  const edges: WorkflowEdge[] = workflow.edges || [];
+  const metadata = workflow.metadata || {};
+  const nodes: WorkflowNode[] = metadata.nodes || workflow.nodes || [];
+  const edges: WorkflowEdge[] = metadata.edges || workflow.edges || [];
 
   try {
     // 找到触发器节点（起始节点）

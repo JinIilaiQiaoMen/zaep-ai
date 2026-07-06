@@ -929,7 +929,12 @@ export default function AccountsPage() {
                                         </DropdownMenuItem>
                                       )}
                                       {platform.loginUrl && (
-                                        <DropdownMenuItem onClick={() => window.open(platform.loginUrl, '_blank')}>
+                                        <DropdownMenuItem onClick={() => {
+                                          const newWindow = window.open(platform.loginUrl, '_blank');
+                                          if (!newWindow) {
+                                            toast.warning('浏览器阻止了弹出窗口，请手动打开: ' + platform.loginUrl);
+                                          }
+                                        }}>
                                           <ExternalLink className="mr-2 h-4 w-4" />
                                           打开登录页
                                         </DropdownMenuItem>

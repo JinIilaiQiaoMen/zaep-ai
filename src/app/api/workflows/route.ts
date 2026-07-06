@@ -10,8 +10,16 @@ import {
   createWorkflow,
   getWorkflowStats,
 } from "@/storage/database/workflowManager";
-import { insertWorkflowSchema } from "@/storage/database/shared/schema";
 import { apiResponse, apiError } from "@/lib/api-response";
+
+function formatWorkflow(w: any) {
+  const metadata = w.metadata || {};
+  return {
+    ...w,
+    nodes: metadata.nodes || w.nodes || [],
+    edges: metadata.edges || w.edges || [],
+  };
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,7 +33,6 @@ export async function GET(request: NextRequest) {
     const offset = searchParams.get("offset");
     const stats = searchParams.get("stats");
 
-    // 如果请求统计数据
     if (stats === "true") {
       const statsData = await getWorkflowStats();
       return apiResponse(statsData);
@@ -41,7 +48,8 @@ export async function GET(request: NextRequest) {
       offset: offset ? parseInt(offset) : undefined,
     });
 
-    return apiResponse(workflows);
+    const formatted = workflows.map(formatWorkflow);
+    return apiResponse(formatted);
   } catch (error) {
     console.error("Error fetching workflows:", error);
     return apiError("Failed to fetch workflows", 500);
@@ -52,18 +60,24 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
-    // 验证请求数据
-    const validatedData = insertWorkflowSchema.parse(body);
+    const createData: any = {
+      name: body.name,
+      description: body.description || "",
+      type: body.type || "manual",
+      status: body.status || "draft",
+      isTemplate: body.isTemplate || false,
+      createdBy: body.createdBy || "system",
+      metadata: {
+        nodes: body.nodes ? (typeof body.nodes === "string" ? JSON.parse(body.nodes) : body.nodes) : [],
+        edges: body.edges ? (typeof body.edges === "string" ? JSON.parse(body.edges) : body.edges) : [],
+        ...(body.metadata || {}),
+      },
+    };
 
-    // 创建工作流
-    const workflow = await createWorkflow(validatedData);
-
-    return apiResponse(workflow, 201);
+    const workflow = await createWorkflow(createData);
+    return apiResponse(formatWorkflow(workflow), 201);
   } catch (error) {
     console.error("Error creating workflow:", error);
-    if (error instanceof Error && error.name === "ZodError") {
-      return apiError("Invalid request data", 400);
-    }
     return apiError("Failed to create workflow", 500);
   }
 }

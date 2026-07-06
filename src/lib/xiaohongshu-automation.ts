@@ -265,35 +265,35 @@ export class XiaohongshuAutomation {
     const notifications: CommentNotification[] = [];
 
     try {
-// // console.log('[XHS] 正在获取评论通知...');
-      
-      // 方法1：使用小红书API获取通知
       const apiNotifications = await this.fetchNotificationsViaAPI();
       if (apiNotifications.length > 0) {
         return apiNotifications;
       }
       
-      // 方法2：如果API失败，尝试解析页面
+      const noteComments = await this.fetchCommentsFromUserNotes();
+      if (noteComments.length > 0) {
+        return noteComments;
+      }
+      
 // // console.log('[XHS] API获取失败，尝试解析通知页面...');
       
-      // 访问通知页面
       await this.page.goto('https://www.xiaohongshu.com/notification', {
         waitUntil: 'domcontentloaded',
         timeout: 20000,
       });
 
-      // 等待页面加载
       await this.page.waitForTimeout(3000);
 
-      // 尝试获取页面上的通知数据
       const pageNotifications = await this.page.evaluate(() => {
         const results: Array<{
           userName: string;
           content: string;
           time: string;
+          noteId: string;
+          commentId: string;
+          noteTitle: string;
         }> = [];
         
-        // 尝试找到每条通知的容器
         const selectors = [
           '.notification-item',
           '[class*="NotificationItem"]',
@@ -312,35 +312,28 @@ export class XiaohongshuAutomation {
           }
         }
         
-        // 如果找不到特定容器，尝试通过内容特征提取
         if (!items || items.length === 0) {
-          // 查找包含"评论了你的笔记"的元素
           const allElements = document.querySelectorAll('div, section, article, li, a');
           const seenTexts = new Set<string>();
           
           allElements.forEach((el: Element) => {
             const text = el.textContent || '';
             
-            // 检查是否包含评论关键字
             if (text.includes('评论了你的笔记') && text.length < 400 && text.length > 10) {
-              // 提取用户名（通常在开头）
               let userName = '';
               const match = text.match(/^([^\s]+)\s*评论了你的笔记/);
               if (match) {
                 userName = match[1];
               }
               
-              // 提取时间 - 支持多种格式
               let time = '';
               const timeMatch = text.match(/(\d+天前|\d+小时前|\d+分钟前|\d{2}-\d{2}|昨天|前天)/);
               if (timeMatch) {
                 time = timeMatch[1];
               }
               
-              // 提取评论内容
               let content = '';
               
-              // 方法1：在时间之后，"回复"之前
               if (time) {
                 const timeIndex = text.indexOf(time);
                 if (timeIndex > -1) {
@@ -350,7 +343,6 @@ export class XiaohongshuAutomation {
                 }
               }
               
-              // 方法2：直接提取
               if (!content) {
                 const contentMatch = text.match(/评论了你的笔记[^\d]*(\d+[天小时分钟前]+|\d{2}-\d{2})\s*(.+?)(?:\s*回复|\s*取消|$)/);
                 if (contentMatch) {
@@ -358,26 +350,43 @@ export class XiaohongshuAutomation {
                 }
               }
               
-              // 清理内容
               content = content.replace(/\s+/g, ' ').trim();
               
-              // 过滤异常用户名（包含特殊字符或过长）
+              let noteId = '';
+              let commentId = '';
+              let noteTitle = '';
+              
+              const link = el.querySelector('a[href*="/explore/"]') || el.closest('a[href*="/explore/"]');
+              if (link) {
+                const href = link.getAttribute('href') || '';
+                const noteMatch = href.match(/\/explore\/([^/?#]+)/);
+                if (noteMatch) {
+                  noteId = noteMatch[1];
+                }
+              }
+              
+              noteId = noteId || el.getAttribute('data-note-id') || el.getAttribute('data-noteid') || '';
+              commentId = el.getAttribute('data-comment-id') || el.getAttribute('data-commentid') || '';
+              
+              const titleEl = el.querySelector('[class*="title"], [class*="note-title"], .note-title');
+              if (titleEl) {
+                noteTitle = titleEl.textContent || '';
+              }
+              
               const isValidUserName = userName && 
                 userName.length < 20 && 
                 !userName.includes('赞和收藏') && 
                 !userName.includes('新增关注') &&
                 !userName.includes('评论和@');
               
-              // 避免重复
               const key = `${userName}-${content}`;
               if (isValidUserName && content && content.length > 0 && content.length < 100 && !seenTexts.has(key)) {
                 seenTexts.add(key);
-                results.push({ userName, content, time });
+                results.push({ userName, content, time, noteId, commentId, noteTitle });
               }
             }
           });
         } else {
-          // 解析找到的通知项
           items.forEach((item: Element) => {
             const text = item.textContent || '';
             const match = text.match(/^([^\s]+)\s*评论了你的笔记/);
@@ -394,8 +403,29 @@ export class XiaohongshuAutomation {
               content = replyIndex > -1 ? afterTime.substring(0, replyIndex).trim() : afterTime.trim();
             }
             
+            let noteId = '';
+            let commentId = '';
+            let noteTitle = '';
+            
+            const link = item.querySelector('a[href*="/explore/"]');
+            if (link) {
+              const href = link.getAttribute('href') || '';
+              const noteMatch = href.match(/\/explore\/([^/?#]+)/);
+              if (noteMatch) {
+                noteId = noteMatch[1];
+              }
+            }
+            
+            noteId = noteId || item.getAttribute('data-note-id') || item.getAttribute('data-noteid') || '';
+            commentId = item.getAttribute('data-comment-id') || item.getAttribute('data-commentid') || '';
+            
+            const titleEl = item.querySelector('[class*="title"], [class*="note-title"]');
+            if (titleEl) {
+              noteTitle = titleEl.textContent || '';
+            }
+            
             if (userName && content) {
-              results.push({ userName, content, time });
+              results.push({ userName, content, time, noteId, commentId, noteTitle });
             }
           });
         }
@@ -407,9 +437,9 @@ export class XiaohongshuAutomation {
         if (item.userName && item.content) {
           notifications.push({
             id: `xhs_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-            noteId: '',
-            noteTitle: '',
-            commentId: '',
+            noteId: item.noteId || '',
+            noteTitle: item.noteTitle || '',
+            commentId: item.commentId || '',
             commentContent: item.content,
             commentTime: item.time,
             userId: '',
@@ -483,21 +513,23 @@ export class XiaohongshuAutomation {
       });
 
       if (response?.data?.notifications) {
+        console.log('[XHS Debug] API response structure:', JSON.stringify(response.data.notifications[0], null, 2).substring(0, 1000));
+        
         const notifications: CommentNotification[] = [];
         
         for (const item of response.data.notifications) {
           if (item.type === 'comment' || item.type === 'comment_reply') {
             notifications.push({
-              id: item.id || `xhs_${Date.now()}`,
-              noteId: item.noteId || '',
-              noteTitle: item.noteTitle || '',
-              commentId: item.commentId || '',
+              id: item.id || item.notice_id || `xhs_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+              noteId: item.noteId || item.note_id || item.xsec_note_id || '',
+              noteTitle: item.noteTitle || item.note_title || '',
+              commentId: item.commentId || item.comment_id || '',
               commentContent: item.content || item.text || '',
               commentTime: item.createTime || item.time || '',
-              userId: item.userId || '',
+              userId: item.userId || item.user_id || '',
               userName: item.userName || item.nickname || '',
               userAvatar: item.userAvatar || '',
-              isRead: item.isRead || false,
+              isRead: item.isRead || item.read_status === 1 || false,
               isReplied: item.isReplied || false,
             });
           }
@@ -528,17 +560,17 @@ export class XiaohongshuAutomation {
         
         for (const item of response2.data.comments) {
           notifications.push({
-            id: item.id || `xhs_${Date.now()}`,
-            noteId: item.noteId || item.targetId || '',
-            noteTitle: item.noteTitle || item.targetTitle || '',
-            commentId: item.id || '',
+            id: item.id || item.comment_id || `xhs_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            noteId: item.noteId || item.note_id || item.targetId || item.target_id || '',
+            noteTitle: item.noteTitle || item.note_title || item.targetTitle || '',
+            commentId: item.commentId || item.comment_id || item.id || '',
             commentContent: item.content || item.text || '',
             commentTime: item.createTime || item.time || '',
-            userId: item.userId || item.user?.id || '',
-            userName: item.userName || item.user?.nickname || '',
-            userAvatar: item.userAvatar || item.user?.avatar || '',
-            isRead: item.isRead || false,
-            isReplied: false,
+            userId: item.userId || item.user_id || (item.user?.id || ''),
+            userName: item.userName || item.nickname || (item.user?.nickname || ''),
+            userAvatar: item.userAvatar || (item.user?.avatar || ''),
+            isRead: item.isRead || item.read_status === 1 || false,
+            isReplied: item.isReplied || false,
           });
         }
         
@@ -550,6 +582,272 @@ export class XiaohongshuAutomation {
     } catch (error) {
       console.error('[XHS] API获取通知失败:', error);
       return [];
+    }
+  }
+
+  /**
+   * 通过用户笔记列表获取评论
+   */
+  private async fetchCommentsFromUserNotes(): Promise<CommentNotification[]> {
+    if (!this.page) return [];
+
+    try {
+      await this.page.goto('https://www.xiaohongshu.com/user/profile', {
+        waitUntil: 'domcontentloaded',
+        timeout: 20000,
+      });
+
+      await this.page.waitForTimeout(3000);
+
+      const userNotes = await this.page.evaluate(() => {
+        const notes: Array<{ id: string; title: string }> = [];
+        const noteLinks = document.querySelectorAll('a[href*="/explore/"]');
+        
+        noteLinks.forEach(link => {
+          const href = link.getAttribute('href') || '';
+          const match = href.match(/\/explore\/([^/?#]+)/);
+          if (match) {
+            const titleEl = link.querySelector('[class*="title"], [class*="note-title"]') || link.parentElement?.querySelector('[class*="title"]');
+            notes.push({
+              id: match[1],
+              title: titleEl?.textContent || '',
+            });
+          }
+        });
+
+        return notes.slice(0, 5);
+      });
+
+      if (!userNotes || userNotes.length === 0) {
+        return [];
+      }
+
+      const allComments: CommentNotification[] = [];
+
+      for (const note of userNotes) {
+        try {
+          const noteUrl = `https://www.xiaohongshu.com/explore/${note.id}`;
+          await this.page!.goto(noteUrl, {
+            waitUntil: 'domcontentloaded',
+            timeout: 20000,
+          });
+
+          await this.page!.waitForTimeout(3000);
+
+          const comments = await this.page!.evaluate(() => {
+            const results: Array<{
+              id: string;
+              content: string;
+              time: string;
+              userName: string;
+              noteId: string;
+              isReplied: boolean;
+            }> = [];
+
+            const commentSelectors = [
+              '[class*="comment-item"]',
+              '[class*="CommentItem"]',
+              '.comment-item',
+            ];
+
+            let items: NodeListOf<Element> | null = null;
+            for (const selector of commentSelectors) {
+              const found = document.querySelectorAll(selector);
+              if (found.length > 0) {
+                items = found;
+                break;
+              }
+            }
+
+            if (!items) {
+              const allDivs = document.querySelectorAll('div');
+              items = allDivs;
+            }
+
+            items.forEach((item: Element) => {
+              const text = item.textContent || '';
+              if (text.length < 5 || text.length > 500) return;
+
+              const userNameEl = item.querySelector('[class*="nickname"], [class*="username"], .nickname');
+              const contentEl = item.querySelector('[class*="content"], [class*="text"], .comment-text');
+              const timeEl = item.querySelector('[class*="time"], .comment-time');
+              const replyBtn = item.querySelector('[class*="reply"], .reply-btn');
+
+              if (contentEl) {
+                results.push({
+                  id: item.getAttribute('data-comment-id') || item.getAttribute('data-id') || '',
+                  content: contentEl.textContent || '',
+                  time: timeEl?.textContent || '',
+                  userName: userNameEl?.textContent || '',
+                  noteId: '',
+                  isReplied: replyBtn ? false : true,
+                });
+              }
+            });
+
+            return results;
+          });
+
+          for (const comment of comments) {
+            if (comment.content && comment.userName) {
+              allComments.push({
+                id: comment.id || `xhs_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                noteId: note.id,
+                noteTitle: note.title,
+                commentId: comment.id,
+                commentContent: comment.content,
+                commentTime: comment.time,
+                userId: '',
+                userName: comment.userName,
+                isRead: false,
+                isReplied: comment.isReplied,
+              });
+            }
+          }
+
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        } catch (e) {
+          console.warn('[XHS] 获取笔记评论失败:', e);
+        }
+      }
+
+      return allComments;
+    } catch (error) {
+      console.error('[XHS] 通过笔记获取评论失败:', error);
+      return [];
+    }
+  }
+
+  /**
+   * 直接在通知页面回复评论
+   */
+  async replyFromNotification(content: string): Promise<AutomationResult> {
+    if (!this.page) throw new Error('浏览器未初始化');
+
+    try {
+      await this.page.goto('https://www.xiaohongshu.com/notification', {
+        waitUntil: 'domcontentloaded',
+        timeout: 20000,
+      });
+
+      await this.page.waitForTimeout(5000);
+
+      const replyResult = await this.page.evaluate(async (replyContent: string) => {
+        function waitForElement(selector: string, timeout: number = 5000): Promise<Element | null> {
+          return new Promise(resolve => {
+            const start = Date.now();
+            const check = () => {
+              const el = document.querySelector(selector);
+              if (el) {
+                resolve(el);
+              } else if (Date.now() - start < timeout) {
+                setTimeout(check, 100);
+              } else {
+                resolve(null);
+              }
+            };
+            check();
+          });
+        }
+
+        const replyButtons = document.querySelectorAll('button, div, span');
+        let replyBtn: Element | null = null;
+        
+        for (const btn of replyButtons) {
+          const text = btn.textContent || '';
+          if (text.includes('回复') && text.length < 20) {
+            const rect = (btn as HTMLElement).getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+              replyBtn = btn;
+              break;
+            }
+          }
+        }
+
+        if (!replyBtn) {
+          return { success: false, message: '未找到回复按钮' };
+        }
+
+        (replyBtn as HTMLElement).click();
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        let textarea: HTMLTextAreaElement | HTMLInputElement | null = null;
+        const textareas = document.querySelectorAll('textarea');
+        for (const ta of textareas) {
+          const placeholder = ta.getAttribute('placeholder') || '';
+          if (placeholder.includes('回复') || placeholder.includes('评论')) {
+            textarea = ta;
+            break;
+          }
+        }
+        
+        if (!textarea) {
+          const inputs = document.querySelectorAll('input[type="text"], input:not([type])');
+          for (const input of inputs) {
+            const placeholder = input.getAttribute('placeholder') || '';
+            if (placeholder.includes('回复') || placeholder.includes('评论')) {
+              textarea = input;
+              break;
+            }
+          }
+        }
+
+        if (!textarea) {
+          return { success: false, message: '未找到回复输入框' };
+        }
+
+        textarea.value = replyContent;
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        textarea.dispatchEvent(new Event('change', { bubbles: true }));
+
+        await new Promise(resolve => setTimeout(resolve, 500));
+
+        let sendBtn: Element | null = null;
+        const sendButtons = document.querySelectorAll('button, div, span');
+        for (const btn of sendButtons) {
+          const text = btn.textContent || '';
+          if ((text.includes('发送') || text.includes('回复')) && text.length < 20) {
+            const parentText = btn.parentElement?.textContent || '';
+            if (!parentText.includes('回复评论')) {
+              const rect = (btn as HTMLElement).getBoundingClientRect();
+              if (rect.width > 0 && rect.height > 0) {
+                sendBtn = btn;
+                break;
+              }
+            }
+          }
+        }
+
+        if (!sendBtn) {
+          const icons = document.querySelectorAll('svg, [class*="icon"]');
+          for (const icon of icons) {
+            if (icon.getAttribute('class')?.includes('send') || icon.getAttribute('class')?.includes('send-icon')) {
+              const btn = icon.closest('button') || icon.closest('div');
+              if (btn) {
+                sendBtn = btn;
+                break;
+              }
+            }
+          }
+        }
+
+        if (!sendBtn) {
+          return { success: false, message: '未找到发送按钮' };
+        }
+
+        (sendBtn as HTMLElement).click();
+        await new Promise(resolve => setTimeout(resolve, 2000));
+
+        return { success: true, message: '回复成功' };
+      }, content);
+
+      return replyResult;
+    } catch (error) {
+      return {
+        success: false,
+        message: '回复失败',
+        error: (error as Error).message,
+      };
     }
   }
 

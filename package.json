@@ -6,7 +6,17 @@
     "name": "BUFF",
     "email": "deyizeavran@gmail.com"
   },
-  "license": "MIT",
+  "license": "AGPL-3.0",
+  "licenses": [
+    {
+      "type": "AGPL-3.0",
+      "url": "https://www.gnu.org/licenses/agpl-3.0.html"
+    },
+    {
+      "type": "Commercial",
+      "url": "COMMERCIAL-LICENSE.md"
+    }
+  ],
   "private": false,
   "scripts": {
     "dev": "next dev --turbo --port 5002",

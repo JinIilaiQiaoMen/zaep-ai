@@ -557,8 +557,8 @@ export default function TasksPage() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 min-h-[calc(100vh-8rem)]">
-      <div className="flex-1 space-y-6">
+    <div className="flex flex-col lg:flex-row gap-6 h-[calc(100vh-8rem)] overflow-hidden">
+      <div className="flex-1 space-y-6 overflow-y-auto pr-2">
         <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
           <Card
             className="cursor-pointer hover:border-primary/50 transition-all"
@@ -823,11 +823,11 @@ export default function TasksPage() {
         </Card>
       </div>
 
-      <Card className="w-full lg:w-96 flex-shrink-0">
+      <Card className="w-full lg:w-96 flex-shrink-0 overflow-hidden">
         <CardHeader>
           <CardTitle>任务详情</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="overflow-y-auto max-h-[calc(100vh-12rem)]">
           {selectedTask ? (
             <div className="space-y-4">
               <div className="space-y-3">

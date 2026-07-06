@@ -63,9 +63,12 @@ interface Document {
   fileName: string;
   fileType: string;
   size: number;
+  fileSize?: number;
   tableName: string;
+  knowledgeBaseId?: string;
   createdAt: string;
   content?: string;
+  fullContent?: string;
   updatedAt?: string;
 }
 
@@ -119,9 +122,8 @@ const sampleKnowledgeBases: KnowledgeBase[] = [
 ];
 
 // 支持的文件格式
-const SUPPORTED_FORMATS = ["txt", "md", "csv", "json", "html", "xml", "text"];
-// accept属性格式（用于文件选择器）
-const ACCEPT_FILE_TYPES = ".txt,.md,.csv,.json,.html,.xml,.text,text/plain,text/markdown";
+const SUPPORTED_FORMATS = ["txt", "md", "csv", "json", "html", "xml", "text", "pdf", "docx", "doc", "xlsx", "xls"];
+const ACCEPT_FILE_TYPES = ".txt,.md,.csv,.json,.html,.xml,.text,.pdf,.docx,.doc,.xlsx,.xls,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel";
 
 export default function KnowledgePage() {
   const [knowledgeBases, setKnowledgeBases] = useState<KnowledgeBase[]>([]);
@@ -204,7 +206,6 @@ export default function KnowledgePage() {
     loadDocuments();
   }, [loadKnowledgeBases, loadDocuments]);
 
-  // 查看文档
   const handleViewDocument = useCallback(async (docId: string, edit: boolean = false) => {
     try {
       const response = await fetch(`/api/knowledge/documents/${docId}`);
@@ -212,14 +213,13 @@ export default function KnowledgePage() {
         const data = await response.json();
         if (data.success) {
           setCurrentDoc(data.document);
-          setEditContent(data.document.content || "");
+          setEditContent(data.document.fullContent || data.document.content || "");
           setEditName(data.document.name);
           setIsEditMode(edit);
           setViewTab("original");
           setVectorizedChunks([]);
           setIsViewDialogOpen(true);
           
-          // 同时加载向量化内容
           loadVectorizedContent(docId);
         }
       }
@@ -385,6 +385,11 @@ export default function KnowledgePage() {
   const totalKBs = knowledgeBases.length;
   const linkedAgents = 89;
   const totalSize = "2.5GB";
+
+  // 按选中的知识库筛选文档
+  const filteredDocuments = selectedKB
+    ? documents.filter(doc => doc.knowledgeBaseId === selectedKB.id)
+    : documents;
 
   // 搜索知识库
   const handleSearch = useCallback(async () => {
@@ -799,10 +804,10 @@ export default function KnowledgePage() {
                               <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                               <p className="font-medium mb-2">点击或拖拽文件到此处上传</p>
                               <p className="text-sm text-muted-foreground mb-2">
-                                支持格式: TXT, MD (Markdown), CSV, JSON, HTML, XML
+                                支持格式: TXT, MD (Markdown), CSV, JSON, HTML, XML, PDF, DOCX, XLSX
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                最大文件大小: 10MB | 如果MD文件上传失败，请尝试将文件扩展名改为 .txt
+                                最大文件大小: 10MB
                               </p>
                               <input
                                 ref={fileInputRef}
@@ -1042,7 +1047,7 @@ export default function KnowledgePage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>已上传文档</CardTitle>
-                <CardDescription>知识库中的文档列表（共 {documents.length} 篇）</CardDescription>
+                <CardDescription>知识库中的文档列表（共 {filteredDocuments.length} 篇）{selectedKB && ` - ${selectedKB.name}`}</CardDescription>
               </div>
               <Button variant="outline" className="gap-2" onClick={loadDocuments}>
                 <RefreshCw className="h-4 w-4" />
@@ -1051,9 +1056,9 @@ export default function KnowledgePage() {
             </div>
           </CardHeader>
             <CardContent>
-              {documents.length > 0 ? (
+              {filteredDocuments.length > 0 ? (
                 <div className="space-y-2">
-                  {documents.map((doc) => (
+                  {filteredDocuments.map((doc) => (
                     <div
                       key={doc.id}
                       className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50"
@@ -1063,7 +1068,7 @@ export default function KnowledgePage() {
                         <div className="min-w-0 flex-1">
                           <h4 className="font-medium truncate">{doc.name}</h4>
                           <p className="text-sm text-muted-foreground truncate">
-                            {doc.fileName} • {(doc.size / 1024).toFixed(1)} KB
+                            {doc.fileName} • {((doc.size || doc.fileSize || 0) / 1024).toFixed(1)} KB
                             {doc.updatedAt && <span className="ml-2">(已编辑)</span>}
                           </p>
                         </div>
@@ -1140,7 +1145,7 @@ export default function KnowledgePage() {
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 <span>文件名: {currentDoc.fileName}</span>
                 <span>类型: {currentDoc.fileType}</span>
-                <span>大小: {(currentDoc.size / 1024).toFixed(1)} KB</span>
+                <span>大小: {((currentDoc.size || currentDoc.fileSize || 0) / 1024).toFixed(1)} KB</span>
               </div>
 
               <div className="space-y-2">
@@ -1176,7 +1181,7 @@ export default function KnowledgePage() {
                     <TabsContent value="original" className="mt-4">
                       <ScrollArea className="h-[400px] border rounded-lg p-4">
                         <pre className="text-sm whitespace-pre-wrap font-mono">
-                          {currentDoc.content || "（无内容）"}
+                          {currentDoc.fullContent || currentDoc.content || "（无内容）"}
                         </pre>
                       </ScrollArea>
                     </TabsContent>
@@ -1244,7 +1249,7 @@ export default function KnowledgePage() {
                       variant="outline"
                       onClick={() => {
                         setIsEditMode(true);
-                        setEditContent(currentDoc.content || "");
+                        setEditContent(currentDoc.fullContent || currentDoc.content || "");
                         setEditName(currentDoc.name);
                       }}
                     >
@@ -1258,7 +1263,7 @@ export default function KnowledgePage() {
                         variant="outline"
                         onClick={() => {
                           setIsEditMode(false);
-                          setEditContent(currentDoc.content || "");
+                          setEditContent(currentDoc.fullContent || currentDoc.content || "");
                           setEditName(currentDoc.name);
                         }}
                       >

@@ -69,7 +69,8 @@ export default function SettingsPage() {
       const res = await fetch("/api/knowledge-bases");
       if (!res.ok) throw new Error("获取知识库信息失败");
       const data = await res.json();
-      const kb = Array.isArray(data) ? data.find((k: any) => k.id === id) : null;
+      const kbList = data.data || (Array.isArray(data) ? data : []);
+      const kb = kbList.find((k: any) => k.id === id);
       setKnowledgeBase(kb || null);
       if (kb) {
         setSettings({

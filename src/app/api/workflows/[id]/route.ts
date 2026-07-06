@@ -11,8 +11,16 @@ import {
   updateWorkflow,
   deleteWorkflow,
 } from "@/storage/database/workflowManager";
-import { updateWorkflowSchema } from "@/storage/database/shared/schema";
 import { apiResponse, apiError, apiNotFound } from "@/lib/api-response";
+
+function formatWorkflow(w: any) {
+  const metadata = w.metadata || {};
+  return {
+    ...w,
+    nodes: metadata.nodes || w.nodes || [],
+    edges: metadata.edges || w.edges || [],
+  };
+}
 
 export async function GET(
   request: NextRequest,
@@ -27,7 +35,7 @@ export async function GET(
       return apiNotFound("Workflow");
     }
 
-    return apiResponse(workflow);
+    return apiResponse(formatWorkflow(workflow));
   } catch (error) {
     console.error("Error fetching workflow:", error);
     return apiError("Failed to fetch workflow", 500);
@@ -42,22 +50,42 @@ export async function PUT(
     const { id } = await params;
     const body = await request.json();
 
-    // 验证请求数据
-    const validatedData = updateWorkflowSchema.parse(body);
+    const updateData: any = {};
+    
+    if (body.name !== undefined) updateData.name = body.name;
+    if (body.description !== undefined) updateData.description = body.description;
+    if (body.status !== undefined) updateData.status = body.status;
+    if (body.type !== undefined) updateData.type = body.type;
+    if (body.isTemplate !== undefined) updateData.isTemplate = body.isTemplate;
 
-    // 更新工作流
-    const workflow = await updateWorkflow(id, validatedData);
+    if (body.nodes !== undefined || body.edges !== undefined) {
+      const existing = await getWorkflowById(id);
+      const existingMeta = (existing as any)?.metadata || {};
+      updateData.metadata = {
+        ...existingMeta,
+        ...(body.metadata || {}),
+      };
+      if (body.nodes !== undefined) {
+        updateData.metadata.nodes = typeof body.nodes === "string" 
+          ? JSON.parse(body.nodes) 
+          : body.nodes;
+      }
+      if (body.edges !== undefined) {
+        updateData.metadata.edges = typeof body.edges === "string" 
+          ? JSON.parse(body.edges) 
+          : body.edges;
+      }
+    }
+
+    const workflow = await updateWorkflow(id, updateData);
 
     if (!workflow) {
       return apiNotFound("Workflow");
     }
 
-    return apiResponse(workflow);
+    return apiResponse(formatWorkflow(workflow));
   } catch (error) {
     console.error("Error updating workflow:", error);
-    if (error instanceof Error && error.name === "ZodError") {
-      return apiError("Invalid request data", 400);
-    }
     return apiError("Failed to update workflow", 500);
   }
 }

@@ -6,7 +6,8 @@
 [![React](https://img.shields.io/badge/React-19-blue)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4-blue)](https://tailwindcss.com/)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
+[![Commercial License](https://img.shields.io/badge/Commercial-Available-orange)](COMMERCIAL-LICENSE.md)
 
 ## 功能概览
 
@@ -152,7 +153,19 @@ pnpm test:all
 
 ## 许可证
 
-[MIT](LICENSE) © 智元科技
+本项目采用 **双重授权 (Dual License)** 模式：
+
+### 开源版本 - AGPL-3.0
+
+适用于个人学习、研究、非商业用途。如果您基于本项目进行修改或衍生，您的项目也必须以 AGPL-3.0 开源。
+
+完整许可证请参阅 [LICENSE](LICENSE)。
+
+### 商业授权
+
+适用于商业用途、闭源项目、SaaS 服务等。购买商业授权后，您可以闭源使用和修改本项目，将本项目集成到您的商业产品中，提供基于本项目的 SaaS 服务而无需开源您的修改。
+
+商业授权详情请参阅 [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md)，或联系 deyizeavran@gmail.com 咨询。
 
 ---
 

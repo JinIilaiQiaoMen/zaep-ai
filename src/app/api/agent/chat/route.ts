@@ -12,6 +12,8 @@ import {
 import { getTradeDataSet } from "@/lib/trade-data-server";
 import { buildAISummary, calculateMetrics, detectWarnings } from "@/lib/trade-data";
 import { taskScheduler, startScheduler } from "@/lib/scheduler";
+import fs from "fs";
+import path from "path";
 
 // ================================================================
 // 工具定义 —— 对接真实办公数据
@@ -1074,18 +1076,143 @@ async function executeWebSearch(query: string, count?: number): Promise<any> {
 }
 
 // ================================================================
+// 知识库检索
+// ================================================================
+
+function calcKBSimilarity(text: string, query: string): number {
+  if (!text || !query) return 0;
+  const lowerText = text.toLowerCase();
+  const lowerQuery = query.toLowerCase();
+  
+  // 完全匹配
+  if (lowerText.includes(lowerQuery)) {
+    return 0.95;
+  }
+  
+  // 检查标题/文件名是否包含查询中的核心词（取前20个字符作为核心词）
+  const coreQuery = lowerQuery.substring(0, Math.min(20, lowerQuery.length));
+  if (lowerText.includes(coreQuery)) {
+    return 0.8;
+  }
+  
+  // 字符级匹配：计算查询中有多少比例的字符在文本中出现（按顺序的子序列）
+  // 更简单的方法：用字符n-gram (n=2) 计算重合度
+  const getNGrams = (str: string, n: number = 2): Set<string> => {
+    const grams = new Set<string>();
+    for (let i = 0; i <= str.length - n; i++) {
+      grams.add(str.substring(i, i + n));
+    }
+    return grams;
+  };
+  
+  const queryGrams = getNGrams(lowerQuery, 2);
+  const textGrams = getNGrams(lowerText, 2);
+  
+  if (queryGrams.size === 0) return 0;
+  
+  let matchCount = 0;
+  for (const gram of queryGrams) {
+    if (textGrams.has(gram)) {
+      matchCount++;
+    }
+  }
+  
+  return matchCount / queryGrams.size;
+}
+
+async function searchKnowledgeBase(query: string, limit: number = 3): Promise<any[]> {
+  try {
+    const docsFile = path.join(process.cwd(), "data", "knowledge_documents.json");
+    if (!fs.existsSync(docsFile)) {
+      return [];
+    }
+    
+    const allDocs = JSON.parse(fs.readFileSync(docsFile, "utf-8"));
+    if (!Array.isArray(allDocs) || allDocs.length === 0) {
+      return [];
+    }
+    
+    const results = allDocs
+      .map((doc: any) => {
+        const content = doc.fullContent || doc.content || "";
+        const title = doc.name || doc.fileName || "未命名文档";
+        const fileName = doc.fileName || "";
+        const titleSim = calcKBSimilarity(title, query);
+        const fileNameSim = calcKBSimilarity(fileName, query);
+        const contentSim = calcKBSimilarity(content, query);
+        const similarity = Math.max(titleSim * 1.2, fileNameSim * 1.1, contentSim);
+        
+        let contentPreview = "";
+        if (content) {
+          const lowerContent = content.toLowerCase();
+          const lowerQuery = query.toLowerCase();
+          const idx = lowerContent.indexOf(lowerQuery);
+          if (idx >= 0) {
+            const start = Math.max(0, idx - 100);
+            const end = Math.min(content.length, idx + query.length + 300);
+            contentPreview = content.substring(start, end);
+            if (start > 0) contentPreview = "..." + contentPreview;
+            if (end < content.length) contentPreview = contentPreview + "...";
+          } else {
+            contentPreview = content.substring(0, 500);
+          }
+        }
+        
+        return {
+          id: doc.id,
+          title,
+          fileName,
+          content: contentPreview || content,
+          fullContent: content,
+          similarity,
+          knowledgeBaseId: doc.knowledgeBaseId || doc.tableName,
+        };
+      })
+      .filter((r: any) => r.similarity > 0.15)
+      .sort((a: any, b: any) => b.similarity - a.similarity)
+      .slice(0, limit);
+    
+    return results;
+  } catch (error) {
+    console.error("[agent/chat] 知识库检索失败:", error);
+    return [];
+  }
+}
+
+// ================================================================
 // 智能工具检测 —— 基于关键词解析用户意图
 // ================================================================
 
-async function detectAndExecuteTools(message: string, agentInfo: any): Promise<{ results: any[]; hasToolCall: boolean; webSearchResult?: any }> {
+async function detectAndExecuteTools(message: string, agentInfo: any): Promise<{ results: any[]; hasToolCall: boolean; webSearchResult?: any; knowledgeBaseResults?: any[] }> {
   const results: any[] = [];
   const hasToolCall = true;
   const lowerMsg = message.toLowerCase();
   let webSearchResult: any = undefined;
+  let knowledgeBaseResults: any[] = [];
   console.log("[agent/chat] detectAndExecuteTools called, message:", message, "lowerMsg:", lowerMsg);
 
-  // 自动联网搜索判断
-  if (shouldWebSearch(message)) {
+  // 知识库检索（优先于联网搜索）
+  console.log("[agent/chat] 开始检索知识库...");
+  const kbResults = await searchKnowledgeBase(message, 3);
+  if (kbResults.length > 0) {
+    knowledgeBaseResults = kbResults;
+    console.log("[agent/chat] 知识库检索到", kbResults.length, "条相关结果");
+    results.push({
+      type: "knowledge_base",
+      toolName: "knowledge_base_search",
+      success: true,
+      results: kbResults,
+      count: kbResults.length,
+      query: message,
+      message: `已从知识库检索到 ${kbResults.length} 条相关文档`,
+    });
+  } else {
+    console.log("[agent/chat] 知识库未找到相关内容");
+  }
+
+  // 自动联网搜索判断（仅当知识库结果相关度不高时才进行联网搜索）
+  const hasHighConfidenceKB = kbResults.some(r => r.similarity >= 0.5);
+  if (!hasHighConfidenceKB && shouldWebSearch(message)) {
     const searchQuery = extractSearchQuery(message);
     console.log("[agent/chat] 检测到需要联网搜索，关键词:", searchQuery);
     const searchResult = await executeWebSearch(searchQuery, 5);
@@ -1135,7 +1262,7 @@ async function detectAndExecuteTools(message: string, agentInfo: any): Promise<{
       message: `检测到${hasCollaborationKeyword ? "协作" : "复杂"}任务，启动多智能体协作模式`,
     });
 
-    return { results, hasToolCall: true, webSearchResult };
+    return { results, hasToolCall: true, webSearchResult, knowledgeBaseResults };
   }
 
   // 定时/自动化任务检测 —— 支持"每天定点推送"、"定时执行"等场景
@@ -1633,7 +1760,7 @@ async function detectAndExecuteTools(message: string, agentInfo: any): Promise<{
     }
   }
 
-  return { results, hasToolCall: results.length > 0, webSearchResult };
+  return { results, hasToolCall: results.length > 0, webSearchResult, knowledgeBaseResults };
 }
 
 // ================================================================
@@ -1870,6 +1997,15 @@ export async function POST(request: NextRequest) {
                   }
                   if (r.agent) return `- 创建智能体: ${r.agent.name} (角色: ${r.agent.role})`;
                   if (r.knowledgeBases) return `- 查询到 ${r.count} 个知识库`;
+                  // 知识库检索结果
+                  if (r.type === "knowledge_base" && r.results) {
+                    const kbResults = r.results.slice(0, 3).map((item: any, idx: number) => {
+                      const content = item.fullContent || item.content || "";
+                      const displayContent = content.length > 1500 ? content.substring(0, 1500) + "..." : content;
+                      return `  ${idx + 1}. 文档：${item.title}\n     相关度：${(item.similarity * 100).toFixed(0)}%\n     内容：${displayContent}`;
+                    }).join("\n\n");
+                    return `- 知识库检索结果 (${r.count} 条，请优先基于这些内容回答问题):\n${kbResults}`;
+                  }
                   if (r.info) return `- [自动处理] ${r.message}`;
                   // 联网搜索结果
                   if (r.type === "web_search" && r.results) {

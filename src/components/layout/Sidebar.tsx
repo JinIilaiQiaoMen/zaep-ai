@@ -43,7 +43,7 @@ import {
   Receipt,
   DatabaseZap,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -73,6 +73,7 @@ const navigation: NavItem[] = [
       { title: "对话面板", href: "/agent-console/chat", icon: MessageSquare },
       { title: "Agent管理", href: "/agent-console/agents", icon: Users },
       { title: "任务管理", href: "/agent-console/tasks", icon: ClipboardList },
+      { title: "工作流创作", href: "/agent-console/workflow-studio", icon: GitBranch },
       { title: "工作流监控", href: "/agent-console/workflows", icon: Activity },
       { title: "多智能体协作", href: "/agent-console/collaboration", icon: Users },
     ],
@@ -87,6 +88,7 @@ const navigation: NavItem[] = [
       { title: "产品报价", href: "/trade/products", icon: ShoppingCart },
       { title: "订单管理", href: "/trade/orders", icon: ClipboardList },
       { title: "供应商", href: "/trade/suppliers", icon: Warehouse },
+      { title: "供应链智能", href: "/trade/supply-chain", icon: Truck },
       { title: "邮件看板", href: "/trade/emails", icon: Mail },
       { title: "智能背调", href: "/trade/due-diligence", icon: FileText },
       { title: "批量客户搜索", href: "/trade/batch-search", icon: Globe },
@@ -128,7 +130,6 @@ const navigation: NavItem[] = [
     children: [
       { title: "知识库管理", href: "/support/knowledge", icon: BookOpen },
       { title: "账号链接", href: "/support/accounts", icon: Link2 },
-      { title: "工作流创作", href: "/support/workflows", icon: GitBranch },
       { title: "系统监控", href: "/support/monitoring", icon: Activity },
       { title: "数据治理", href: "/support/governance", icon: Database },
       { title: "合规审核", href: "/support/compliance", icon: Shield },
@@ -154,7 +155,16 @@ interface SidebarProps {
 
 export function Sidebar({ className }: SidebarProps) {
   const pathname = usePathname();
-  const [openItems, setOpenItems] = useState<string[]>([]);
+
+  const isActive = (href: string) => pathname === href;
+  const isChildActive = (children?: NavItem[]) =>
+    children?.some((child) => child.href && pathname.startsWith(child.href));
+
+  const initialOpenItems = navigation
+    .filter((item) => item.children && isChildActive(item.children))
+    .map((item) => item.title);
+
+  const [openItems, setOpenItems] = useState<string[]>(initialOpenItems);
 
   const toggleItem = (title: string) => {
     setOpenItems((prev) =>
@@ -164,9 +174,13 @@ export function Sidebar({ className }: SidebarProps) {
     );
   };
 
-  const isActive = (href: string) => pathname === href;
-  const isChildActive = (children?: NavItem[]) =>
-    children?.some((child) => child.href && pathname.startsWith(child.href));
+  useEffect(() => {
+    navigation.forEach((item) => {
+      if (item.children && isChildActive(item.children) && !openItems.includes(item.title)) {
+        setOpenItems((prev) => [...prev, item.title]);
+      }
+    });
+  }, [pathname]);
 
   return (
     <div className={cn("flex h-full w-64 flex-col border-r border-border bg-card", className)}>
@@ -188,7 +202,7 @@ export function Sidebar({ className }: SidebarProps) {
             <div key={item.title}>
               {item.children ? (
                 <Collapsible
-                  open={openItems.includes(item.title) || isChildActive(item.children)}
+                  open={openItems.includes(item.title)}
                   onOpenChange={() => toggleItem(item.title)}
                 >
                   <CollapsibleTrigger asChild>
@@ -203,7 +217,7 @@ export function Sidebar({ className }: SidebarProps) {
                     >
                       <item.icon className={cn("h-4 w-4", isChildActive(item.children) && "text-primary")} />
                       <span className="flex-1 text-left">{item.title}</span>
-                      {openItems.includes(item.title) || isChildActive(item.children) ? (
+                      {openItems.includes(item.title) ? (
                         <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                       ) : (
                         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />

@@ -7,6 +7,8 @@ import {
   likeXHSComment,
   CommentNotification,
 } from '@/lib/xiaohongshu-automation';
+import { LLMClient } from '@/lib/llm-client';
+import { getActiveLLMConfig } from '@/lib/model-registry';
 
 /**
  * 将cookie转换为字符串格式
@@ -59,10 +61,8 @@ export async function POST(request: NextRequest) {
 
     switch (action) {
       case 'fetchComments': {
-// // console.log('[XHS Auto] 开始获取评论通知...');
         const comments = await fetchXHSComments(cookieString);
         
-        // 更新同步时间
         await updateAccountLastSync(account.id);
         
         return NextResponse.json({
@@ -70,6 +70,8 @@ export async function POST(request: NextRequest) {
           comments,
           count: comments.length,
           accountName: account.accountName,
+          hasNoteId: comments.some(c => c.noteId),
+          hasCommentId: comments.some(c => c.commentId),
         });
       }
 
@@ -120,10 +122,85 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      case 'autoReply': {
-        // 自动回复所有未回复的评论
-// // console.log('[XHS Auto] 开始自动回复所有评论...');
+      case 'generateReply': {
+        const { comment, useAI, personality, customInstructions } = body;
         
+        if (!comment) {
+          return NextResponse.json({
+            success: false,
+            error: '缺少评论信息',
+          }, { status: 400 });
+        }
+
+        if (useAI !== false) {
+          try {
+            const llmConfig = getActiveLLMConfig();
+            const llmClient = new LLMClient(llmConfig);
+            
+            const fakeNotification: CommentNotification = {
+              id: comment.id || 'temp',
+              commentId: comment.commentId || '',
+              noteId: comment.noteId || '',
+              noteTitle: comment.noteTitle || '',
+              commentContent: comment.commentContent || '',
+              userName: comment.userName || '用户',
+              isRead: false,
+              isReplied: false,
+              commentTime: new Date().toISOString(),
+            };
+            
+            const reply = await generateAIReply(llmClient, fakeNotification, personality || 'friendly', customInstructions || '');
+            
+            return NextResponse.json({
+              success: true,
+              reply,
+              aiGenerated: true,
+            });
+          } catch (aiError) {
+            console.warn('[XHS Auto] AI生成回复失败，使用模板回复:', aiError);
+            const fakeNotification: CommentNotification = {
+              id: comment.id || 'temp',
+              commentId: comment.commentId || '',
+              noteId: comment.noteId || '',
+              noteTitle: comment.noteTitle || '',
+              commentContent: comment.commentContent || '',
+              userName: comment.userName || '用户',
+              isRead: false,
+              isReplied: false,
+              commentTime: new Date().toISOString(),
+            };
+            const reply = generateAutoReply(fakeNotification, autoReplyContent);
+            
+            return NextResponse.json({
+              success: true,
+              reply,
+              aiGenerated: false,
+              warning: 'AI生成失败，使用模板回复',
+            });
+          }
+        } else {
+          const fakeNotification: CommentNotification = {
+            id: comment.id || 'temp',
+            commentId: comment.commentId || '',
+            noteId: comment.noteId || '',
+            noteTitle: comment.noteTitle || '',
+            commentContent: comment.commentContent || '',
+            userName: comment.userName || '用户',
+            isRead: false,
+            isReplied: false,
+            commentTime: new Date().toISOString(),
+          };
+          const reply = generateAutoReply(fakeNotification, autoReplyContent);
+          
+          return NextResponse.json({
+            success: true,
+            reply,
+            aiGenerated: false,
+          });
+        }
+      }
+
+      case 'autoReply': {
         const automation = new XiaohongshuAutomation(cookieString);
         try {
           await automation.init();
@@ -138,24 +215,56 @@ export async function POST(request: NextRequest) {
 
           const comments = await automation.fetchCommentNotifications();
           const results: any[] = [];
+          const useAI = body.useAI !== false;
+          const personality = body.personality || 'friendly';
+          const customInstructions = body.customInstructions || '';
+
+          let llmClient: LLMClient | null = null;
+          if (useAI) {
+            try {
+              const llmConfig = getActiveLLMConfig();
+              llmClient = new LLMClient(llmConfig);
+            } catch (e) {
+              console.warn('[XHS Auto] LLM初始化失败，使用模板回复:', e);
+            }
+          }
 
           for (const comment of comments) {
             if (!comment.isReplied) {
-              // 使用AI或模板生成回复
-              const replyContent = generateAutoReply(comment, autoReplyContent);
-              const result = await automation.replyToComment(
-                comment.noteId,
-                comment.commentId,
-                replyContent
-              );
+              let replyContent: string;
+              
+              if (useAI && llmClient) {
+                try {
+                  replyContent = await generateAIReply(llmClient, comment, personality, customInstructions);
+                } catch (aiError) {
+                  console.warn('[XHS Auto] AI生成回复失败，使用模板回复:', aiError);
+                  replyContent = generateAutoReply(comment, autoReplyContent);
+                }
+              } else {
+                replyContent = generateAutoReply(comment, autoReplyContent);
+              }
+              
+              let result: any;
+              if (comment.noteId) {
+                result = await automation.replyToComment(
+                  comment.noteId,
+                  comment.commentId,
+                  replyContent
+                );
+              } else {
+                result = await automation.replyFromNotification(replyContent);
+              }
               results.push({
                 commentId: comment.id,
+                userName: comment.userName,
+                commentContent: comment.commentContent,
+                replyContent,
+                aiGenerated: useAI && !!llmClient,
                 success: result.success,
                 message: result.message,
               });
 
-              // 添加延迟避免被封
-              await new Promise(resolve => setTimeout(resolve, 2000));
+              await new Promise(resolve => setTimeout(resolve, 2000 + Math.random() * 1000));
             }
           }
 
@@ -164,6 +273,9 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({
             success: true,
             message: `已处理 ${results.length} 条评论`,
+            totalComments: comments.length,
+            repliedCount: results.length,
+            aiGenerated: useAI && !!llmClient,
             results,
           });
         } finally {
@@ -235,13 +347,11 @@ export async function GET() {
  */
 function generateAutoReply(comment: CommentNotification, template?: string): string {
   if (template) {
-    // 替换模板中的变量
     return template
       .replace('{userName}', comment.userName || '亲')
       .replace('{content}', comment.commentContent.substring(0, 50));
   }
 
-  // 默认智能回复
   const replies = [
     `感谢您的关注和支持！如果您有任何问题，欢迎随时私信我～`,
     `谢谢您的评论！我们会持续为您带来更多优质内容✨`,
@@ -251,4 +361,60 @@ function generateAutoReply(comment: CommentNotification, template?: string): str
   ];
 
   return replies[Math.floor(Math.random() * replies.length)];
+}
+
+/**
+ * 使用AI生成智能回复
+ */
+async function generateAIReply(
+  llmClient: LLMClient,
+  comment: CommentNotification,
+  personality: string = 'friendly',
+  customInstructions: string = ''
+): Promise<string> {
+  const personalityPrompts: Record<string, string> = {
+    friendly: '亲切友好，像朋友一样聊天，使用表情符号',
+    professional: '专业正式，提供有价值的信息和建议',
+    humorous: '幽默风趣，轻松活泼',
+    warm: '温暖贴心，关心用户感受',
+    concise: '简洁明了，直击要点',
+  };
+
+  const systemPrompt = `你是小红书账号的智能客服助手，负责回复用户的评论。
+
+回复要求：
+1. 风格：${personalityPrompts[personality] || personalityPrompts.friendly}
+2. 字数：控制在30-80字之间
+3. 语言：自然流畅的中文，符合小红书社区氛围
+4. 禁止：不要提及你是AI，不要暴露助手身份
+5. 目的：增强用户互动，提升用户体验，引导进一步交流
+
+${customInstructions ? `额外要求：${customInstructions}` : ''}
+
+请根据用户评论内容，生成一条自然、合适的回复。`;
+
+  const userPrompt = `笔记标题：${comment.noteTitle || '未知'}
+用户名：${comment.userName || '用户'}
+用户评论：${comment.commentContent}
+
+请生成一条回复：`;
+
+  const response = await llmClient.chat([
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: userPrompt },
+  ]);
+
+  let reply = response.content.trim();
+  
+  reply = reply.replace(/^["'「」""']|["'「」""']$/g, '');
+  
+  if (reply.length > 100) {
+    reply = reply.substring(0, 97) + '...';
+  }
+  
+  if (!reply) {
+    throw new Error('AI生成的回复为空');
+  }
+  
+  return reply;
 }

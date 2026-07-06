@@ -196,9 +196,17 @@ export async function POST(request: NextRequest) {
     ensureDataDir();
     
     const formData = await request.formData();
-    const files = formData.getAll("files") as File[];
+    let files = formData.getAll("files") as File[];
+    if (files.length === 0) {
+      const singleFile = formData.get("file") as File | null;
+      if (singleFile) {
+        files = [singleFile];
+      }
+    }
     const knowledgeBaseId = formData.get("knowledgeBaseId") as string || "kb_default";
+    const tableName = formData.get("tableName") as string || "coze_doc_knowledge";
     const uploadedBy = formData.get("uploadedBy") as string || "user";
+    const documentName = formData.get("documentName") as string || "";
 
     if (!files || files.length === 0) {
       return NextResponse.json({ error: "请上传文件" }, { status: 400 });
@@ -275,13 +283,15 @@ export async function POST(request: NextRequest) {
         const totalChunks = chunks.length;
         const docRecord = {
           id: fileId,
-          name: fileName.replace(/\.[^/.]+$/, ""),
+          name: documentName || fileName.replace(/\.[^/.]+$/, ""),
           fileName,
           filePath,
           fileType: fileExtension,
           fileSize: file.size,
-          content: content.substring(0, 1000), // 保存前1000字符作为预览
-          fullContent: content, // 保存完整内容
+          size: file.size,
+          tableName,
+          content: content.substring(0, 1000),
+          fullContent: content,
           totalChunks,
           vectorizedChunks: vectorizedCount,
           knowledgeBaseId,

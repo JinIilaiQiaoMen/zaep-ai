@@ -45,7 +45,8 @@ export default function UploadPage() {
       const res = await fetch("/api/knowledge-bases");
       if (!res.ok) throw new Error("获取知识库信息失败");
       const data = await res.json();
-      const kb = Array.isArray(data) ? data.find((k: any) => k.id === id) : null;
+      const kbList = data.data || (Array.isArray(data) ? data : []);
+      const kb = kbList.find((k: any) => k.id === id);
       setKnowledgeBase(kb || null);
     } catch (error: any) {
       toast.error(error.message || "获取知识库信息失败");

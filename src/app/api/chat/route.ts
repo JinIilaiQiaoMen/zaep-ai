@@ -4,6 +4,8 @@ import { conversationManager } from "@/storage/database";
 import { knowledgeBaseManager } from "@/storage/database";
 import { taskDeliverableManager } from "@/storage/database";
 import { LLMClient, createLLMClient } from "@/lib/llm-client";
+import fs from "fs";
+import path from "path";
 
 /**
  * POST /api/chat - 与智能体对话（流式输出）
@@ -148,6 +150,62 @@ export async function POST(request: NextRequest) {
 
     // 添加当前用户消息
     messages.push({ role: "user", content: message });
+
+    // 知识库检索：在生成回复前先检索相关知识
+    let knowledgeContext = "";
+    try {
+      const DOCUMENTS_FILE = path.join(process.cwd(), "data", "knowledge_documents.json");
+      
+      // 读取所有文档
+      let allDocs: any[] = [];
+      try {
+        if (fs.existsSync(DOCUMENTS_FILE)) {
+          allDocs = JSON.parse(fs.readFileSync(DOCUMENTS_FILE, "utf-8"));
+        }
+      } catch (e) {
+        console.error("[Chat] Read knowledge docs error:", e);
+      }
+      
+      // 筛选相关文档（简单关键词匹配）
+      const lowerMessage = message.toLowerCase();
+      const relevantDocs = allDocs
+        .filter((doc: any) => {
+          const fileName = (doc.fileName || doc.name || "").toLowerCase();
+          const content = (doc.fullContent || doc.content || "").toLowerCase();
+          return fileName.includes(lowerMessage) || content.includes(lowerMessage);
+        })
+        .map((doc: any) => {
+          // 计算简单匹配分数
+          const fileName = (doc.fileName || doc.name || "").toLowerCase();
+          const content = (doc.fullContent || doc.content || "").toLowerCase();
+          let score = 0;
+          if (fileName.includes(lowerMessage)) score += 50;
+          const occurrences = content.split(lowerMessage).length - 1;
+          score += Math.min(occurrences * 10, 50);
+          return { ...doc, _score: score };
+        })
+        .sort((a: any, b: any) => b._score - a._score)
+        .slice(0, 5);
+
+      // 构建知识库上下文
+      if (relevantDocs.length > 0) {
+        knowledgeContext = "\n\n【知识库检索结果】\n以下是从公司知识库中检索到的相关内容，请优先参考这些信息回答问题：\n";
+        relevantDocs.forEach((doc: any, idx: number) => {
+          const content = doc.fullContent || doc.content || '';
+          knowledgeContext += `\n[文档${idx + 1}] ${doc.fileName || '未知文档'}（匹配度: ${doc._score}分）\n`;
+          knowledgeContext += `内容：${content.substring(0, 1000)}\n`;
+        });
+        knowledgeContext += "\n请基于以上知识库内容回答用户问题。如果知识库内容足以回答问题，直接基于知识库回答，不需要使用联网搜索。如果知识库内容不足以回答问题，再考虑使用联网搜索补充。\n";
+        
+        // 将知识库内容插入到用户消息之前的系统提示中
+        messages.splice(messages.length - 1, 0, {
+          role: "system",
+          content: knowledgeContext,
+        });
+      }
+    } catch (kbError) {
+      console.error("[Chat] Knowledge base search failed:", kbError);
+    }
 
     // 创建流式响应
     const stream = new ReadableStream({

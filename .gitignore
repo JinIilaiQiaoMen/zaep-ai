@@ -113,6 +113,16 @@ data/*.db-wal
 data/secrets*.json
 data/private*.json
 
+# 用户数据（不上传到开源仓库）
+data/*.json
+data/test-files/
+data/uploads/
+data/exports/
+
+# 保留示例文件
+!data/agent_skills/
+!data/.gitkeep
+
 # 工作产物与临时数据
 .workbuddy/
 docs/.to-delete/
@@ -141,6 +151,7 @@ bing_search.html
 
 # 临时数据文件
 search_result.json
+tmp/
 
 # agent-browser 临时产物
 .agent-browser/
