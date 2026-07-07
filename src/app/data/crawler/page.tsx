@@ -886,14 +886,14 @@ export default function DataCenterPage() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="__none__">不使用账号</SelectItem>
-                          {accounts.filter(a => a.cookies).map((account) => (
+                          {accounts.filter(a => (a as any).hasCookies).map((account) => (
                             <SelectItem key={account.id} value={account.id}>
                               {account.accountName} ({account.platform})
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                      {accounts.filter(a => a.cookies).length === 0 && (
+                      {accounts.filter(a => (a as any).hasCookies).length === 0 && (
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
                           <Key className="h-3 w-3" />
                           暂无可用账号，

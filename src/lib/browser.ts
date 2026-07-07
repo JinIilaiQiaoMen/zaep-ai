@@ -190,20 +190,16 @@ function getDefaultUserAgent(): string {
  */
 async function injectStealthScripts(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    // 隐藏 webdriver 标志
     Object.defineProperty(navigator, 'webdriver', { get: () => false });
 
-    // 伪装 Chrome 对象
     (window as any).chrome = { runtime: {} };
 
-    // 伪装 permissions
     const originalQuery = window.navigator.permissions.query;
     (window.navigator.permissions as any).query = (parameters: any) =>
       parameters.name === 'notifications'
         ? Promise.resolve({ state: Notification.permission } as PermissionStatus)
         : originalQuery(parameters);
 
-    // 隐藏自动化特征
     Object.defineProperty(navigator, 'plugins', {
       get: () => [1, 2, 3, 4, 5],
     });
@@ -211,6 +207,49 @@ async function injectStealthScripts(page: Page): Promise<void> {
     Object.defineProperty(navigator, 'languages', {
       get: () => ['zh-CN', 'zh', 'en'],
     });
+
+    Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 });
+
+    Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
+
+    Object.defineProperty(screen, 'width', { get: () => 1920 });
+    Object.defineProperty(screen, 'height', { get: () => 1080 });
+    Object.defineProperty(screen, 'availWidth', { get: () => 1920 });
+    Object.defineProperty(screen, 'availHeight', { get: () => 1040 });
+
+    delete (window as any).__proto__['chrome'];
+    (window as any).chrome = {
+      runtime: {
+        connect: () => ({}),
+        sendMessage: () => ({}),
+        onMessage: { addListener: () => {}, removeListener: () => {} },
+        onConnect: { addListener: () => {}, removeListener: () => {} },
+        id: 'test-id',
+      },
+      storage: {
+        local: { get: () => Promise.resolve({}), set: () => Promise.resolve() },
+      },
+    };
+
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type: string, listener: any, options?: any) {
+      if (type === 'beforeunload' || type === 'unload') return;
+      return originalAddEventListener.call(this, type, listener, options);
+    };
+  });
+
+  await page.evaluate(() => {
+    const originalFunction = Function.prototype.toString;
+    Function.prototype.toString = function () {
+      if (this.name === 'bound ' || this.name === 'asyncBound ') {
+        return originalFunction.call(this);
+      }
+      const str = originalFunction.call(this);
+      if (str.includes('native code')) {
+        return str;
+      }
+      return str;
+    };
   });
 }
 

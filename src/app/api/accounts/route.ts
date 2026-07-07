@@ -111,7 +111,7 @@ function sanitizeAccount(account: PlatformAccount, includeSensitive: boolean = f
     return account;
   }
   
-  const sanitized: Partial<PlatformAccount> = {};
+  const sanitized: Partial<PlatformAccount> & { hasCookies?: boolean; hasToken?: boolean } = {};
   const allowedFields: (keyof PlatformAccount)[] = [
     'id', 'platform', 'accountName', 'accountId', 'status',
     'permissions', 'lastUsedAt', 'lastSyncAt', 'autoSync',
@@ -123,6 +123,9 @@ function sanitizeAccount(account: PlatformAccount, includeSensitive: boolean = f
       (sanitized as Record<string, any>)[field] = account[field];
     }
   }
+  
+  sanitized.hasCookies = !!(account.cookies || (account.cookiesJson && account.cookiesJson.length > 0));
+  sanitized.hasToken = !!account.token;
   
   return sanitized;
 }

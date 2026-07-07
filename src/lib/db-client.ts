@@ -668,10 +668,27 @@ function initTables(database: Database.Database) {
       status TEXT DEFAULT 'pending',
       assigned_agent_id TEXT,
       created_by TEXT,
+      metadata TEXT DEFAULT '{}',
+      completed_at TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  try {
+    const cols = database.pragma("table_info(tasks)");
+    const colNames = cols.map((c: any) => c.name);
+    if (!colNames.includes('metadata')) {
+      database.exec("ALTER TABLE tasks ADD COLUMN metadata TEXT DEFAULT '{}'");
+      console.log("[db-client] Added metadata column to tasks table");
+    }
+    if (!colNames.includes('completed_at')) {
+      database.exec("ALTER TABLE tasks ADD COLUMN completed_at TEXT");
+      console.log("[db-client] Added completed_at column to tasks table");
+    }
+  } catch (e) {
+    console.warn("[db-client] Failed to migrate tasks table:", e);
+  }
 
   database.exec(`
     CREATE TABLE IF NOT EXISTS workflows (
@@ -741,13 +758,65 @@ function initTables(database: Database.Database) {
   database.exec(`
     CREATE TABLE IF NOT EXISTS crawler_tasks (
       id TEXT PRIMARY KEY,
-      url TEXT,
-      status TEXT DEFAULT 'pending',
-      result TEXT,
-      createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
-      updatedAt TEXT DEFAULT CURRENT_TIMESTAMP
+      name TEXT NOT NULL,
+      target_url TEXT NOT NULL,
+      task_type TEXT NOT NULL DEFAULT 'article',
+      status TEXT NOT NULL DEFAULT 'pending',
+      config TEXT DEFAULT '{}',
+      result_count INTEGER DEFAULT 0,
+      error TEXT,
+      created_by TEXT NOT NULL DEFAULT 'system',
+      started_at TEXT,
+      completed_at TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS crawler_results (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL,
+      url TEXT NOT NULL,
+      title TEXT,
+      content TEXT,
+      data TEXT DEFAULT '{}',
+      images TEXT DEFAULT '[]',
+      metadata TEXT DEFAULT '{}',
+      crawled_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  try {
+    const cols = database.pragma("table_info(crawler_tasks)");
+    const colNames = cols.map((c: any) => c.name);
+    if (!colNames.includes('name')) {
+      database.exec(`
+        CREATE TABLE IF NOT EXISTS crawler_tasks_new (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          target_url TEXT NOT NULL,
+          task_type TEXT NOT NULL DEFAULT 'article',
+          status TEXT NOT NULL DEFAULT 'pending',
+          config TEXT DEFAULT '{}',
+          result_count INTEGER DEFAULT 0,
+          error TEXT,
+          created_by TEXT NOT NULL DEFAULT 'system',
+          started_at TEXT,
+          completed_at TEXT,
+          created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+          updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT INTO crawler_tasks_new (id, target_url, status, created_at, updated_at)
+        SELECT id, COALESCE(url, ''), status, createdAt, updatedAt FROM crawler_tasks;
+        DROP TABLE crawler_tasks;
+        ALTER TABLE crawler_tasks_new RENAME TO crawler_tasks;
+      `);
+      console.log("[db-client] Migrated crawler_tasks table to new schema");
+    }
+  } catch (e) {
+    console.warn("[db-client] Failed to migrate crawler_tasks:", e);
+  }
 
   database.exec(`
     CREATE TABLE IF NOT EXISTS departments (

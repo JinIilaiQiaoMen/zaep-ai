@@ -1,27 +1,83 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  crawlerTasks,
-  crawlerResults,
-  insertCrawlerTaskSchema,
-  insertCrawlerResultSchema,
-  platformAccounts,
-} from "@/storage/database/shared/schema";
-import { eq, desc, count } from "drizzle-orm";
-import * as schema from "@/storage/database/shared/schema";
-import { getDbInstance } from "@/storage/database";
+import { getDb } from "@/lib/coze-compat";
 
-let db: any = null;
+let dbPromise: Promise<any> | null = null;
 
 async function getDatabase() {
-  if (db) return db;
-  
-  try {
-    db = await getDbInstance();
-    return db;
-  } catch (error) {
-    console.error("[Crawler] Failed to initialize database:", error);
-    throw error;
+  if (!dbPromise) {
+    dbPromise = getDb(null as any);
   }
+  return dbPromise;
+}
+
+function generateId() {
+  return `crawl_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+}
+
+function rowToTask(row: any): any {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    targetUrl: row.target_url,
+    taskType: row.task_type,
+    status: row.status,
+    config: row.config ? (typeof row.config === 'string' ? JSON.parse(row.config) : row.config) : {},
+    resultCount: row.result_count || 0,
+    error: row.error,
+    createdBy: row.created_by,
+    startedAt: row.started_at,
+    completedAt: row.completed_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function rowToResult(row: any): any {
+  if (!row) return null;
+  return {
+    id: row.id,
+    taskId: row.task_id,
+    url: row.url,
+    title: row.title,
+    content: row.content,
+    data: row.data ? (typeof row.data === 'string' ? JSON.parse(row.data) : row.data) : {},
+    images: row.images ? (typeof row.images === 'string' ? JSON.parse(row.images) : row.images) : [],
+    metadata: row.metadata ? (typeof row.metadata === 'string' ? JSON.parse(row.metadata) : row.metadata) : {},
+    crawledAt: row.crawled_at,
+  };
+}
+
+function taskToRow(task: any): any {
+  return {
+    id: task.id,
+    name: task.name,
+    target_url: task.targetUrl,
+    task_type: task.taskType,
+    status: task.status,
+    config: JSON.stringify(task.config || {}),
+    result_count: task.resultCount || 0,
+    error: task.error,
+    created_by: task.createdBy || 'system',
+    started_at: task.startedAt,
+    completed_at: task.completedAt,
+    created_at: task.createdAt || new Date().toISOString(),
+    updated_at: task.updatedAt || new Date().toISOString(),
+  };
+}
+
+function resultToRow(result: any): any {
+  return {
+    id: result.id,
+    task_id: result.taskId,
+    url: result.url,
+    title: result.title,
+    content: result.content,
+    data: JSON.stringify(result.data || {}),
+    images: JSON.stringify(result.images || []),
+    metadata: JSON.stringify(result.metadata || {}),
+    crawled_at: result.crawledAt || new Date().toISOString(),
+  };
 }
 
 async function getPlaywright() {
@@ -34,32 +90,35 @@ async function getPlaywright() {
   }
 }
 
-// ==========================================
-// GET /api/crawler - 获取采集任务列表
-// ==========================================
 export async function GET(request: NextRequest) {
   try {
-    const database = await getDatabase();
+    const db = await getDatabase();
     const searchParams = request.nextUrl.searchParams;
     const status = searchParams.get("status");
     const taskType = searchParams.get("taskType");
     const limit = parseInt(searchParams.get("limit") || "20");
     const offset = parseInt(searchParams.get("offset") || "0");
 
-    let query = database.select().from(crawlerTasks).orderBy(desc(crawlerTasks.createdAt));
+    const where: any = {};
+    if (status) where.status = status;
+    if (taskType) where.task_type = taskType;
 
-    if (status) {
-      query = query.where(eq(crawlerTasks.status, status)) as any;
+    let query = db
+      .select()
+      .from("crawler_tasks")
+      .orderBy({ created_at: 'desc' })
+      .limit(limit)
+      .offset(offset);
+
+    if (Object.keys(where).length > 0) {
+      query = query.where(where);
     }
 
-    if (taskType) {
-      query = query.where(eq(crawlerTasks.taskType, taskType)) as any;
-    }
+    const rows = await query;
+    const tasks = rows.map(rowToTask);
 
-    const tasks = await query.limit(limit).offset(offset);
-
-    const totalResult = await database.select({ count: count() }).from(crawlerTasks);
-    const total = totalResult[0]?.count || 0;
+    const countResult = await db.prepare("SELECT COUNT(*) as count FROM crawler_tasks").get();
+    const total = countResult?.count || 0;
 
     return NextResponse.json({
       success: true,
@@ -79,23 +138,20 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// ==========================================
-// POST /api/crawler - 创建并执行采集任务
-// ==========================================
 export async function POST(request: NextRequest) {
   try {
-    const database = await getDatabase();
+    const db = await getDatabase();
     const body = await request.json();
     const { action, taskId, targetUrl, taskType, config, name } = body;
 
     if (action === "getTask" && taskId) {
-      const task = await database
+      const row = await db
         .select()
-        .from(crawlerTasks)
-        .where(eq(crawlerTasks.id, taskId))
+        .from("crawler_tasks")
+        .where({ id: taskId })
         .limit(1);
 
-      if (!task[0]) {
+      if (!row[0]) {
         return NextResponse.json(
           { success: false, error: "任务不存在" },
           { status: 404 }
@@ -104,16 +160,18 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        data: task[0],
+        data: rowToTask(row[0]),
       });
     }
 
     if (action === "export" && taskId) {
-      const results = await database
+      const resultRows = await db
         .select()
-        .from(crawlerResults)
-        .where(eq(crawlerResults.taskId, taskId))
-        .orderBy(desc(crawlerResults.crawledAt));
+        .from("crawler_results")
+        .where({ task_id: taskId })
+        .orderBy({ crawled_at: 'desc' });
+
+      const results = resultRows.map(rowToResult);
 
       if (results.length === 0) {
         return NextResponse.json(
@@ -146,12 +204,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "getResults" && taskId) {
-      const results = await database
+      const resultRows = await db
         .select()
-        .from(crawlerResults)
-        .where(eq(crawlerResults.taskId, taskId))
-        .orderBy(desc(crawlerResults.crawledAt))
+        .from("crawler_results")
+        .where({ task_id: taskId })
+        .orderBy({ crawled_at: 'desc' })
         .limit(100);
+
+      const results = resultRows.map(rowToResult);
 
       return NextResponse.json({
         success: true,
@@ -168,39 +228,72 @@ export async function POST(request: NextRequest) {
 
     let accountInfo = null;
     if (config?.accountId) {
-      const accounts = await database
+      const accountRows = await db
         .select()
-        .from(platformAccounts)
-        .where(eq(platformAccounts.id, config.accountId))
+        .from("platform_accounts")
+        .where({ id: config.accountId })
         .limit(1);
       
-      if (accounts[0]) {
-        accountInfo = accounts[0];
-        await database
-          .update(platformAccounts)
-          .set({ lastUsedAt: new Date() })
-          .where(eq(platformAccounts.id, config.accountId));
+      if (accountRows[0]) {
+        accountInfo = {
+          id: accountRows[0].id,
+          platform: accountRows[0].platform,
+          accountName: accountRows[0].account_name,
+          cookies: accountRows[0].cookies,
+          cookiesJson: accountRows[0].cookies_json ? (
+            typeof accountRows[0].cookies_json === 'string' 
+              ? JSON.parse(accountRows[0].cookies_json) 
+              : accountRows[0].cookies_json
+          ) : undefined,
+          metadata: accountRows[0].metadata ? (
+            typeof accountRows[0].metadata === 'string'
+              ? JSON.parse(accountRows[0].metadata)
+              : accountRows[0].metadata
+          ) : undefined,
+        };
+        await db
+          .prepare("UPDATE platform_accounts SET last_used_at = ? WHERE id = ?")
+          .run(new Date().toISOString(), config.accountId);
       }
     }
 
-    const taskData = insertCrawlerTaskSchema.parse({
+    const taskIdNew = generateId();
+    const taskData = {
+      id: taskIdNew,
       name: name || `${taskType}采集-${new Date().toLocaleString()}`,
       targetUrl,
       taskType,
       status: "pending",
       config: config || {},
       createdBy: "system",
-    });
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
 
-    const [task] = await database.insert(crawlerTasks).values(taskData).returning();
+    const taskRow = taskToRow(taskData);
+    await db.prepare(`
+      INSERT INTO crawler_tasks (id, name, target_url, task_type, status, config, result_count, created_by, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      taskRow.id,
+      taskRow.name,
+      taskRow.target_url,
+      taskRow.task_type,
+      taskRow.status,
+      taskRow.config,
+      taskRow.result_count,
+      taskRow.created_by,
+      taskRow.created_at,
+      taskRow.updated_at
+    );
 
-    executeCrawlTask(task.id, targetUrl, taskType, config || {}, accountInfo).catch((error) => {
-      console.error(`Crawl task ${task.id} failed:`, error);
+    executeCrawlTask(taskIdNew, targetUrl, taskType, config || {}, accountInfo).catch((error) => {
+      console.error(`Crawl task ${taskIdNew} failed:`, error);
     });
 
     return NextResponse.json({
       success: true,
-      data: task,
+      data: taskData,
       message: "采集任务已创建并开始执行",
       accountUsed: accountInfo ? {
         id: accountInfo.id,
@@ -217,9 +310,6 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// ==========================================
-// 执行采集任务
-// ==========================================
 async function executeCrawlTask(
   taskId: string,
   targetUrl: string,
@@ -227,13 +317,12 @@ async function executeCrawlTask(
   config: any,
   accountInfo: any = null
 ) {
-  const database = await getDatabase();
+  const db = await getDatabase();
 
   try {
-    await database
-      .update(crawlerTasks)
-      .set({ status: "running", startedAt: new Date() })
-      .where(eq(crawlerTasks.id, taskId));
+    await db.prepare(
+      "UPDATE crawler_tasks SET status = ?, started_at = ?, updated_at = ? WHERE id = ?"
+    ).run("running", new Date().toISOString(), new Date().toISOString(), taskId);
 
     let results: any[] = [];
 
@@ -282,8 +371,15 @@ async function executeCrawlTask(
     }
 
     if (results.length > 0) {
-      const resultData = results.map((r: any) =>
-        insertCrawlerResultSchema.parse({
+      const insertStmt = db.prepare(`
+        INSERT INTO crawler_results (id, task_id, url, title, content, data, images, metadata, crawled_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      for (const r of results) {
+        const resultId = `res_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+        const resultData = {
+          id: resultId,
           taskId,
           url: r.url || targetUrl,
           title: r.title,
@@ -291,37 +387,35 @@ async function executeCrawlTask(
           data: r.data || {},
           images: r.images || [],
           metadata: r.metadata || {},
-        })
-      );
-
-      await database.insert(crawlerResults).values(resultData);
+          crawledAt: new Date().toISOString(),
+        };
+        const row = resultToRow(resultData);
+        insertStmt.run(
+          row.id,
+          row.task_id,
+          row.url,
+          row.title,
+          row.content,
+          row.data,
+          row.images,
+          row.metadata,
+          row.crawled_at
+        );
+      }
     }
 
-    await database
-      .update(crawlerTasks)
-      .set({
-        status: "completed",
-        resultCount: results.length,
-        completedAt: new Date(),
-      })
-      .where(eq(crawlerTasks.id, taskId));
+    await db.prepare(
+      "UPDATE crawler_tasks SET status = ?, result_count = ?, completed_at = ?, updated_at = ? WHERE id = ?"
+    ).run("completed", results.length, new Date().toISOString(), new Date().toISOString(), taskId);
   } catch (error: any) {
     console.error(`Crawl task ${taskId} error:`, error);
 
-    await database
-      .update(crawlerTasks)
-      .set({
-        status: "failed",
-        error: error.message || "采集失败",
-        completedAt: new Date(),
-      })
-      .where(eq(crawlerTasks.id, taskId));
+    await db.prepare(
+      "UPDATE crawler_tasks SET status = ?, error = ?, completed_at = ?, updated_at = ? WHERE id = ?"
+    ).run("failed", error.message || "采集失败", new Date().toISOString(), new Date().toISOString(), taskId);
   }
 }
 
-// ==========================================
-// 创建带反检测措施的浏览器实例
-// ==========================================
 async function createStealthBrowser(chromium: any, accountInfo: any = null) {
   const browser = await chromium.launch({
     headless: true,
@@ -405,9 +499,6 @@ async function createStealthBrowser(chromium: any, accountInfo: any = null) {
   return { browser, page };
 }
 
-// ==========================================
-// 解析 Cookie 字符串为 Playwright 格式
-// ==========================================
 function parseCookies(cookieString: string): Array<{name: string; value: string; domain: string; path: string}> {
   const cookies: Array<{name: string; value: string; domain: string; path: string}> = [];
   
@@ -446,9 +537,6 @@ function parseCookies(cookieString: string): Array<{name: string; value: string;
   return cookies;
 }
 
-// ==========================================
-// 检测是否为验证页面
-// ==========================================
 async function isVerificationPage(page: any): Promise<{ isVerify: boolean; type: string }> {
   const title = await page.title();
   const content = await page.content();
@@ -476,9 +564,6 @@ async function isVerificationPage(page: any): Promise<{ isVerify: boolean; type:
   return { isVerify: false, type: '' };
 }
 
-// ==========================================
-// 产品页面采集（带反检测）
-// ==========================================
 async function crawlProductPage(page: any, url: string, config: any) {
   await page.goto(url, { 
     waitUntil: "domcontentloaded",
@@ -553,9 +638,6 @@ async function crawlProductPage(page: any, url: string, config: any) {
   return results;
 }
 
-// ==========================================
-// 文章页面采集
-// ==========================================
 async function crawlArticlePage(page: any, url: string, config: any) {
   await page.goto(url, { 
     waitUntil: "domcontentloaded",
@@ -695,9 +777,6 @@ async function crawlArticlePage(page: any, url: string, config: any) {
   }
 }
 
-// ==========================================
-// 社交媒体页面采集
-// ==========================================
 async function crawlSocialPage(page: any, url: string, config: any) {
   await page.goto(url, { waitUntil: "networkidle" });
 
@@ -742,9 +821,6 @@ async function crawlSocialPage(page: any, url: string, config: any) {
   }));
 }
 
-// ==========================================
-// HTTP 备选采集
-// ==========================================
 async function crawlWithHttp(url: string, taskType: string, config: any, accountInfo: any = null) {
   try {
     const headers: Record<string, string> = {
@@ -847,9 +923,6 @@ async function crawlWithHttp(url: string, taskType: string, config: any, account
   }
 }
 
-// ==========================================
-// API端点采集
-// ==========================================
 async function crawlApiEndpoint(url: string, config: any) {
   try {
     const response = await fetch(url, {
@@ -895,9 +968,6 @@ async function crawlApiEndpoint(url: string, config: any) {
   }
 }
 
-// ==========================================
-// 通用页面采集
-// ==========================================
 async function crawlGenericPage(page: any, url: string, config: any) {
   await page.goto(url, { waitUntil: "networkidle" });
 
