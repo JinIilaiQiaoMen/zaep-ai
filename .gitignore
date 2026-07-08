@@ -125,7 +125,7 @@ data/exports/
 
 # 工作产物与临时数据
 .workbuddy/
-docs/.to-delete/
+docs/
 dogfood-output/
 web-qa-report/
 

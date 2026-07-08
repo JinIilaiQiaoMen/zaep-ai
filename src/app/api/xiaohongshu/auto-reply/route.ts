@@ -76,11 +76,22 @@ export async function POST(request: NextRequest) {
       }
 
       case 'replyComment': {
-        if (!noteId || !content) {
+        if (!content) {
           return NextResponse.json({
             success: false,
-            error: '缺少noteId或content参数',
+            error: '缺少回复内容参数',
           }, { status: 400 });
+        }
+
+        if (!noteId) {
+          const automation = new XiaohongshuAutomation(cookieString);
+          try {
+            await automation.init();
+            const result = await automation.replyFromNotification(content, body.userName, body.commentContent);
+            return NextResponse.json(result);
+          } finally {
+            await automation.close();
+          }
         }
 
 // // console.log(`[XHS Auto] 回复评论: ${noteId}`);

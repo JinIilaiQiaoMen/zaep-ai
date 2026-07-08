@@ -369,20 +369,12 @@ export function MessageBubble({
                   : "bg-card border border-border/55 text-foreground rounded-tl-lg"
             )}
           >
-            {/* Use StreamingMessage for assistant messages (M2-2.2) */}
-            {!isUser ? (
+            {hasMarkdown ? (
               <StreamingMessage
                 content={message.content}
-                isStreaming={isStreaming}
-                isUser={false}
+                isStreaming={!isUser && isStreaming}
+                isUser={isUser}
               />
-            ) : hasMarkdown ? (
-              <div className={cn(
-                "prose prose-sm max-w-none",
-                "prose-invert prose-headings:text-primary-foreground prose-strong:text-primary-foreground prose-code:bg-primary-foreground/15 prose-code:text-primary-foreground prose-pre:bg-black/20 prose-blockquote:border-primary-foreground/30 prose-blockquote:text-primary-foreground/80"
-              )}>
-                <SafeMarkdown content={message.content} />
-              </div>
             ) : (
               <div className="whitespace-pre-wrap break-words">{message.content}</div>
             )}

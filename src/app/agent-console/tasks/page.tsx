@@ -36,7 +36,7 @@ import {
   Package,
   Flag,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 type TaskStatus = "pending" | "assigned" | "in_progress" | "completed" | "failed" | "paused";
@@ -65,6 +65,7 @@ interface Task {
   priority: TaskPriority;
   agentName?: string;
   progress: number;
+  progressMessage?: string;
   createdAt: string;
   updatedAt: string;
   subTasks?: SubTask[];
@@ -329,6 +330,7 @@ const mockTasks: Task[] = [
 export default function TasksPage() {
   usePageTitle("任务管理");
   const [tasks, setTasks] = useState<Task[]>([]);
+  const tasksRef = useRef<Task[]>([]);
   const [stats, setStats] = useState<StatsData>({
     total: 0,
     inProgress: 0,
@@ -359,7 +361,17 @@ export default function TasksPage() {
     
     const rawPriority = rawTask.priority as string;
     const rawStatus = rawTask.status as string;
-    const rawProgress = rawTask.progress as number | undefined;
+    const metadata = (rawTask.metadata as Record<string, unknown>) || {};
+    const metadataProgress = metadata.progress as number | undefined;
+    
+    let progress = 0;
+    if (typeof metadataProgress === "number") {
+      progress = metadataProgress;
+    } else if (rawStatus === "completed") {
+      progress = 100;
+    } else if (rawStatus === "in_progress") {
+      progress = 10;
+    }
     
     return {
       id: rawTask.id as string,
@@ -368,14 +380,13 @@ export default function TasksPage() {
       status: (validStatuses.includes(rawStatus as TaskStatus) ? rawStatus : "pending") as TaskStatus,
       priority: (validPriorities.includes(rawPriority as TaskPriority) ? rawPriority : "medium") as TaskPriority,
       agentName: (rawTask.agentName as string) || (rawTask.assignedAgentName as string) || undefined,
-      progress: typeof rawProgress === "number" ? rawProgress :
-                rawStatus === "completed" ? 100 :
-                rawStatus === "in_progress" ? 50 : 0,
+      progress,
       createdAt: rawTask.createdAt as string,
       updatedAt: (rawTask.updatedAt as string) || (rawTask.createdAt as string),
       subTasks: rawTask.subTasks as SubTask[] | undefined,
       deliverables: rawTask.deliverables as Deliverable[] | undefined,
       workflowId: rawTask.workflowId as string | undefined,
+      progressMessage: (metadata.progressMessage as string) || undefined,
     };
   };
 
@@ -388,6 +399,7 @@ export default function TasksPage() {
         const taskList = rawTasks.map(adaptTaskData);
         if (!signal?.aborted) {
           setTasks(taskList);
+          tasksRef.current = taskList;
           setStats(calculateStats(taskList));
         }
       } else {
@@ -411,6 +423,23 @@ export default function TasksPage() {
       await loadTasks(signal);
       if (!signal.aborted) {
         setIsLoading(false);
+
+        if (typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          const taskId = params.get('taskId');
+          if (taskId) {
+            setTimeout(() => {
+              const target = (tasksRef.current.length > 0 ? tasksRef.current : []).find(
+                (t) => t.id === taskId
+              );
+              if (target) {
+                setSelectedTask(target);
+              }
+              const newUrl = window.location.pathname;
+              window.history.replaceState({}, '', newUrl);
+            }, 500);
+          }
+        }
       }
     };
     loadData();
@@ -419,7 +448,7 @@ export default function TasksPage() {
       if (!signal.aborted) {
         loadTasks(signal);
       }
-    }, 30000);
+    }, 10000);
 
     return () => {
       abortController.abort();
@@ -459,12 +488,11 @@ export default function TasksPage() {
     if (executingTaskIds.has(taskId)) return;
 
     setExecutingTaskIds((prev) => new Set(prev).add(taskId));
-    setExecuteMessage({ taskId, type: "info", text: "任务开始执行，请稍候..." });
+    setExecuteMessage({ taskId, type: "info", text: "任务已启动，正在后台执行..." });
 
-    // 立即在前端把状态置为进行中，避免UI迟滞
     setTasks((prev) =>
       prev.map((t) =>
-        t.id === taskId ? { ...t, status: "in_progress" as TaskStatus, progress: 10 } : t
+        t.id === taskId ? { ...t, status: "in_progress" as TaskStatus, progress: 0, progressMessage: "任务开始执行..." } : t
       )
     );
 
@@ -477,17 +505,33 @@ export default function TasksPage() {
       const data = await response.json().catch(() => ({}));
 
       if (response.ok && data.success !== false) {
-        setExecuteMessage({ taskId, type: "success", text: "任务执行完成" });
-        await loadTasks();
-        // 同步刷新选中任务详情
+        const progress = data?.data?.progress ?? 0;
+        const progressMessage = data?.data?.progressMessage || "任务执行中...";
+        
+        setExecuteMessage({ taskId, type: "info", text: `${progressMessage}（${progress}%）` });
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.id === taskId ? { ...t, status: "in_progress" as TaskStatus, progress, progressMessage } : t
+          )
+        );
+        
         if (selectedTask?.id === taskId) {
           setSelectedTask((prev) =>
-            prev ? { ...prev, status: "completed" as TaskStatus, progress: 100 } : prev
+            prev ? { ...prev, status: "in_progress" as TaskStatus, progress, progressMessage } : prev
           );
         }
+      } else if (response.status === 409) {
+        const progress = data?.data?.progress ?? 0;
+        const progressMessage = data?.data?.progressMessage || "任务执行中...";
+        setExecuteMessage({ taskId, type: "info", text: `${data.message || "任务正在执行中"}（${progress}%）` });
+        setTasks((prev) =>
+          prev.map((t) =>
+            t.id === taskId ? { ...t, status: "in_progress" as TaskStatus, progress, progressMessage } : t
+          )
+        );
       } else {
         const errMsg = data?.error || data?.details || `HTTP ${response.status}`;
-        setExecuteMessage({ taskId, type: "error", text: `执行失败: ${errMsg}` });
+        setExecuteMessage({ taskId, type: "error", text: `启动失败: ${errMsg}` });
         setTasks((prev) =>
           prev.map((t) =>
             t.id === taskId ? { ...t, status: "failed" as TaskStatus } : t
@@ -496,22 +540,17 @@ export default function TasksPage() {
       }
     } catch (error) {
       const errMsg = error instanceof Error ? error.message : "网络错误";
-      setExecuteMessage({ taskId, type: "error", text: `执行失败: ${errMsg}` });
-      setTasks((prev) =>
-        prev.map((t) =>
-          t.id === taskId ? { ...t, status: "failed" as TaskStatus } : t
-        )
-      );
+      setExecuteMessage({ taskId, type: "error", text: `启动失败: ${errMsg}` });
     } finally {
       setExecutingTaskIds((prev) => {
         const next = new Set(prev);
         next.delete(taskId);
         return next;
       });
-      // 5秒后清除提示
       setTimeout(() => {
         setExecuteMessage((prev) => (prev?.taskId === taskId ? null : prev));
       }, 5000);
+      loadTasks();
     }
   };
 
@@ -874,6 +913,9 @@ export default function TasksPage() {
                     <span className="text-sm font-medium">{selectedTask.progress}%</span>
                   </div>
                   <Progress value={selectedTask.progress} className="h-2" />
+                  {selectedTask.progressMessage && (
+                    <p className="text-xs text-muted-foreground">{selectedTask.progressMessage}</p>
+                  )}
                 </div>
               )}
 

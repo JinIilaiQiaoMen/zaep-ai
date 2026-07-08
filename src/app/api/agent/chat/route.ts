@@ -14,6 +14,8 @@ import { buildAISummary, calculateMetrics, detectWarnings } from "@/lib/trade-da
 import { taskScheduler, startScheduler } from "@/lib/scheduler";
 import fs from "fs";
 import path from "path";
+import { MARKDOWN_OUTPUT_STANDARD, formatAgentOutput } from "@/lib/agent/output-formatting";
+import { orchestrateAnalysis, decomposeTask } from "@/lib/agent/orchestrator-agent";
 
 // ================================================================
 // 工具定义 —— 对接真实办公数据
@@ -893,7 +895,8 @@ ${tradeSection}${marketingSection}${crawlerSection}
 - 当用户问采集相关问题时（采集、爬取、抓取、crawl 等），使用 crawler 工具管理采集任务
 - 回复要简洁、专业、数据驱动，用中文
 - 如果用户问的操作你做不到，解释为什么并给出替代方案
-- 工具结果中带有 autoExecuted: true 的项表示系统已自动执行，回复时直接陈述结果即可`;
+- 工具结果中带有 autoExecuted: true 的项表示系统已自动执行，回复时直接陈述结果即可
+${MARKDOWN_OUTPUT_STANDARD}`;
 
   return { systemPrompt, contextSummary };
 }
@@ -1822,6 +1825,45 @@ export async function POST(request: NextRequest) {
             );
           }
 
+          // ====== 专业 Agent 分析模式 ======
+          // 检测外贸业务分析类的复杂查询，自动调用多 Agent 协作生成规范报告
+          const lowerMessage = message.toLowerCase();
+          const isTradeAnalysisQuery = 
+            (lowerMessage.includes("分析") || lowerMessage.includes("对比") || lowerMessage.includes("预测") ||
+             lowerMessage.includes("规划") || lowerMessage.includes("评估") || lowerMessage.includes("报告")) &&
+            (lowerMessage.includes("外贸") || lowerMessage.includes("客户") || lowerMessage.includes("营收") ||
+             lowerMessage.includes("订单") || lowerMessage.includes("销售") || lowerMessage.includes("业务"));
+
+          if (isTradeAnalysisQuery && toolResults.length > 0) {
+            try {
+              const orchestrationResult = await orchestrateAnalysis(message, { parallel: false });
+              
+              if (orchestrationResult.success && orchestrationResult.report) {
+                controller.enqueue(
+                  encoder.encode(`data: ${JSON.stringify({ 
+                    type: "analysis_report", 
+                    data: {
+                      taskDescription: orchestrationResult.taskDescription,
+                      subtasks: orchestrationResult.subtasks,
+                      internalData: orchestrationResult.internalData,
+                    }
+                  })}\n\n`)
+                );
+
+                const reportContent = orchestrationResult.report;
+                controller.enqueue(
+                  encoder.encode(`data: ${JSON.stringify({ type: "content", content: reportContent })}\n\n`)
+                );
+
+                controller.enqueue(encoder.encode(`data: [DONE]\n\n`));
+                controller.close();
+                return;
+              }
+            } catch (e) {
+              console.error("[agent/chat] 专业 Agent 分析失败，回退到普通模式:", e);
+            }
+          }
+
           // ====== 多智能体协作模式处理 ======
           const collaborationResult = toolResults.find((r: any) => r.collaborationMode === true);
           if (collaborationResult) {
@@ -2106,6 +2148,7 @@ export async function POST(request: NextRequest) {
           // 5. 本地回退回复
           if (useLocalResponse || !fullContent) {
             fullContent = generateSmartLocalResponse(message, toolResults, contextSummary);
+            fullContent = formatAgentOutput(fullContent);
             controller.enqueue(
               encoder.encode(`data: ${JSON.stringify({ type: "content", content: fullContent })}\n\n`)
             );

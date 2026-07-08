@@ -2,6 +2,7 @@
 
 import { Component, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
 
 interface SafeMarkdownProps {
@@ -38,11 +39,23 @@ class SafeMarkdown extends Component<SafeMarkdownProps, SafeMarkdownState> {
       );
     }
 
-    return (
-      <ReactMarkdown components={this.props.components as any}>
-        {this.props.content}
-      </ReactMarkdown>
-    );
+    try {
+      return (
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          components={this.props.components as any}
+        >
+          {this.props.content}
+        </ReactMarkdown>
+      );
+    } catch (e) {
+      console.warn("[SafeMarkdown] remark-gfm加载失败，回退到普通渲染:", e);
+      return (
+        <ReactMarkdown components={this.props.components as any}>
+          {this.props.content}
+        </ReactMarkdown>
+      );
+    }
   }
 }
 

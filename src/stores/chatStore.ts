@@ -112,7 +112,7 @@ interface ChatState {
   setAutoInvokeResult: (
     result: { intent: string; skill: string; message: string } | null
   ) => void;
-  setCollaborationMode: (mode: 'auto' | 'simple' | 'medium' | 'complex') => void;
+  setCollaborationMode: (mode: 'auto' | 'normal' | 'collaboration') => void;
 
   setAbortController: (controller: AbortController | null) => void;
   stopGeneration: () => void;

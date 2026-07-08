@@ -44,7 +44,18 @@ function resolveMinLevel(): LogLevel {
 }
 
 function resolveLogFilePath(): string {
-  return process.env.LOG_FILE_PATH || '/app/work/logs/bypass/app.log';
+  if (process.env.LOG_FILE_PATH) {
+    return process.env.LOG_FILE_PATH;
+  }
+  
+  const os = require('os');
+  const path = require('path');
+  
+  if (os.platform() === 'win32') {
+    return path.join(process.cwd(), 'logs', 'app.log');
+  }
+  
+  return '/app/work/logs/bypass/app.log';
 }
 
 function resolveEnableFile(): boolean {
@@ -148,10 +159,8 @@ async function writeToFile(entry: LogEntry) {
   
   try {
     const logLine = formatLogEntry(entry) + '\n';
-    const fsMod = (process as any).binding?.('fs') ? await import('fs/promises') : null;
-    if (fsMod) {
-      await fsMod.appendFile(config.logFilePath, logLine, 'utf-8');
-    }
+    const fsMod = await import('fs/promises');
+    await fsMod.appendFile(config.logFilePath, logLine, 'utf-8');
   } catch (error) {
     console.error('[Logger] Failed to write to log file:', error);
   }
@@ -190,8 +199,7 @@ function log(level: LogLevel, message: string, context?: Record<string, unknown>
   const entry = createLogEntry(level, message, context, module);
   outputToConsole(entry);
   
-  // 生产环境的错误日志写入文件
-  if (config.enableFile && (level === 'error' || level === 'warn')) {
+  if (config.enableFile) {
     writeToFile(entry);
   }
 }

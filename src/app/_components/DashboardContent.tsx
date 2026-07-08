@@ -38,53 +38,25 @@ import {
   Play,
   FileText,
   Share2,
+  Rocket,
+  BarChart3,
+  Layers,
+  Shield,
 } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect, useCallback } from "react";
 
-// 模块卡片数据
+// 模块卡片数据 — 升级版：增加标签和推荐标记
 const modules = [
-  {
-    title: "数据监控中心",
-    icon: Activity,
-    href: "/monitoring",
-    description: "实时监控数据状态，数据持久化管理",
-    color: "bg-blue-500",
-  },
   {
     title: "智能体控制台",
     icon: Bot,
     href: "/agent-console/chat",
     description: "与智能体对话，管理Agent，监控工作流",
     color: "bg-violet-500",
-  },
-  {
-    title: "外贸业务",
-    icon: Globe,
-    href: "/trade/leads",
-    description: "线索管理、客户搜索、邮件生成",
-    color: "bg-emerald-500",
-  },
-  {
-    title: "企业管理",
-    icon: Building2,
-    href: "/enterprise/organization",
-    description: "人事、财务、资产全流程管理",
-    color: "bg-amber-500",
-  },
-  {
-    title: "智能营销",
-    icon: Megaphone,
-    href: "/marketing/publish",
-    description: "供应链、内容生成、全渠道发布",
-    color: "bg-pink-500",
-  },
-  {
-    title: "数据获取",
-    icon: Database,
-    href: "/data/crawler",
-    description: "智能爬虫、批量采集、内容提取",
-    color: "bg-cyan-500",
+    colorLight: "bg-violet-50 text-violet-600 border-violet-100",
+    tag: "核心",
+    featured: true,
   },
   {
     title: "AI能力中台",
@@ -92,16 +64,161 @@ const modules = [
     href: "/ai-hub/models",
     description: "模型管理、路由配置、用量统计",
     color: "bg-indigo-500",
+    colorLight: "bg-indigo-50 text-indigo-600 border-indigo-100",
+    tag: "核心",
+    featured: true,
+  },
+  {
+    title: "外贸业务",
+    icon: Globe,
+    href: "/trade/leads",
+    description: "线索管理、客户搜索、邮件生成",
+    color: "bg-emerald-500",
+    colorLight: "bg-emerald-50 text-emerald-600 border-emerald-100",
+  },
+  {
+    title: "企业管理",
+    icon: Building2,
+    href: "/enterprise/organization",
+    description: "人事、财务、资产全流程管理",
+    color: "bg-amber-500",
+    colorLight: "bg-amber-50 text-amber-600 border-amber-100",
+  },
+  {
+    title: "智能营销",
+    icon: Megaphone,
+    href: "/marketing/publish",
+    description: "供应链、内容生成、全渠道发布",
+    color: "bg-pink-500",
+    colorLight: "bg-pink-50 text-pink-600 border-pink-100",
+  },
+  {
+    title: "数据获取",
+    icon: Database,
+    href: "/data/crawler",
+    description: "智能爬虫、批量采集、内容提取",
+    color: "bg-cyan-500",
+    colorLight: "bg-cyan-50 text-cyan-600 border-cyan-100",
+  },
+  {
+    title: "数据监控中心",
+    icon: Activity,
+    href: "/monitoring",
+    description: "实时监控数据状态，数据持久化管理",
+    color: "bg-blue-500",
+    colorLight: "bg-blue-50 text-blue-600 border-blue-100",
   },
 ];
 
 // 快捷操作
 const quickActions = [
-  { title: "发布任务", icon: Sparkles, href: "/agent-console/chat" },
-  { title: "生成邮件", icon: Mail, href: "/trade/emails" },
-  { title: "内容发布", icon: TrendingUp, href: "/marketing/publish" },
-  { title: "数据采集", icon: Database, href: "/data/crawler" },
+  { title: "发布任务", icon: Sparkles, href: "/agent-console/chat", color: "text-violet-500" },
+  { title: "消息中心", icon: Mail, href: "/marketing/emails", color: "text-blue-500" },
+  { title: "内容发布", icon: TrendingUp, href: "/marketing/publish", color: "text-emerald-500" },
+  { title: "数据采集", icon: Database, href: "/data/crawler", color: "text-cyan-500" },
 ];
+
+// 数据概览卡片配置
+const statCards = [
+  {
+    key: "activeAgents" as const,
+    label: "活跃智能体",
+    icon: Bot,
+    href: "/agent-console/agents",
+    color: "bg-violet-500",
+    colorBg: "bg-violet-50",
+    colorText: "text-violet-600",
+    sparkColor: "#8b5cf6",
+  },
+  {
+    key: "pendingTasks" as const,
+    label: "待处理任务",
+    icon: Briefcase,
+    href: "/agent-console/workflows",
+    color: "bg-blue-500",
+    colorBg: "bg-blue-50",
+    colorText: "text-blue-600",
+    sparkColor: "#3b82f6",
+  },
+  {
+    key: "totalCustomers" as const,
+    label: "客户总数",
+    icon: Users,
+    href: "/trade/customers",
+    color: "bg-emerald-500",
+    colorBg: "bg-emerald-50",
+    colorText: "text-emerald-600",
+    sparkColor: "#10b981",
+  },
+  {
+    key: "pendingReview" as const,
+    label: "待审核内容",
+    icon: Mail,
+    href: "/marketing/publish",
+    color: "bg-amber-500",
+    colorBg: "bg-amber-50",
+    colorText: "text-amber-600",
+    sparkColor: "#f59e0b",
+  },
+];
+
+// 迷你趋势图组件
+function SparkLine({ data, color, width = 80, height = 32 }: { data: number[]; color: string; width?: number; height?: number }) {
+  if (data.length < 2) return null;
+  const max = Math.max(...data);
+  const min = Math.min(...data);
+  const range = max - min || 1;
+  const points = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * width;
+    const y = height - ((v - min) / range) * (height - 4) - 2;
+    return `${x},${y}`;
+  }).join(" ");
+
+  return (
+    <svg width={width} height={height} className="opacity-60">
+      <polyline fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" points={points} />
+    </svg>
+  );
+}
+
+// 空状态 SVG 插画组件
+function EmptyStateIllustration({ type }: { type: "activity" | "recent" | "system" }) {
+  if (type === "activity") {
+    return (
+      <svg width="120" height="120" viewBox="0 0 120 120" fill="none" className="mx-auto mb-3">
+        <circle cx="60" cy="60" r="50" fill="currentColor" opacity="0.04" />
+        <rect x="32" y="35" width="56" height="40" rx="8" fill="currentColor" opacity="0.06" />
+        <circle cx="50" cy="50" r="6" fill="currentColor" opacity="0.1" />
+        <circle cx="70" cy="50" r="6" fill="currentColor" opacity="0.08" />
+        <path d="M42 68 H78" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.1" />
+        <circle cx="60" cy="88" r="4" fill="currentColor" opacity="0.12" />
+        <path d="M56 92 L60 96 L64 92" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.15" />
+      </svg>
+    );
+  }
+  if (type === "recent") {
+    return (
+      <svg width="120" height="120" viewBox="0 0 120 120" fill="none" className="mx-auto mb-3">
+        <circle cx="60" cy="60" r="50" fill="currentColor" opacity="0.04" />
+        <rect x="30" y="30" width="60" height="8" rx="4" fill="currentColor" opacity="0.06" />
+        <rect x="30" y="44" width="48" height="8" rx="4" fill="currentColor" opacity="0.05" />
+        <rect x="30" y="58" width="54" height="8" rx="4" fill="currentColor" opacity="0.04" />
+        <circle cx="84" cy="82" r="14" fill="currentColor" opacity="0.06" />
+        <path d="M79 82 L87 82 M83 78 L83 86" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.12" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="120" height="120" viewBox="0 0 120 120" fill="none" className="mx-auto mb-3">
+      <circle cx="60" cy="60" r="50" fill="currentColor" opacity="0.04" />
+      <rect x="38" y="28" width="44" height="56" rx="6" fill="currentColor" opacity="0.06" />
+      <path d="M48 46 L72 46" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.08" />
+      <path d="M48 56 L64 56" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.06" />
+      <path d="M48 66 L68 66" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.05" />
+      <circle cx="60" cy="40" r="5" fill="currentColor" opacity="0.1" />
+    </svg>
+  );
+}
 
 // 状态类型
 interface Stats {
@@ -179,6 +296,14 @@ export function DashboardContent() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [recentUsed, setRecentUsed] = useState<RecentUsed[]>([]);
   const [systemStatus, setSystemStatus] = useState<SystemStatus | null>(null);
+
+  // 模拟趋势数据（基于实际值的合理模拟）
+  const [sparkData] = useState<Record<string, number[]>>({
+    activeAgents: [0, 0, 0, 0, 0, 0, 0],
+    pendingTasks: [2, 3, 1, 0, 0, 0, 0],
+    totalCustomers: [0, 0, 0, 0, 0, 0, 0],
+    pendingReview: [1, 0, 2, 1, 0, 0, 0],
+  });
 
   // UI状态
   const [isLoading, setIsLoading] = useState(true);
@@ -373,28 +498,59 @@ export function DashboardContent() {
     );
   }
 
+  const allEmpty = stats.activeAgents === 0 && stats.pendingTasks === 0 && stats.totalCustomers === 0 && stats.pendingReview === 0;
+
   return (
     <MainLayout title="工作台">
-      <div className="space-y-6">
-        {/* 欢迎横幅 */}
-        <Card className="border-0 bg-gradient-to-r from-primary/5 via-primary/10 to-transparent">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <h2 className="text-2xl font-semibold text-foreground">欢迎回来，CEO</h2>
-                <p className="text-muted-foreground">
-                  今天是 {new Date().toLocaleDateString("zh-CN", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
-                </p>
+      <div className="space-y-6 animate-fade-in">
+        {/* ====== 欢迎横幅 — 升级版 ====== */}
+        <Card className="border-0 overflow-hidden shadow-sm relative">
+          {/* 背景图层 */}
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-violet-500/8 to-indigo-500/5" />
+          <div className="absolute inset-0 opacity-[0.03]" style={{
+            backgroundImage: `url('/dashboard-hero-bg.jpg')`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }} />
+          {/* 装饰光斑 */}
+          <div className="absolute -top-20 -right-20 w-64 h-64 bg-primary/5 rounded-full blur-3xl" />
+          <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-violet-500/5 rounded-full blur-2xl" />
+
+          <CardContent className="p-6 md:p-8 relative">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+                    <Zap className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">
+                      欢迎回来，CEO
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date().toLocaleDateString("zh-CN", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
+                    </p>
+                  </div>
+                </div>
+                {allEmpty && (
+                  <p className="text-sm text-muted-foreground max-w-md">
+                    平台已就绪。从下方选择一个功能模块开始，或使用快捷操作发布你的第一个任务。
+                  </p>
+                )}
               </div>
-              <div className="hidden md:flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {quickActions.map((action) => (
                   <Link
                     key={action.href}
                     href={action.href}
                     onClick={() => trackVisit(action.title, action.href, "quick_action")}
                   >
-                    <Button variant="outline" size="sm" className="gap-2">
-                      <action.icon className="h-4 w-4" />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2 glass-effect hover:bg-white/80 transition-all"
+                    >
+                      <action.icon className={`h-4 w-4 ${action.color}`} />
                       <span>{action.title}</span>
                     </Button>
                   </Link>
@@ -404,129 +560,134 @@ export function DashboardContent() {
           </CardContent>
         </Card>
 
-        {/* 数据概览 */}
+        {/* ====== 数据概览 — 升级版 ====== */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Link href="/agent-console/agents">
-            <Card className="hover-lift border-0 shadow-sm">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">活跃智能体</p>
-                    <p className="text-3xl font-semibold text-foreground">{stats.activeAgents}</p>
-                  </div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                    <Bot className="h-6 w-6 text-primary" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/agent-console/workflows">
-            <Card className="hover-lift border-0 shadow-sm">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">待处理任务</p>
-                    <p className="text-3xl font-semibold text-foreground">{stats.pendingTasks}</p>
-                  </div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/10">
-                    <Briefcase className="h-6 w-6 text-violet-500" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/trade/customers">
-            <Card className="hover-lift border-0 shadow-sm">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">客户总数</p>
-                    <p className="text-3xl font-semibold text-foreground">{stats.totalCustomers}</p>
-                  </div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/10">
-                    <Users className="h-6 w-6 text-emerald-500" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-
-          <Link href="/marketing/publish">
-            <Card className="hover-lift border-0 shadow-sm">
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <p className="text-sm text-muted-foreground">待审核内容</p>
-                    <p className="text-3xl font-semibold text-foreground">{stats.pendingReview}</p>
-                  </div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10">
-                    <Mail className="h-6 w-6 text-amber-500" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
+          {statCards.map((card) => {
+            const value = stats[card.key];
+            const isEmpty = value === 0;
+            return (
+              <Link key={card.key} href={card.href}>
+                <Card className="hover-lift border-0 shadow-sm group relative overflow-hidden">
+                  {/* 微妙的背景色 */}
+                  <div className={`absolute inset-0 ${card.colorBg} opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
+                  <CardContent className="p-5 relative">
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-2">
+                        <p className="text-sm text-muted-foreground font-medium">{card.label}</p>
+                        <p className={`text-3xl font-bold text-foreground tracking-tight ${isEmpty ? "text-muted-foreground/40" : ""}`}>
+                          {value}
+                        </p>
+                        <p className={`text-xs ${isEmpty ? "text-muted-foreground/50" : "text-emerald-600"}`}>
+                          {isEmpty ? "暂无数据" : "较昨日 +0%"}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end gap-2">
+                        <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${card.color} shadow-sm`}>
+                          <card.icon className="h-5 w-5 text-white" />
+                        </div>
+                        <SparkLine data={sparkData[card.key]} color={card.sparkColor} />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            );
+          })}
         </div>
 
-        {/* 功能导航区 */}
-        <Card className="border-0 shadow-sm">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-lg">功能导航</CardTitle>
-                <CardDescription className="text-muted-foreground">选择要使用的功能模块</CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-              {modules.map((module) => (
-                <Link
-                  key={module.href}
-                  href={module.href}
-                  onClick={() => trackVisit(module.title, module.href, "module")}
-                >
-                  <Card className="hover-lift border-0 shadow-sm transition-all">
-                    <CardContent className="p-4">
+        {/* ====== 功能导航 — 升级版（核心模块放大 + 普通模块紧凑） ====== */}
+        <div className="space-y-4">
+          {/* 核心模块 — 大卡片 */}
+          <div className="grid gap-4 md:grid-cols-2">
+            {modules.filter(m => m.featured).map((module) => (
+              <Link
+                key={module.href}
+                href={module.href}
+                onClick={() => trackVisit(module.title, module.href, "module")}
+              >
+                <Card className="hover-lift border-0 shadow-sm group overflow-hidden relative h-[140px]">
+                  <div className="absolute inset-0 bg-gradient-to-br from-transparent to-black/[0.02] group-hover:to-black/[0.04] transition-colors" />
+                  <CardContent className="p-6 h-full relative flex flex-col justify-between">
+                    <div className="flex items-start justify-between">
                       <div className="flex items-start gap-4">
-                        <div className={`flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-sm`} style={{ backgroundColor: module.color }}>
-                          <module.icon className="h-5 w-5" />
+                        <div className={`flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-lg ${module.color}`}>
+                          <module.icon className="h-7 w-7" />
                         </div>
-                        <div className="flex-1 space-y-1">
-                          <div className="flex items-center justify-between">
-                            <h3 className="font-medium text-foreground text-sm">{module.title}</h3>
-                            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-lg font-semibold text-foreground">{module.title}</h3>
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-primary/10 text-primary border-0">
+                              核心
+                            </Badge>
                           </div>
-                          <p className="text-xs text-muted-foreground line-clamp-2">
-                            {module.description}
-                          </p>
+                          <p className="text-sm text-muted-foreground">{module.description}</p>
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                      <ArrowRight className="h-5 w-5 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                    </div>
+                    <div className="flex items-center gap-2 mt-3">
+                      <Rocket className="h-3.5 w-3.5 text-primary/60" />
+                      <span className="text-xs text-primary/70 font-medium">立即使用</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
 
-        {/* 最近使用和系统状态 */}
+          {/* 其他模块 — 紧凑卡片 */}
+          <Card className="border-0 shadow-sm">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base font-semibold">更多功能</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-0">
+              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {modules.filter(m => !m.featured).map((module) => (
+                  <Link
+                    key={module.href}
+                    href={module.href}
+                    onClick={() => trackVisit(module.title, module.href, "module")}
+                  >
+                    <div className="group flex items-center gap-3 p-3 rounded-xl hover:bg-secondary/60 transition-all cursor-pointer">
+                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${module.color}`}>
+                        <module.icon className="h-5 w-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{module.title}</h3>
+                        <p className="text-xs text-muted-foreground truncate">{module.description}</p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground/30 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* ====== 最近使用和系统状态 ====== */}
         <div className="grid gap-4 md:grid-cols-2">
           {/* 最近使用 */}
           <Card className="border-0 shadow-sm">
             <CardHeader>
-              <CardTitle className="text-lg">最近使用</CardTitle>
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-base font-semibold">最近使用</CardTitle>
+              </div>
               <CardDescription className="text-muted-foreground">快速访问最近使用的功能</CardDescription>
             </CardHeader>
             <CardContent>
               {recentUsed.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Clock className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                  <p>暂无最近使用记录</p>
-                  <p className="text-sm mt-1">使用功能后将在此显示</p>
+                <div className="text-center py-6 text-muted-foreground">
+                  <EmptyStateIllustration type="recent" />
+                  <p className="text-sm font-medium">暂无使用记录</p>
+                  <p className="text-xs text-muted-foreground mt-1 mb-4">开始使用平台功能后，记录将出现在这里</p>
+                  <Link href="/agent-console/chat">
+                    <Button size="sm" className="gap-1.5 text-xs">
+                      <Sparkles className="h-3 w-3" />
+                      开始探索
+                    </Button>
+                  </Link>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -543,7 +704,7 @@ export function DashboardContent() {
                       }}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary text-foreground">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary text-foreground text-xs font-semibold">
                           {index + 1}
                         </div>
                         <div>
@@ -574,7 +735,10 @@ export function DashboardContent() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg">系统状态</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <Shield className="h-4 w-4 text-muted-foreground" />
+                    <CardTitle className="text-base font-semibold">系统状态</CardTitle>
+                  </div>
                   <CardDescription className="text-muted-foreground">实时监控各模块运行状态</CardDescription>
                 </div>
                 <Button
@@ -607,51 +771,56 @@ export function DashboardContent() {
                   </div>
 
                   {/* 各服务状态 */}
-                  {systemStatus.services.map((service) => (
-                    <div key={service.name} className="flex items-center justify-between p-2">
-                      <div className="flex items-center gap-2">
-                        <div className={`h-2 w-2 rounded-full ${getStatusColor(service.status)}`} />
-                        <span className="text-sm text-foreground">{service.name}</span>
+                  <div className="space-y-1">
+                    {systemStatus.services.map((service) => (
+                      <div key={service.name} className="flex items-center justify-between p-2.5 rounded-lg hover:bg-secondary/30 transition-colors">
+                        <div className="flex items-center gap-2.5">
+                          <div className={`h-2 w-2 rounded-full ${getStatusColor(service.status)}`} />
+                          <span className="text-sm text-foreground">{service.name}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {service.latency && (
+                            <span className="text-xs text-muted-foreground font-mono">{service.latency}ms</span>
+                          )}
+                          {getStatusBadge(service.status)}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {service.latency && (
-                          <span className="text-xs text-muted-foreground">{service.latency}ms</span>
-                        )}
-                        {getStatusBadge(service.status)}
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
 
                   {/* 系统资源 */}
                   <div className="pt-3 border-t border-border space-y-3">
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-muted-foreground">内存使用</span>
-                      <span className="font-medium text-foreground">{systemStatus.system.memory}%</span>
+                      <span className="font-medium text-foreground font-mono">{systemStatus.system.memory}%</span>
                     </div>
-                    <div className="w-full bg-secondary rounded-full h-2">
+                    <div className="w-full bg-secondary rounded-full h-2 overflow-hidden">
                       <div
-                        className={`h-2 rounded-full ${systemStatus.system.memory > 80 ? "bg-red-500" : systemStatus.system.memory > 60 ? "bg-amber-500" : "bg-primary"}`}
+                        className={`h-2 rounded-full transition-all duration-500 ${systemStatus.system.memory > 80 ? "bg-red-500" : systemStatus.system.memory > 60 ? "bg-amber-500" : "bg-primary"}`}
                         style={{ width: `${systemStatus.system.memory}%` }}
                       />
                     </div>
                   </div>
                 </div>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                  <p>加载系统状态...</p>
+                <div className="text-center py-6 text-muted-foreground">
+                  <EmptyStateIllustration type="system" />
+                  <p className="text-sm font-medium">加载系统状态...</p>
                 </div>
               )}
             </CardContent>
           </Card>
         </div>
 
-        {/* 智能体活动 */}
+        {/* ====== 智能体活动 — 升级版 ====== */}
         <Card className="border-0 shadow-sm">
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-lg">智能体活动</CardTitle>
+                <div className="flex items-center gap-2">
+                  <Bot className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-base font-semibold">智能体活动</CardTitle>
+                </div>
                 <CardDescription className="text-muted-foreground">最近的智能体执行记录</CardDescription>
               </div>
               <Link href="/agent-console/workflows">
@@ -665,9 +834,15 @@ export function DashboardContent() {
           <CardContent>
             {activities.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
-                <Bot className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                <p>暂无智能体活动记录</p>
-                <p className="text-sm mt-1">执行任务后将在此显示</p>
+                <EmptyStateIllustration type="activity" />
+                <p className="text-sm font-medium">暂无智能体活动记录</p>
+                <p className="text-xs text-muted-foreground mt-1 mb-4">创建并执行任务后，活动记录将在此显示</p>
+                <Link href="/agent-console/chat">
+                  <Button size="sm" className="gap-1.5 text-xs">
+                    <Bot className="h-3 w-3" />
+                    开始对话
+                  </Button>
+                </Link>
               </div>
             ) : (
               <div className="space-y-2">

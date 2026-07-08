@@ -1,0 +1,419 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZAEP智元AI中台 - 首页</title>
+    <style id="theme-vars">
+:root {
+  /* ===== Brand Color System ===== */
+  --color-brand-h: 217;
+  --color-brand-s: 91%;
+  --color-brand-l: 60%;
+  --color-brand: hsl(var(--color-brand-h), var(--color-brand-s), var(--color-brand-l));
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
+
+  /* Dark mode */
+  --color-brand-dark-50: #0c1a3a;
+  --color-brand-dark-100: #0f2347;
+  --color-brand-dark-200: #152e5a;
+  --color-brand-dark-300: #1a3d72;
+  --color-brand-dark-400: #2563eb;
+  --color-brand-dark-500: #3b82f6;
+  --color-brand-dark-600: #60a5fa;
+  --color-brand-dark-700: #93c5fd;
+  --color-brand-dark-800: #bfdbfe;
+  --color-brand-dark-900: #dbeafe;
+  --color-brand-dark-950: #eff6ff;
+
+  /* ===== Neutral Colors ===== */
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #94a3b8;
+  --color-neutral-500: #64748b;
+  --color-neutral-600: #475569;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1e293b;
+  --color-neutral-900: #0f172a;
+  --color-neutral-950: #020617;
+
+  /* ===== State Colors ===== */
+  --state-success: #10b981;
+  --state-success-bg: #ecfdf5;
+  --state-warning: #f59e0b;
+  --state-warning-bg: #fffbeb;
+  --state-error: #ef4444;
+  --state-error-bg: #fef2f2;
+  --state-info: #06b6d4;
+  --state-info-bg: #ecfeff;
+
+  /* ===== Typography System ===== */
+  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+
+  /* Type scale - mobile optimized */
+  --text-xs: 0.6875rem;     /* 11px */
+  --text-sm: 0.8125rem;     /* 13px */
+  --text-base: 0.9375rem;   /* 15px */
+  --text-lg: 1.0625rem;     /* 17px */
+  --text-xl: 1.1875rem;     /* 19px */
+  --text-2xl: 1.375rem;     /* 22px */
+  --text-3xl: 1.625rem;     /* 26px */
+  --text-4xl: 1.875rem;     /* 30px */
+
+  /* Line heights */
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+
+  /* Font weights */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* ===== Radius Scale ===== */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* ===== Spacing Scale ===== */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ===== Shadow Model ===== */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.08);
+
+  /* ===== Surface & Depth ===== */
+  --surface-base: #f8fafc;
+  --surface-elevated: #ffffff;
+  --surface-overlay: rgba(15, 23, 42, 0.5);
+  --border-default: #e2e8f0;
+  --border-subtle: #f1f5f9;
+
+  /* ===== Z-Index Scale ===== */
+  --z-base: 0;
+  --z-elevated: 10;
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+.dark {
+  --surface-base: #0f172a;
+  --surface-elevated: #1e293b;
+  --surface-overlay: rgba(0, 0, 0, 0.6);
+  --border-default: #334155;
+  --border-subtle: #1e293b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.02);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.02);
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <style type="text/tailwindcss">
+@theme inline {
+  --color-primary: #2563eb;
+  --color-foreground: #0f172a;
+  --color-background: #f8fafc;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-card: #ffffff;
+  --color-border: #e2e8f0;
+}
+</style>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  
+  @layer base {
+    body { background: var(--color-background); color: var(--color-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body>
+<div class="page-container">
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span>9:41</span>
+    <span style="display:flex; gap:4px; align-items:center;">
+      <svg width="16" height="12" fill="white"><rect x="0" y="6" width="3" height="6" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="1.5" width="3" height="10.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="18" height="12" fill="white"><rect x="0" y="1" width="15" height="10" rx="2" stroke="white" stroke-width="1" fill="none"/><rect x="1.5" y="2.5" width="9" height="7" rx="1" fill="white"/><rect x="16" y="4" width="2" height="4" rx="0.5"/></svg>
+    </span>
+  </div>
+
+  <!-- Greeting -->
+  <div class="greeting-section">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <div>
+        <div style="color:rgba(255,255,255,0.7); font-size:13px;">早上好</div>
+        <div style="color:white; font-size:20px; font-weight:700; margin-top:2px;">张总</div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <div style="width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.15); display:flex; align-items:center; justify-content:center; cursor:pointer;" data-dom-id="notif-bell">
+          <svg width="18" height="18" fill="none" stroke="white" stroke-width="1.5"><path d="M9 1.5a4.5 4.5 0 0 0-4.5 4.5v3L3 11.5h12L13.5 9V6a4.5 4.5 0 0 0-4.5-4.5z"/><path d="M7.5 13.5a1.5 1.5 0 0 0 3 0"/></svg>
+          <div style="position:absolute; top:-2px; right:-2px; width:8px; height:8px; background:#ef4444; border-radius:50%; border:1.5px solid #1e3a8a;"></div>
+        </div>
+        <div style="width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.15); display:flex; align-items:center; justify-content:center;">
+          <svg width="18" height="18" fill="none" stroke="white" stroke-width="1.5"><circle cx="9" cy="6" r="3.5"/><path d="M2 16c0-3.3 3.1-6 7-6s7 2.7 7 6"/></svg>
+        </div>
+      </div>
+    </div>
+    <div style="background:rgba(255,255,255,0.12); border-radius:10px; padding:10px 14px; backdrop-filter:blur(8px);">
+      <div style="color:rgba(255,255,255,0.65); font-size:11px; margin-bottom:4px;">今日待处理</div>
+      <div style="display:flex; justify-content:space-between; align-items:baseline;">
+        <span style="color:white; font-size:28px; font-weight:700;">12</span>
+        <span style="color:rgba(255,255,255,0.7); font-size:12px;">任务  |  3 紧急</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div style="padding:0 16px; margin-top:-36px; position:relative; z-index:1;">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <div class="stat-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="color:#64748b; font-size:11px;">活跃智能体</div>
+            <div style="color:#1e293b; font-size:24px; font-weight:700; margin-top:2px;">8</div>
+          </div>
+          <div style="width:36px; height:36px; border-radius:10px; background:#eff6ff; display:flex; align-items:center; justify-content:center;">
+            <svg width="20" height="20" fill="none" stroke="#2563eb" stroke-width="1.5"><rect x="3" y="6" width="14" height="10" rx="2"/><circle cx="8" cy="11" r="1.5"/><path d="M3 8l4-3h6l4 3"/></svg>
+          </div>
+        </div>
+        <div style="margin-top:8px; font-size:11px; color:#10b981; display:flex; align-items:center; gap:2px;">
+          <svg width="12" height="12" fill="#10b981"><path d="M6 0l1.5 4H12l-3.5 2.5L10 11 6 8.5 2 11l1.5-4.5L0 4h4.5z"/></svg>
+          较昨日 +2
+        </div>
+      </div>
+      <div class="stat-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="color:#64748b; font-size:11px;">客户总数</div>
+            <div style="color:#1e293b; font-size:24px; font-weight:700; margin-top:2px;">1,247</div>
+          </div>
+          <div style="width:36px; height:36px; border-radius:10px; background:#ecfdf5; display:flex; align-items:center; justify-content:center;">
+            <svg width="20" height="20" fill="none" stroke="#10b981" stroke-width="1.5"><circle cx="10" cy="7" r="4"/><path d="M2 18c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg>
+          </div>
+        </div>
+        <div style="margin-top:8px; font-size:11px; color:#10b981; display:flex; align-items:center; gap:2px;">
+          <svg width="12" height="12" fill="#10b981"><path d="M6 0l1.5 4H12l-3.5 2.5L10 11 6 8.5 2 11l1.5-4.5L0 4h4.5z"/></svg>
+          本月 +86
+        </div>
+      </div>
+      <div class="stat-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="color:#64748b; font-size:11px;">待处理任务</div>
+            <div style="color:#1e293b; font-size:24px; font-weight:700; margin-top:2px;">12</div>
+          </div>
+          <div style="width:36px; height:36px; border-radius:10px; background:#fffbeb; display:flex; align-items:center; justify-content:center;">
+            <svg width="20" height="20" fill="none" stroke="#f59e0b" stroke-width="1.5"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.5 1.5"/></svg>
+          </div>
+        </div>
+        <div style="margin-top:8px; font-size:11px; color:#f59e0b;">3 项即将超期</div>
+      </div>
+      <div class="stat-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="color:#64748b; font-size:11px;">AI调用次数</div>
+            <div style="color:#1e293b; font-size:24px; font-weight:700; margin-top:2px;">3.2K</div>
+          </div>
+          <div style="width:36px; height:36px; border-radius:10px; background:#ecfeff; display:flex; align-items:center; justify-content:center;">
+            <svg width="20" height="20" fill="none" stroke="#06b6d4" stroke-width="1.5"><path d="M10 2v6l4 4"/><circle cx="10" cy="10" r="8"/></svg>
+          </div>
+        </div>
+        <div style="margin-top:8px; font-size:11px; color:#06b6d4;">今日用量正常</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div style="padding:20px 16px 0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <span style="font-size:16px; font-weight:600; color:#1e293b;">快捷入口</span>
+      <span style="font-size:12px; color:#2563eb; cursor:pointer;">全部</span>
+    </div>
+    <div class="quick-grid">
+      <div class="quick-item" data-dom-id="quick-chat">
+        <div class="quick-icon" style="background:#eff6ff;">
+          <svg width="22" height="22" fill="none" stroke="#2563eb" stroke-width="1.5"><path d="M3 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 3v-3H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg>
+        </div>
+        <span style="font-size:11px; color:#475569;">AI对话</span>
+      </div>
+      <div class="quick-item" data-dom-id="quick-trade">
+        <div class="quick-icon" style="background:#ecfdf5;">
+          <svg width="22" height="22" fill="none" stroke="#10b981" stroke-width="1.5"><path d="M3 17L8 12l4 4 6-7"/><circle cx="18" cy="8" r="2"/></svg>
+        </div>
+        <span style="font-size:11px; color:#475569;">外贸看板</span>
+      </div>
+      <div class="quick-item" data-dom-id="quick-crawler">
+        <div class="quick-icon" style="background:#fffbeb;">
+          <svg width="22" height="22" fill="none" stroke="#f59e0b" stroke-width="1.5"><path d="M3 11h4l3-6 4 12 3-6h4"/></svg>
+        </div>
+        <span style="font-size:11px; color:#475569;">数据采集</span>
+      </div>
+      <div class="quick-item" data-dom-id="quick-knowledge">
+        <div class="quick-icon" style="background:#faf5ff;">
+          <svg width="22" height="22" fill="none" stroke="#8b5cf6" stroke-width="1.5"><path d="M4 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M7 8h10M7 12h6"/></svg>
+        </div>
+        <span style="font-size:11px; color:#475569;">知识库</span>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#fef2f2;">
+          <svg width="22" height="22" fill="none" stroke="#ef4444" stroke-width="1.5"><path d="M4 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M8 12l2-2 2 2 4-4"/></svg>
+        </div>
+        <span style="font-size:11px; color:#475569;">营销发布</span>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#ecfeff;">
+          <svg width="22" height="22" fill="none" stroke="#06b6d4" stroke-width="1.5"><rect x="4" y="4" width="14" height="14" rx="2"/><path d="M4 10h14"/><path d="M10 4v14"/></svg>
+        </div>
+        <span style="font-size:11px; color:#475569;">企业管理</span>
+      </div>
+      <div class="quick-item" data-dom-id="quick-aihub">
+        <div class="quick-icon" style="background:#eff6ff;">
+          <svg width="22" height="22" fill="none" stroke="#2563eb" stroke-width="1.5"><circle cx="11" cy="7" r="3"/><circle cx="6" cy="16" r="2.5"/><circle cx="16" cy="16" r="2.5"/><path d="M9.5 9.5l-2.5 4M12.5 9.5l2.5 4"/></svg>
+        </div>
+        <span style="font-size:11px; color:#475569;">AI中台</span>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#f1f5f9;">
+          <svg width="22" height="22" fill="none" stroke="#64748b" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="M11 8v3l2 2"/></svg>
+        </div>
+        <span style="font-size:11px; color:#475569;">更多</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Activity -->
+  <div style="padding:20px 16px 100px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <span style="font-size:16px; font-weight:600; color:#1e293b;">最近动态</span>
+      <span style="font-size:12px; color:#2563eb; cursor:pointer;">查看全部</span>
+    </div>
+    <div style="background:white; border-radius:12px; padding:4px 16px; border:1px solid #f1f5f9;">
+      <div class="activity-item">
+        <div class="activity-dot" style="background:#2563eb;"></div>
+        <div style="flex:1;">
+          <div style="font-size:13px; color:#1e293b; font-weight:500;">CEO智能体完成了季度报告分析</div>
+          <div style="font-size:11px; color:#94a3b8; margin-top:2px;">5 分钟前</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-dot" style="background:#10b981;"></div>
+        <div style="flex:1;">
+          <div style="font-size:13px; color:#1e293b; font-weight:500;">新客户 "GlobalTech Ltd" 已录入</div>
+          <div style="font-size:11px; color:#94a3b8; margin-top:2px;">23 分钟前</div>
+        </div>
+      </div>
+      <div class="activity-item">
+        <div class="activity-dot" style="background:#f59e0b;"></div>
+        <div style="flex:1;">
+          <div style="font-size:13px; color:#1e293b; font-weight:500;">数据采集任务 #342 执行完成</div>
+          <div style="font-size:11px; color:#94a3b8; margin-top:2px;">1 小时前</div>
+        </div>
+      </div>
+      <div class="activity-item" style="border-bottom:none;">
+        <div class="activity-dot" style="background:#8b5cf6;"></div>
+        <div style="flex:1;">
+          <div style="font-size:13px; color:#1e293b; font-weight:500;">营销内容已发布到 3 个渠道</div>
+          <div style="font-size:11px; color:#94a3b8; margin-top:2px;">2 小时前</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <div class="nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-5H9v5H4a1 1 0 0 1-1-1V10.5z"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="nav-item" data-dom-id="nav-chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span>对话</span>
+    </div>
+    <div class="nav-item" data-dom-id="nav-agents">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <span>智能体</span>
+    </div>
+    <div class="nav-item" data-dom-id="nav-trade">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 6-10"/></svg>
+      <span>外贸</span>
+    </div>
+    <div class="nav-item" data-dom-id="nav-profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+</div>
+
+    <style>
+    body { font-family: var(--font-sans); background: var(--surface-base); margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+    * { box-sizing: border-box; }
+    .page-container { max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative; background: var(--surface-base); }
+    .status-bar { height: 44px; background: linear-gradient(135deg, #1e3a8a, #2563eb); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; color: white; font-size: 12px; }
+    .greeting-section { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #3b82f6 100%); padding: 20px 20px 60px; border-radius: 0 0 24px 24px; position: relative; overflow: hidden; }
+    .greeting-section::before { content: ''; position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.08); }
+    .greeting-section::after { content: ''; position: absolute; bottom: -20px; left: 40px; width: 80px; height: 80px; border-radius: 50%; background: rgba(255,255,255,0.05); }
+    .stat-card { background: white; border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #f1f5f9; }
+    .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .quick-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .quick-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+    .activity-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+    .activity-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 8px 0 env(safe-area-inset-bottom, 8px); z-index: var(--z-header); }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: #94a3b8; cursor: pointer; padding: 4px 8px; }
+    .nav-item.active { color: #2563eb; }
+    .nav-item svg { width: 22px; height: 22px; }
+  </style>
+</body>
+</html>

@@ -1,0 +1,454 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZAEP智元AI中台 - AI能力中台</title>
+    <style id="theme-vars">
+:root {
+  /* ===== Brand Color System ===== */
+  --color-brand-h: 217;
+  --color-brand-s: 91%;
+  --color-brand-l: 60%;
+  --color-brand: hsl(var(--color-brand-h), var(--color-brand-s), var(--color-brand-l));
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
+
+  /* Dark mode */
+  --color-brand-dark-50: #0c1a3a;
+  --color-brand-dark-100: #0f2347;
+  --color-brand-dark-200: #152e5a;
+  --color-brand-dark-300: #1a3d72;
+  --color-brand-dark-400: #2563eb;
+  --color-brand-dark-500: #3b82f6;
+  --color-brand-dark-600: #60a5fa;
+  --color-brand-dark-700: #93c5fd;
+  --color-brand-dark-800: #bfdbfe;
+  --color-brand-dark-900: #dbeafe;
+  --color-brand-dark-950: #eff6ff;
+
+  /* ===== Neutral Colors ===== */
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #94a3b8;
+  --color-neutral-500: #64748b;
+  --color-neutral-600: #475569;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1e293b;
+  --color-neutral-900: #0f172a;
+  --color-neutral-950: #020617;
+
+  /* ===== State Colors ===== */
+  --state-success: #10b981;
+  --state-success-bg: #ecfdf5;
+  --state-warning: #f59e0b;
+  --state-warning-bg: #fffbeb;
+  --state-error: #ef4444;
+  --state-error-bg: #fef2f2;
+  --state-info: #06b6d4;
+  --state-info-bg: #ecfeff;
+
+  /* ===== Typography System ===== */
+  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+
+  /* Type scale - mobile optimized */
+  --text-xs: 0.6875rem;     /* 11px */
+  --text-sm: 0.8125rem;     /* 13px */
+  --text-base: 0.9375rem;   /* 15px */
+  --text-lg: 1.0625rem;     /* 17px */
+  --text-xl: 1.1875rem;     /* 19px */
+  --text-2xl: 1.375rem;     /* 22px */
+  --text-3xl: 1.625rem;     /* 26px */
+  --text-4xl: 1.875rem;     /* 30px */
+
+  /* Line heights */
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+
+  /* Font weights */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* ===== Radius Scale ===== */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* ===== Spacing Scale ===== */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ===== Shadow Model ===== */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.08);
+
+  /* ===== Surface & Depth ===== */
+  --surface-base: #f8fafc;
+  --surface-elevated: #ffffff;
+  --surface-overlay: rgba(15, 23, 42, 0.5);
+  --border-default: #e2e8f0;
+  --border-subtle: #f1f5f9;
+
+  /* ===== Z-Index Scale ===== */
+  --z-base: 0;
+  --z-elevated: 10;
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+.dark {
+  --surface-base: #0f172a;
+  --surface-elevated: #1e293b;
+  --surface-overlay: rgba(0, 0, 0, 0.6);
+  --border-default: #334155;
+  --border-subtle: #1e293b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.02);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.02);
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <style type="text/tailwindcss">
+@theme inline {
+  --color-primary: #2563eb;
+  --color-foreground: #0f172a;
+  --color-background: #f8fafc;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-card: #ffffff;
+  --color-border: #e2e8f0;
+}
+</style>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  
+  @layer base {
+    body { background: var(--color-background); color: var(--color-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body>
+<div class="page-container">
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span>9:41</span>
+    <span style="display:flex; gap:4px; align-items:center;">
+      <svg width="16" height="12" fill="white"><rect x="0" y="6" width="3" height="6" rx="1"/><rect x="4.5" y="4" width="3" height="8" rx="1"/><rect x="9" y="1.5" width="3" height="10.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="18" height="12" fill="white"><rect x="0" y="1" width="15" height="10" rx="2" stroke="white" stroke-width="1" fill="none"/><rect x="1.5" y="2.5" width="9" height="7" rx="1" fill="white"/><rect x="16" y="4" width="2" height="4" rx="0.5"/></svg>
+    </span>
+  </div>
+
+  <!-- Header -->
+  <div class="header-section">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding: 16px 0 16px;">
+      <div>
+        <div style="color:rgba(255,255,255,0.6); font-size:12px;">ZAEP智元AI中台</div>
+        <div style="color:white; font-size:20px; font-weight:700; margin-top:2px;">AI能力中台</div>
+      </div>
+      <div style="width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.15); display:flex; align-items:center; justify-content:center; cursor:pointer;">
+        <svg width="20" height="20" fill="none" stroke="white" stroke-width="1.5">
+          <circle cx="10" cy="10" r="3"/>
+          <path d="M10 1.5v2M10 16.5v2M1.5 10h2M16.5 10h2M4 4l1.5 1.5M14.5 14.5L16 16M16 4l-1.5 1.5M6 14.5L4.5 16"/>
+        </svg>
+      </div>
+    </div>
+    <!-- Sub Navigation Tabs -->
+    <div class="sub-tabs">
+      <div class="sub-tab active">模型管理</div>
+      <div class="sub-tab">路由配置</div>
+      <div class="sub-tab">用量统计</div>
+      <div class="sub-tab">成本分析</div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div style="padding: 20px 16px 100px;">
+
+    <!-- Active Model Card -->
+    <div class="card" style="padding: 20px; margin-bottom: 20px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:16px;">
+        <svg width="20" height="20" fill="none" stroke="#2563eb" stroke-width="1.5">
+          <circle cx="10" cy="10" r="8"/>
+          <path d="M10 6v4l3 2"/>
+        </svg>
+        <span style="font-size:14px; font-weight:600; color:#1e293b;">当前激活模型</span>
+      </div>
+
+      <!-- Model Info -->
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:20px;">
+        <div style="width:52px; height:52px; border-radius:14px; background:linear-gradient(135deg, #1e3a8a, #2563eb); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <svg width="28" height="28" fill="none" stroke="white" stroke-width="1.5">
+            <path d="M14 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+            <path d="M14 4l6 6-6 6"/>
+          </svg>
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:22px; font-weight:700; color:#1e293b; line-height:1.2;">DeepSeek-V3</div>
+          <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
+            <span style="font-size:12px; color:#64748b;">DeepSeek</span>
+            <span style="display:inline-flex; align-items:center; gap:3px; background:#ecfdf5; color:#10b981; font-size:10px; font-weight:600; padding:2px 8px; border-radius:9999px;">
+              <span style="width:6px; height:6px; background:#10b981; border-radius:50%; display:inline-block;"></span>
+              运行中
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div style="display:flex; gap:0; padding:16px 0; border-top:1px solid #f1f5f9; border-bottom:1px solid #f1f5f9; margin-bottom:16px;">
+        <div class="metric-item" style="border-right:1px solid #f1f5f9;">
+          <div class="metric-value">1.2<span style="font-size:12px; font-weight:400; color:#94a3b8;">s</span></div>
+          <div class="metric-label">响应速度</div>
+        </div>
+        <div class="metric-item" style="border-right:1px solid #f1f5f9;">
+          <div class="metric-value">99.8<span style="font-size:12px; font-weight:400; color:#94a3b8;">%</span></div>
+          <div class="metric-label">成功率</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-value">1.2<span style="font-size:12px; font-weight:400; color:#94a3b8;">K</span></div>
+          <div class="metric-label">今日调用</div>
+        </div>
+      </div>
+
+      <!-- Switch Button -->
+      <button data-dom-id="switch-model-btn" style="width:100%; padding:12px; border:1.5px solid #2563eb; background:transparent; color:#2563eb; font-size:14px; font-weight:600; border-radius:10px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; font-family:var(--font-sans);">
+        <svg width="18" height="18" fill="none" stroke="#2563eb" stroke-width="1.5">
+          <path d="M4 4h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4"/>
+          <path d="M7 7l3 3-3 3"/>
+        </svg>
+        切换模型
+      </button>
+    </div>
+
+    <!-- Model List Section -->
+    <div style="margin-bottom: 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span style="font-size:16px; font-weight:600; color:#1e293b;">可用模型</span>
+        <span style="font-size:12px; color:#94a3b8;">共 4 个</span>
+      </div>
+
+      <div class="model-card-list">
+        <!-- GPT-4o -->
+        <div class="model-card-item active-model">
+          <div style="width:40px; height:40px; border-radius:10px; background:#eff6ff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg width="22" height="22" fill="none" stroke="#2563eb" stroke-width="1.5">
+              <circle cx="11" cy="8" r="4"/>
+              <circle cx="11" cy="8" r="1.5"/>
+              <path d="M11 12v6M7 16h8"/>
+            </svg>
+          </div>
+          <div style="flex:1; margin-left:12px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:14px; font-weight:600; color:#1e293b;">GPT-4o</span>
+              <span style="width:7px; height:7px; background:#10b981; border-radius:50%; display:inline-block;"></span>
+            </div>
+            <span style="font-size:11px; color:#94a3b8;">OpenAI</span>
+          </div>
+          <svg width="18" height="18" fill="none" stroke="#94a3b8" stroke-width="1.5">
+            <path d="M7 4l5 5-5 5"/>
+          </svg>
+        </div>
+
+        <!-- Claude 3.5 -->
+        <div class="model-card-item">
+          <div style="width:40px; height:40px; border-radius:10px; background:#faf5ff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg width="22" height="22" fill="none" stroke="#8b5cf6" stroke-width="1.5">
+              <path d="M4 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>
+              <path d="M7 10h8M7 14h5"/>
+            </svg>
+          </div>
+          <div style="flex:1; margin-left:12px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:14px; font-weight:600; color:#1e293b;">Claude 3.5</span>
+              <span style="width:7px; height:7px; background:#10b981; border-radius:50%; display:inline-block;"></span>
+            </div>
+            <span style="font-size:11px; color:#94a3b8;">Anthropic</span>
+          </div>
+          <svg width="18" height="18" fill="none" stroke="#94a3b8" stroke-width="1.5">
+            <path d="M7 4l5 5-5 5"/>
+          </svg>
+        </div>
+
+        <!-- DeepSeek-V3 -->
+        <div class="model-card-item">
+          <div style="width:40px; height:40px; border-radius:10px; background:linear-gradient(135deg, #eff6ff, #dbeafe); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg width="22" height="22" fill="none" stroke="#2563eb" stroke-width="1.5">
+              <path d="M14 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+              <path d="M14 4l6 6-6 6"/>
+            </svg>
+          </div>
+          <div style="flex:1; margin-left:12px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:14px; font-weight:600; color:#1e293b;">DeepSeek-V3</span>
+              <span class="recommended-badge">推荐</span>
+              <span style="width:7px; height:7px; background:#10b981; border-radius:50%; display:inline-block;"></span>
+            </div>
+            <span style="font-size:11px; color:#94a3b8;">DeepSeek</span>
+          </div>
+          <svg width="18" height="18" fill="none" stroke="#94a3b8" stroke-width="1.5">
+            <path d="M7 4l5 5-5 5"/>
+          </svg>
+        </div>
+
+        <!-- GLM-4 -->
+        <div class="model-card-item">
+          <div style="width:40px; height:40px; border-radius:10px; background:#ecfeff; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+            <svg width="22" height="22" fill="none" stroke="#06b6d4" stroke-width="1.5">
+              <circle cx="11" cy="7" r="3"/>
+              <circle cx="6" cy="16" r="2.5"/>
+              <circle cx="16" cy="16" r="2.5"/>
+              <path d="M9.5 9.5l-2.5 4M12.5 9.5l2.5 4"/>
+            </svg>
+          </div>
+          <div style="flex:1; margin-left:12px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:14px; font-weight:600; color:#1e293b;">GLM-4</span>
+              <span style="width:7px; height:7px; background:#f59e0b; border-radius:50%; display:inline-block;"></span>
+            </div>
+            <span style="font-size:11px; color:#94a3b8;">Zhipu AI</span>
+          </div>
+          <svg width="18" height="18" fill="none" stroke="#94a3b8" stroke-width="1.5">
+            <path d="M7 4l5 5-5 5"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Usage Chart Section -->
+    <div class="card" style="padding: 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <svg width="20" height="20" fill="none" stroke="#2563eb" stroke-width="1.5">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <path d="M7 14l3-4 3 2 4-6"/>
+          </svg>
+          <span style="font-size:14px; font-weight:600; color:#1e293b;">今日用量</span>
+        </div>
+        <span style="font-size:12px; color:#94a3b8;">2,000 / 3,000</span>
+      </div>
+
+      <!-- Bar -->
+      <div class="usage-bar-bg">
+        <div class="usage-bar-fill" style="width: 65%;"></div>
+      </div>
+
+      <!-- Legend -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+        <div style="display:flex; align-items:center; gap:4px;">
+          <span style="width:8px; height:8px; background:#2563eb; border-radius:2px; display:inline-block;"></span>
+          <span style="font-size:11px; color:#64748b;">已使用 65%</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:4px;">
+          <span style="width:8px; height:8px; background:#e2e8f0; border-radius:2px; display:inline-block;"></span>
+          <span style="font-size:11px; color:#64748b;">剩余 35%</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="bottom-nav">
+    <div class="nav-item" data-dom-id="nav-home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-5H9v5H4a1 1 0 0 1-1-1V10.5z"/></svg>
+      <span>首页</span>
+    </div>
+    <div class="nav-item" data-dom-id="nav-chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      <span>对话</span>
+    </div>
+    <div class="nav-item" data-dom-id="nav-agents">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      <span>智能体</span>
+    </div>
+    <div class="nav-item" data-dom-id="nav-trade">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 6-10"/></svg>
+      <span>外贸</span>
+    </div>
+    <div class="nav-item" data-dom-id="nav-profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+      <span>我的</span>
+    </div>
+  </div>
+</div>
+
+    <style>
+    body { font-family: var(--font-sans); background: var(--surface-base); margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+    * { box-sizing: border-box; }
+    .page-container { max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative; background: var(--surface-base); }
+    .status-bar { height: 44px; background: linear-gradient(135deg, #1e3a8a, #2563eb); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; color: white; font-size: 12px; }
+    .header-section { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #3b82f6 100%); padding: 0 20px 24px; border-radius: 0 0 24px 24px; position: relative; overflow: hidden; }
+    .header-section::before { content: ''; position: absolute; top: -40px; right: -40px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255,255,255,0.06); }
+    .header-section::after { content: ''; position: absolute; bottom: -30px; left: 50px; width: 100px; height: 100px; border-radius: 50%; background: rgba(255,255,255,0.04); }
+    .sub-tabs { display: flex; gap: 0; background: rgba(255,255,255,0.12); border-radius: 10px; padding: 3px; }
+    .sub-tab { flex: 1; text-align: center; padding: 8px 0; font-size: 13px; color: rgba(255,255,255,0.7); border-radius: 8px; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+    .sub-tab.active { background: rgba(255,255,255,0.95); color: #1e3a8a; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .card { background: white; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); border: 1px solid var(--border-subtle); }
+    .model-card-list { display: flex; flex-direction: column; gap: 10px; }
+    .model-card-item { display: flex; align-items: center; padding: 14px 16px; background: white; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); border: 1.5px solid var(--border-subtle); cursor: pointer; transition: all 0.2s; }
+    .model-card-item:hover { box-shadow: var(--shadow-lg); }
+    .model-card-item.active-model { border-color: #2563eb; background: #eff6ff; }
+    .usage-bar-bg { width: 100%; height: 10px; background: #e2e8f0; border-radius: 9999px; overflow: hidden; }
+    .usage-bar-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #3b82f6); border-radius: 9999px; transition: width 0.6s ease; }
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: white; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 8px 0 env(safe-area-inset-bottom, 8px); z-index: var(--z-header); }
+    .nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; color: #94a3b8; cursor: pointer; padding: 4px 8px; }
+    .nav-item.active { color: #2563eb; }
+    .nav-item svg { width: 22px; height: 22px; }
+    .metric-item { text-align: center; flex: 1; }
+    .metric-value { font-size: 18px; font-weight: 700; color: #1e293b; }
+    .metric-label { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .recommended-badge { display: inline-flex; align-items: center; padding: 2px 6px; background: linear-gradient(135deg, #2563eb, #3b82f6); color: white; font-size: 9px; font-weight: 600; border-radius: 6px; letter-spacing: 0.5px; }
+  </style>
+</body>
+</html>

@@ -29,6 +29,7 @@ import {
   Bot,
   Zap,
   Brain,
+  ListTodo,
 } from "lucide-react";
 import type { Agent, OfficeContext, ModelInfo, SearchResult, KnowledgeBase, KnowledgeResult } from "./types";
 
@@ -60,6 +61,7 @@ interface ChatToolbarProps {
   onCloseSearchPanel: () => void;
   onCloseKnowledgePanel: () => void;
   onCollaborationModeChange: (mode: 'auto' | 'normal' | 'collaboration') => void;
+  onCreateTask?: () => void;
 }
 
 export function ChatToolbar({
@@ -89,6 +91,7 @@ export function ChatToolbar({
   onCloseSearchPanel,
   onCloseKnowledgePanel,
   onCollaborationModeChange,
+  onCreateTask,
 }: ChatToolbarProps) {
   return (
     <>
@@ -125,6 +128,25 @@ export function ChatToolbar({
         </div>
 
         <div className="flex items-center gap-1">
+          {onCreateTask && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 gap-1.5 px-2.5 text-xs"
+                  onClick={onCreateTask}
+                >
+                  <ListTodo className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">创建任务</span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                将当前对话转化为自动化任务
+              </TooltipContent>
+            </Tooltip>
+          )}
+
           <Tooltip>
             <TooltipTrigger asChild>
               <div className="flex items-center">

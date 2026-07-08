@@ -265,14 +265,31 @@ export class XiaohongshuAutomation {
     const notifications: CommentNotification[] = [];
 
     try {
+      console.log('[XHS] 开始获取评论通知...');
+      
       const apiNotifications = await this.fetchNotificationsViaAPI();
-      if (apiNotifications.length > 0) {
+      console.log(`[XHS] API获取到 ${apiNotifications.length} 条评论`);
+      
+      const hasValidNoteIds = apiNotifications.some(n => n.noteId && n.noteId.length > 0);
+      console.log(`[XHS] API评论是否有noteId: ${hasValidNoteIds}`);
+      
+      if (apiNotifications.length > 0 && hasValidNoteIds) {
+        console.log('[XHS] 使用API获取的评论');
         return apiNotifications;
       }
       
+      console.log('[XHS] API评论无有效noteId，尝试从用户笔记获取评论...');
       const noteComments = await this.fetchCommentsFromUserNotes();
+      console.log(`[XHS] 从用户笔记获取到 ${noteComments.length} 条评论`);
+      
       if (noteComments.length > 0) {
+        console.log('[XHS] 使用从用户笔记获取的评论');
         return noteComments;
+      }
+      
+      if (apiNotifications.length > 0) {
+        console.log('[XHS] 回退使用API评论（无noteId）');
+        return apiNotifications;
       }
       
 // // console.log('[XHS] API获取失败，尝试解析通知页面...');
@@ -365,6 +382,17 @@ export class XiaohongshuAutomation {
                 }
               }
               
+              if (!noteId) {
+                const parentLink = el.closest('a');
+                if (parentLink) {
+                  const href = parentLink.getAttribute('href') || '';
+                  const noteMatch = href.match(/\/explore\/([^/?#]+)/);
+                  if (noteMatch) {
+                    noteId = noteMatch[1];
+                  }
+                }
+              }
+              
               noteId = noteId || el.getAttribute('data-note-id') || el.getAttribute('data-noteid') || '';
               commentId = el.getAttribute('data-comment-id') || el.getAttribute('data-commentid') || '';
               
@@ -416,8 +444,19 @@ export class XiaohongshuAutomation {
               }
             }
             
+            if (!noteId) {
+              const parentLink = item.closest('a');
+              if (parentLink) {
+                const href = parentLink.getAttribute('href') || '';
+                const noteMatch = href.match(/\/explore\/([^/?#]+)/);
+                if (noteMatch) {
+                  noteId = noteMatch[1];
+                }
+              }
+            }
+            
             noteId = noteId || item.getAttribute('data-note-id') || item.getAttribute('data-noteid') || '';
-            commentId = item.getAttribute('data-comment-id') || item.getAttribute('data-commentid') || '';
+            commentId = commentId || item.getAttribute('data-comment-id') || item.getAttribute('data-commentid') || '';
             
             const titleEl = item.querySelector('[class*="title"], [class*="note-title"]');
             if (titleEl) {
@@ -512,25 +551,28 @@ export class XiaohongshuAutomation {
         }
       });
 
+      console.log('[XHS Debug] API response full:', JSON.stringify(response, null, 2).substring(0, 3000));
+
       if (response?.data?.notifications) {
         console.log('[XHS Debug] API response structure:', JSON.stringify(response.data.notifications[0], null, 2).substring(0, 1000));
+        console.log('[XHS Debug] API notification keys:', Object.keys(response.data.notifications[0] || {}).join(', '));
         
         const notifications: CommentNotification[] = [];
         
         for (const item of response.data.notifications) {
           if (item.type === 'comment' || item.type === 'comment_reply') {
             notifications.push({
-              id: item.id || item.notice_id || `xhs_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-              noteId: item.noteId || item.note_id || item.xsec_note_id || '',
+              id: item.id || item.notice_id || item.noticeId || `xhs_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+              noteId: item.noteId || item.note_id || item.xsec_note_id || item.resource_id || item.resourceId || '',
               noteTitle: item.noteTitle || item.note_title || '',
-              commentId: item.commentId || item.comment_id || '',
-              commentContent: item.content || item.text || '',
-              commentTime: item.createTime || item.time || '',
-              userId: item.userId || item.user_id || '',
-              userName: item.userName || item.nickname || '',
-              userAvatar: item.userAvatar || '',
-              isRead: item.isRead || item.read_status === 1 || false,
-              isReplied: item.isReplied || false,
+              commentId: item.commentId || item.comment_id || item.comment_id_str || item.notice_comment_id || '',
+              commentContent: item.content || item.text || item.comment_content || '',
+              commentTime: item.createTime || item.time || item.create_time || item.timestamp || '',
+              userId: item.userId || item.user_id || item.uid || '',
+              userName: item.userName || item.nickname || item.user_name || '',
+              userAvatar: item.userAvatar || item.avatar || '',
+              isRead: item.isRead || item.read_status === 1 || item.readStatus || false,
+              isReplied: item.isReplied || item.reply_status === 1 || item.replyStatus || false,
             });
           }
         }
@@ -601,31 +643,48 @@ export class XiaohongshuAutomation {
 
       const userNotes = await this.page.evaluate(() => {
         const notes: Array<{ id: string; title: string }> = [];
-        const noteLinks = document.querySelectorAll('a[href*="/explore/"]');
+        const seenIds = new Set<string>();
+        
+        const noteLinks = document.querySelectorAll('a[href*="/explore/"], a[href*="/discovery/item/"], a[href*="/item/"]');
+        
+        console.log('[XHS Debug] 找到笔记链接数量:', noteLinks.length);
         
         noteLinks.forEach(link => {
           const href = link.getAttribute('href') || '';
-          const match = href.match(/\/explore\/([^/?#]+)/);
-          if (match) {
-            const titleEl = link.querySelector('[class*="title"], [class*="note-title"]') || link.parentElement?.querySelector('[class*="title"]');
+          const match = href.match(/\/explore\/([^/?#]+)/) || 
+                       href.match(/\/discovery\/item\/([^/?#]+)/) ||
+                       href.match(/\/item\/([^/?#]+)/);
+          if (match && !seenIds.has(match[1])) {
+            seenIds.add(match[1]);
+            const titleEl = link.querySelector('[class*="title"], [class*="note-title"], [class*="cover-mask"]') || 
+                          link.parentElement?.querySelector('[class*="title"], [class*="note-title"]') ||
+                          link.querySelector('img');
+            const title = titleEl?.getAttribute('alt') || titleEl?.textContent || '';
             notes.push({
               id: match[1],
-              title: titleEl?.textContent || '',
+              title: title.substring(0, 50),
             });
           }
         });
 
+        console.log('[XHS Debug] 解析到的笔记数量:', notes.length);
         return notes.slice(0, 5);
       });
+      
+      console.log(`[XHS] 用户页面获取到 ${userNotes?.length || 0} 篇笔记`);
 
       if (!userNotes || userNotes.length === 0) {
+        console.log('[XHS] 未找到用户笔记');
         return [];
       }
 
+      console.log(`[XHS] 找到 ${userNotes.length} 篇用户笔记，开始获取评论...`);
       const allComments: CommentNotification[] = [];
 
-      for (const note of userNotes) {
+      for (let i = 0; i < userNotes.length; i++) {
+        const note = userNotes[i];
         try {
+          console.log(`[XHS] 处理第 ${i + 1}/${userNotes.length} 篇笔记: ${note.id}`);
           const noteUrl = `https://www.xiaohongshu.com/explore/${note.id}`;
           await this.page!.goto(noteUrl, {
             waitUntil: 'domcontentloaded',
@@ -644,43 +703,48 @@ export class XiaohongshuAutomation {
               isReplied: boolean;
             }> = [];
 
-            const commentSelectors = [
-              '[class*="comment-item"]',
-              '[class*="CommentItem"]',
-              '.comment-item',
-            ];
+            window.scrollTo(0, document.body.scrollHeight / 2);
 
-            let items: NodeListOf<Element> | null = null;
-            for (const selector of commentSelectors) {
-              const found = document.querySelectorAll(selector);
-              if (found.length > 0) {
-                items = found;
-                break;
-              }
-            }
+            const findComments = (): Element[] => {
+              const commentItems: Element[] = [];
+              const allDivs = document.querySelectorAll('div, section, article, li');
+              
+              allDivs.forEach((el: Element) => {
+                const hasNickname = el.querySelector('[class*="nickname"], [class*="username"], [class*="user-name"]');
+                const hasContent = el.querySelector('[class*="content"], [class*="text"], [class*="comment-text"], [class*="content-text"]');
+                const hasReply = el.querySelector('[class*="reply"], [class*="Reply"]');
+                
+                if (hasNickname && hasContent) {
+                  const rect = (el as HTMLElement).getBoundingClientRect();
+                  if (rect.height > 40 && rect.width > 200) {
+                    commentItems.push(el);
+                  }
+                }
+              });
+              
+              return commentItems;
+            };
 
-            if (!items) {
-              const allDivs = document.querySelectorAll('div');
-              items = allDivs;
-            }
+            const items = findComments();
 
             items.forEach((item: Element) => {
-              const text = item.textContent || '';
-              if (text.length < 5 || text.length > 500) return;
+              const userNameEl = item.querySelector('[class*="nickname"], [class*="username"], [class*="user-name"]');
+              const contentEl = item.querySelector('[class*="content"], [class*="text"], [class*="comment-text"], [class*="content-text"]');
+              const timeEl = item.querySelector('[class*="time"], [class*="date"], .comment-time');
+              const replyBtn = item.querySelector('[class*="reply"], [class*="Reply"]');
 
-              const userNameEl = item.querySelector('[class*="nickname"], [class*="username"], .nickname');
-              const contentEl = item.querySelector('[class*="content"], [class*="text"], .comment-text');
-              const timeEl = item.querySelector('[class*="time"], .comment-time');
-              const replyBtn = item.querySelector('[class*="reply"], .reply-btn');
+              const userName = userNameEl?.textContent?.trim() || '';
+              const content = contentEl?.textContent?.trim() || '';
+              const time = timeEl?.textContent?.trim() || '';
 
-              if (contentEl) {
+              if (userName && content && userName.length < 30 && content.length < 500) {
                 results.push({
-                  id: item.getAttribute('data-comment-id') || item.getAttribute('data-id') || '',
-                  content: contentEl.textContent || '',
-                  time: timeEl?.textContent || '',
-                  userName: userNameEl?.textContent || '',
+                  id: item.getAttribute('data-comment-id') || item.getAttribute('data-id') || item.getAttribute('id') || '',
+                  content,
+                  time,
+                  userName,
                   noteId: '',
-                  isReplied: replyBtn ? false : true,
+                  isReplied: !replyBtn,
                 });
               }
             });
@@ -704,6 +768,8 @@ export class XiaohongshuAutomation {
               });
             }
           }
+          
+          console.log(`[XHS] 笔记 ${note.id} 获取到 ${comments.length} 条评论`);
 
           await new Promise(resolve => setTimeout(resolve, 2000));
         } catch (e) {
@@ -719,130 +785,249 @@ export class XiaohongshuAutomation {
   }
 
   /**
-   * 直接在通知页面回复评论
+   * 关闭页面上的遮挡层（模态框、弹窗等）
    */
-  async replyFromNotification(content: string): Promise<AutomationResult> {
-    if (!this.page) throw new Error('浏览器未初始化');
-
+  private async closeOverlays(): Promise<void> {
+    if (!this.page) return;
     try {
+      await this.page.keyboard.press('Escape');
+      await this.page.waitForTimeout(300);
+      await this.page.evaluate(() => {
+        const previewModals = document.querySelectorAll('.preview-modal, [class*="preview"][class*="modal"]');
+        previewModals.forEach((el) => {
+          (el as HTMLElement).style.display = 'none';
+          (el as HTMLElement).remove();
+        });
+        const overlays = document.querySelectorAll('.mask, .overlay, [class*="mask"], [class*="overlay"], [class*="backdrop"]');
+        overlays.forEach((el) => { (el as HTMLElement).style.display = 'none'; });
+        const allElements = document.querySelectorAll('*');
+        allElements.forEach((el) => {
+          const style = window.getComputedStyle(el as HTMLElement);
+          const rect = (el as HTMLElement).getBoundingClientRect();
+          if (style.position === 'fixed' && rect.width > window.innerWidth * 0.8 && rect.height > window.innerHeight * 0.8) {
+            const tagName = el.tagName.toLowerCase();
+            const className = el.className || '';
+            if (!className.includes('nav') && !className.includes('header') && tagName !== 'nav') {
+              (el as HTMLElement).style.display = 'none';
+            }
+          }
+        });
+        document.body.style.overflow = 'auto';
+        document.documentElement.style.overflow = 'auto';
+      });
+    } catch (e) {}
+  }
+
+  /**
+   * 直接在通知页面回复评论
+   * 新设计：先提取笔记ID直接导航，然后通过 DOM click（不使用鼠标物理点击）避免遮挡层问题
+   */
+  async replyFromNotification(content: string, targetUserName?: string, targetComment?: string): Promise<AutomationResult> {
+    if (!this.page) throw new Error('浏览器未初始化');
+    try {
+      // 步骤1: 访问通知页面
       await this.page.goto('https://www.xiaohongshu.com/notification', {
         waitUntil: 'domcontentloaded',
         timeout: 20000,
       });
-
       await this.page.waitForTimeout(5000);
 
-      const replyResult = await this.page.evaluate(async (replyContent: string) => {
-        function waitForElement(selector: string, timeout: number = 5000): Promise<Element | null> {
-          return new Promise(resolve => {
-            const start = Date.now();
-            const check = () => {
-              const el = document.querySelector(selector);
-              if (el) {
-                resolve(el);
-              } else if (Date.now() - start < timeout) {
-                setTimeout(check, 100);
-              } else {
-                resolve(null);
-              }
-            };
-            check();
-          });
-        }
-
-        const replyButtons = document.querySelectorAll('button, div, span');
-        let replyBtn: Element | null = null;
-        
-        for (const btn of replyButtons) {
-          const text = btn.textContent || '';
-          if (text.includes('回复') && text.length < 20) {
-            const rect = (btn as HTMLElement).getBoundingClientRect();
-            if (rect.width > 0 && rect.height > 0) {
-              replyBtn = btn;
-              break;
+      // 步骤2: 提取所有评论通知的 noteId
+      const commentNotifications = await this.page.evaluate(() => {
+        const notifications: Array<{ userName: string; commentContent: string; noteId: string; }> = [];
+        const items = document.querySelectorAll('div, section, article, li, a');
+        for (const item of items) {
+          const text = item.textContent || '';
+          if (text.includes('评论了你的笔记') && text.length < 500 && text.length > 10) {
+            const userMatch = text.match(/^([^\s]+)\s*评论了你的笔记/);
+            const userName = userMatch ? userMatch[1] : '';
+            const linkEl = item.querySelector('a[href*="/explore/"]') ||
+                          item.closest('a[href*="/explore/"]') ||
+                          item.querySelector('a');
+            let noteId = '';
+            if (linkEl) {
+              const href = (linkEl as HTMLAnchorElement).href || linkEl.getAttribute('href') || '';
+              const match = href.match(/\/explore\/([^/?#]+)/);
+              if (match) noteId = match[1];
+            }
+            if (userName || noteId) {
+              notifications.push({ userName, commentContent: text, noteId });
             }
           }
         }
+        return notifications;
+      });
 
-        if (!replyBtn) {
-          return { success: false, message: '未找到回复按钮' };
+      console.log(`[XHS] 找到 ${commentNotifications.length} 条评论通知`);
+      if (commentNotifications.length === 0) {
+        return { success: false, message: '未找到评论通知' };
+      }
+
+      // 步骤3: 选择目标通知
+      let targetNote = commentNotifications[0];
+      if (targetUserName || targetComment) {
+        const match = commentNotifications.find(n =>
+          (targetUserName && n.userName.includes(targetUserName)) ||
+          (targetComment && n.commentContent.includes(targetComment))
+        );
+        if (match) targetNote = match;
+      }
+      if (!targetNote.noteId) {
+        return { success: false, message: '未获取到笔记ID' };
+      }
+      const noteId = targetNote.noteId;
+      console.log(`[XHS] 目标笔记ID: ${noteId}`);
+
+      // 步骤4: 直接导航到笔记详情页
+      const noteUrl = `https://www.xiaohongshu.com/explore/${noteId}`;
+      await this.page.goto(noteUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await this.page.waitForTimeout(5000);
+      await this.closeOverlays();
+      await this.page.waitForTimeout(1000);
+
+      // 步骤5: 滚动到评论区
+      await this.page.evaluate(() => {
+        const commentSection = document.querySelector('[class*="comment"]') ||
+                              document.querySelector('.comments-container') ||
+                              document.querySelector('[class*="CommentItem"]');
+        if (commentSection) {
+          commentSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          window.scrollTo(0, document.body.scrollHeight / 2);
         }
+      });
+      await this.page.waitForTimeout(3000);
+      await this.closeOverlays();
+      await this.page.waitForTimeout(500);
 
-        (replyBtn as HTMLElement).click();
-        await new Promise(resolve => setTimeout(resolve, 1000));
+      // 步骤6: 找到目标评论的"回复"按钮并使用 DOM click（不依赖物理点击）
+      const replyClicked = await this.page.evaluate((params: { userName?: string; comment?: string }) => {
+        const { userName, comment } = params;
+        // 先尝试找到目标评论项
+        const commentItems = document.querySelectorAll('[class*="comment-item"], [class*="CommentItem"], [class*="commentItem"]');
+        for (const item of commentItems) {
+          const text = item.textContent || '';
+          if ((userName && text.includes(userName)) || (comment && text.includes(comment))) {
+            const allButtons = item.querySelectorAll('button, span, div, a');
+            for (const btn of allButtons) {
+              const btnText = (btn.textContent || '').trim();
+              if (btnText === '回复' && btnText.length <= 3) {
+                (btn as HTMLElement).click();
+                return { success: true, msg: '已点击目标评论的回复按钮' };
+              }
+            }
+          }
+        }
+        // 备选：全局查找"回复"按钮
+        const allBtns = document.querySelectorAll('button, span, div');
+        for (const btn of allBtns) {
+          const btnText = (btn.textContent || '').trim();
+          if (btnText === '回复' && btnText.length <= 3) {
+            (btn as HTMLElement).click();
+            return { success: true, msg: '已点击通用回复按钮' };
+          }
+        }
+        return { success: false, msg: '未找到回复按钮' };
+      }, { userName: targetUserName, comment: targetComment });
 
-        let textarea: HTMLTextAreaElement | HTMLInputElement | null = null;
+      if (!replyClicked.success) {
+        return { success: false, message: replyClicked.msg };
+      }
+      console.log(`[XHS] ${replyClicked.msg}`);
+      await this.page.waitForTimeout(2000);
+      await this.closeOverlays();
+      await this.page.waitForTimeout(500);
+
+      // 步骤7: 找到输入框并输入内容
+      const inputResult = await this.page.evaluate((replyContent: string) => {
         const textareas = document.querySelectorAll('textarea');
         for (const ta of textareas) {
-          const placeholder = ta.getAttribute('placeholder') || '';
-          if (placeholder.includes('回复') || placeholder.includes('评论')) {
-            textarea = ta;
-            break;
+          const rect = (ta as HTMLElement).getBoundingClientRect();
+          const style = window.getComputedStyle(ta as HTMLElement);
+          if (rect.width > 50 && rect.height > 20 && style.display !== 'none' && style.visibility !== 'hidden') {
+            (ta as HTMLTextAreaElement).focus();
+            (ta as HTMLTextAreaElement).value = replyContent;
+            ta.dispatchEvent(new Event('input', { bubbles: true }));
+            ta.dispatchEvent(new Event('change', { bubbles: true }));
+            return { success: true, tag: 'textarea' };
           }
         }
-        
-        if (!textarea) {
-          const inputs = document.querySelectorAll('input[type="text"], input:not([type])');
-          for (const input of inputs) {
-            const placeholder = input.getAttribute('placeholder') || '';
-            if (placeholder.includes('回复') || placeholder.includes('评论')) {
-              textarea = input;
-              break;
-            }
+        const editables = document.querySelectorAll('[contenteditable="true"]');
+        for (const el of editables) {
+          const rect = (el as HTMLElement).getBoundingClientRect();
+          const style = window.getComputedStyle(el as HTMLElement);
+          if (rect.width > 50 && rect.height > 20 && style.display !== 'none') {
+            (el as HTMLElement).focus();
+            (el as HTMLElement).innerText = replyContent;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            return { success: true, tag: 'contenteditable' };
           }
         }
-
-        if (!textarea) {
-          return { success: false, message: '未找到回复输入框' };
-        }
-
-        textarea.value = replyContent;
-        textarea.dispatchEvent(new Event('input', { bubbles: true }));
-        textarea.dispatchEvent(new Event('change', { bubbles: true }));
-
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        let sendBtn: Element | null = null;
-        const sendButtons = document.querySelectorAll('button, div, span');
-        for (const btn of sendButtons) {
-          const text = btn.textContent || '';
-          if ((text.includes('发送') || text.includes('回复')) && text.length < 20) {
-            const parentText = btn.parentElement?.textContent || '';
-            if (!parentText.includes('回复评论')) {
-              const rect = (btn as HTMLElement).getBoundingClientRect();
-              if (rect.width > 0 && rect.height > 0) {
-                sendBtn = btn;
-                break;
-              }
-            }
+        const inputs = document.querySelectorAll('input[type="text"]');
+        for (const input of inputs) {
+          const rect = (input as HTMLElement).getBoundingClientRect();
+          const style = window.getComputedStyle(input as HTMLElement);
+          if (rect.width > 50 && rect.height > 20 && style.display !== 'none') {
+            (input as HTMLInputElement).focus();
+            (input as HTMLInputElement).value = replyContent;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            return { success: true, tag: 'input' };
           }
         }
-
-        if (!sendBtn) {
-          const icons = document.querySelectorAll('svg, [class*="icon"]');
-          for (const icon of icons) {
-            if (icon.getAttribute('class')?.includes('send') || icon.getAttribute('class')?.includes('send-icon')) {
-              const btn = icon.closest('button') || icon.closest('div');
-              if (btn) {
-                sendBtn = btn;
-                break;
-              }
-            }
-          }
-        }
-
-        if (!sendBtn) {
-          return { success: false, message: '未找到发送按钮' };
-        }
-
-        (sendBtn as HTMLElement).click();
-        await new Promise(resolve => setTimeout(resolve, 2000));
-
-        return { success: true, message: '回复成功' };
+        return { success: false, msg: '未找到输入框' };
       }, content);
 
-      return replyResult;
+      if (!inputResult.success) {
+        return { success: false, message: inputResult.msg || '未找到输入框' };
+      }
+      console.log(`[XHS] 已输入内容到 ${inputResult.tag}`);
+      await this.page.waitForTimeout(2000);
+      await this.closeOverlays();
+      await this.page.waitForTimeout(500);
+
+      // 步骤8: 找到发送按钮（优先在输入框附近查找）
+      const sendResult = await this.page.evaluate(() => {
+        const textareas = document.querySelectorAll('textarea, [contenteditable="true"]');
+        for (const ta of textareas) {
+          let parent = ta.parentElement;
+          for (let i = 0; i < 5 && parent; i++) {
+            const sendBtn = parent.querySelector('button');
+            if (sendBtn) {
+              const text = (sendBtn.textContent || '').trim();
+              if (text === '发送' || text === '回复' || text.includes('发送')) {
+                (sendBtn as HTMLElement).click();
+                return { success: true, msg: '已点击发送按钮' };
+              }
+            }
+            parent = parent.parentElement;
+          }
+        }
+        // 备选：全局查找
+        const allBtns = document.querySelectorAll('button');
+        for (const btn of allBtns) {
+          const text = (btn.textContent || '').trim();
+          if (text === '发送' || text.includes('发送')) {
+            const rect = (btn as HTMLElement).getBoundingClientRect();
+            const style = window.getComputedStyle(btn as HTMLElement);
+            if (rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden') {
+              (btn as HTMLElement).click();
+              return { success: true, msg: '已点击全局发送按钮' };
+            }
+          }
+        }
+        return { success: false, msg: '未找到发送按钮' };
+      });
+
+      if (!sendResult.success) {
+        return { success: false, message: sendResult.msg };
+      }
+      console.log(`[XHS] ${sendResult.msg}`);
+      await this.page.waitForTimeout(3000);
+
+      return { success: true, message: '回复成功' };
     } catch (error) {
+      console.error('[XHS] 从通知页面回复失败:', error);
       return {
         success: false,
         message: '回复失败',
@@ -913,130 +1098,128 @@ export class XiaohongshuAutomation {
     if (!this.page) throw new Error('浏览器未初始化');
 
     try {
-      // 访问笔记页面
       const noteUrl = `https://www.xiaohongshu.com/explore/${noteId}`;
-// // console.log(`[XHS] 正在访问笔记页面: ${noteUrl}`);
       
       await this.page.goto(noteUrl, {
         waitUntil: 'networkidle',
         timeout: 30000,
       });
 
-      // 等待页面加载
-      await this.page.waitForTimeout(2000);
+      await this.page.waitForTimeout(3000);
 
-      // 尝试多种选择器找到评论区域
-      const commentSelectors = [
-        '[class*="comment"]',
-        '.comments-container',
-        '.note-comments',
-        '[class*="CommentItem"]',
-      ];
-
-      let commentSection = null;
-      for (const selector of commentSelectors) {
-        commentSection = await this.page.$(selector);
-        if (commentSection) break;
-      }
-
-      if (!commentSection) {
-        return {
-          success: false,
-          message: '未找到评论区域',
+      const result = await this.page.evaluate(async (params: { content: string; targetCommentId?: string }) => {
+        const { content, targetCommentId } = params;
+        const scrollToComments = () => {
+          window.scrollTo(0, document.body.scrollHeight / 2);
         };
-      }
 
-      // 滚动到评论区域
-      await commentSection.scrollIntoViewIfNeeded();
-      await this.page.waitForTimeout(1000);
+        scrollToComments();
+        await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // 尝试找到回复按钮并点击
-      const replyButtonSelectors = [
-        'button:has-text("回复")',
-        '[class*="reply"]:not([class*="reply-container"])',
-        '.reply-btn',
-        '[class*="ReplyButton"]',
-      ];
+        const findAndClickReply = (): boolean => {
+          const allElements = document.querySelectorAll('button, div, span');
+          for (const el of allElements) {
+            const text = el.textContent || '';
+            const trimmed = text.trim();
+            if (trimmed === '回复' && trimmed.length <= 3) {
+              const rect = (el as HTMLElement).getBoundingClientRect();
+              if (rect.width > 0 && rect.height > 0 && rect.top > 0) {
+                (el as HTMLElement).click();
+                return true;
+              }
+            }
+          }
+          return false;
+        };
 
-      let replyClicked = false;
-      for (const selector of replyButtonSelectors) {
-        const replyBtn = await this.page.$(selector);
-        if (replyBtn) {
-          await replyBtn.click();
-          replyClicked = true;
-          break;
+        let replyClicked = findAndClickReply();
+        if (!replyClicked) {
+          window.scrollTo(0, document.body.scrollHeight * 0.7);
+          await new Promise(resolve => setTimeout(resolve, 1500));
+          replyClicked = findAndClickReply();
         }
-      }
 
-      if (!replyClicked) {
-        return {
-          success: false,
-          message: '未找到回复按钮',
-        };
-      }
-
-      await this.page.waitForTimeout(500);
-
-      // 找到输入框并输入回复内容
-      const inputSelectors = [
-        'textarea[placeholder*="回复"]',
-        'textarea[class*="input"]',
-        '.reply-input textarea',
-        '[class*="ReplyInput"] textarea',
-      ];
-
-      let inputFound = false;
-      for (const selector of inputSelectors) {
-        const input = await this.page.$(selector);
-        if (input) {
-          await input.fill(replyContent);
-          inputFound = true;
-          break;
+        if (!replyClicked) {
+          return { success: false, message: '未找到回复按钮' };
         }
-      }
 
-      if (!inputFound) {
-        return {
-          success: false,
-          message: '未找到回复输入框',
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
+        const findInput = (): HTMLTextAreaElement | HTMLInputElement | null => {
+          const textareas = document.querySelectorAll('textarea');
+          for (const ta of textareas) {
+            const rect = (ta as HTMLElement).getBoundingClientRect();
+            if (rect.width > 50 && rect.height > 20) {
+              return ta;
+            }
+          }
+          
+          const inputs = document.querySelectorAll('input[type="text"]');
+          for (const input of inputs) {
+            const rect = (input as HTMLElement).getBoundingClientRect();
+            if (rect.width > 50 && rect.height > 20) {
+              return input as HTMLInputElement;
+            }
+          }
+          
+          return null;
         };
-      }
 
-      await this.page.waitForTimeout(500);
-
-      // 点击发送按钮
-      const sendButtonSelectors = [
-        'button:has-text("发送")',
-        'button:has-text("提交")',
-        '.send-btn',
-        '[class*="SendButton"]',
-      ];
-
-      let sendClicked = false;
-      for (const selector of sendButtonSelectors) {
-        const sendBtn = await this.page.$(selector);
-        if (sendBtn) {
-          await sendBtn.click();
-          sendClicked = true;
-          break;
+        const input = findInput();
+        if (!input) {
+          return { success: false, message: '未找到回复输入框' };
         }
-      }
 
-      if (!sendClicked) {
-        return {
-          success: false,
-          message: '未找到发送按钮',
+        input.focus();
+        input.value = content;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        input.dispatchEvent(new Event('blur', { bubbles: true }));
+
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        const findSendButton = (): HTMLElement | null => {
+          const allElements = document.querySelectorAll('button, div, span');
+          for (const el of allElements) {
+            const text = el.textContent || '';
+            const trimmed = text.trim();
+            if ((trimmed === '发送' || trimmed === '回复') && trimmed.length <= 3) {
+              const rect = (el as HTMLElement).getBoundingClientRect();
+              if (rect.width > 20 && rect.height > 20) {
+                const bgColor = window.getComputedStyle(el as HTMLElement).backgroundColor;
+                if (bgColor && bgColor !== 'rgba(0, 0, 0, 0)' && bgColor !== 'transparent') {
+                  return el as HTMLElement;
+                }
+              }
+            }
+          }
+          
+          const sendIcons = document.querySelectorAll('[class*="send"], [class*="Send"], [class*="paper"], [class*="arrow"]');
+          for (const icon of sendIcons) {
+            const btn = icon.closest('button') || icon.closest('div');
+            if (btn) {
+              const rect = (btn as HTMLElement).getBoundingClientRect();
+              if (rect.width > 0 && rect.height > 0) {
+                return btn as HTMLElement;
+              }
+            }
+          }
+          
+          return null;
         };
-      }
 
-      // 等待发送完成
-      await this.page.waitForTimeout(2000);
+        const sendBtn = findSendButton();
+        if (!sendBtn) {
+          return { success: false, message: '未找到发送按钮' };
+        }
 
-      return {
-        success: true,
-        message: '回复成功',
-        data: { noteId, commentId, replyContent },
-      };
+        sendBtn.click();
+        await new Promise(resolve => setTimeout(resolve, 3000));
+
+        return { success: true, message: '回复成功' };
+      }, { content: replyContent, targetCommentId: commentId });
+
+      return result;
     } catch (error: any) {
       console.error('[XHS] 回复评论失败:', error);
       return {

@@ -89,7 +89,6 @@ const navigation: NavItem[] = [
       { title: "订单管理", href: "/trade/orders", icon: ClipboardList },
       { title: "供应商", href: "/trade/suppliers", icon: Warehouse },
       { title: "供应链智能", href: "/trade/supply-chain", icon: Truck },
-      { title: "邮件看板", href: "/trade/emails", icon: Mail },
       { title: "智能背调", href: "/trade/due-diligence", icon: FileText },
       { title: "批量客户搜索", href: "/trade/batch-search", icon: Globe },
     ],
@@ -110,7 +109,7 @@ const navigation: NavItem[] = [
     title: "智能营销",
     icon: Megaphone,
     children: [
-      { title: "小红书评论", href: "/marketing/xiaohongshu-comments", icon: MessageSquare },
+      { title: "消息中心", href: "/marketing/emails", icon: Mail },
       { title: "供应链智能", href: "/marketing/supply-chain", icon: Truck },
       { title: "跨境内容", href: "/marketing/cross-border", icon: Globe },
       { title: "全渠道发布", href: "/marketing/publish", icon: Share2 },

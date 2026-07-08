@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Bell,
   Search,
   Settings,
   User,
@@ -23,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { useState, useEffect } from "react";
+import { NotificationCenter } from "@/components/NotificationCenter";
 
 interface HeaderProps {
   title?: string;
@@ -32,16 +32,8 @@ interface HeaderProps {
 export function Header({ title, showBack = false }: HeaderProps) {
   const router = useRouter();
   const [isDark, setIsDark] = useState(false);
-  const [notifications] = useState([
-    { id: 1, title: "新任务已分配", time: "5分钟前", read: false },
-    { id: 2, title: "智能体执行完成", time: "10分钟前", read: false },
-    { id: 3, title: "系统更新通知", time: "1小时前", read: true },
-  ]);
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
-    // 检查系统主题偏好
     const darkModeMediaQuery = window.matchMedia(
       "(prefers-color-scheme: dark)"
     );
@@ -100,47 +92,7 @@ export function Header({ title, showBack = false }: HeaderProps) {
         </Button>
 
         {/* Notifications */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="relative transition-all duration-300 hover:bg-primary/10 hover:text-primary hover:neon-glow">
-              <Bell className="h-4 w-4 transition-colors hover:text-primary" />
-              {unreadCount > 0 && (
-                <Badge
-                  variant="destructive"
-                  className="absolute -right-1 -top-1 h-5 min-w-5 rounded-full p-0 flex items-center justify-center text-xs bg-gradient-to-r from-primary to-accent neon-glow-secondary"
-                >
-                  {unreadCount}
-                </Badge>
-              )}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-80 bg-card border border-primary/30">
-            <DropdownMenuLabel className="flex items-center justify-between text-gradient">
-              通知
-              <Badge variant="secondary" className="text-xs bg-primary/20 text-primary">
-                {unreadCount} 条未读
-              </Badge>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator className="border-primary/30" />
-            {notifications.map((notification) => (
-              <DropdownMenuItem
-                key={notification.id}
-                className={`flex flex-col items-start gap-1 p-3 transition-all duration-300 hover:bg-primary/10 ${
-                  !notification.read ? "bg-primary/20 border-l-2 border-primary" : ""
-                }`}
-              >
-                <span className="font-medium text-sm text-gradient">{notification.title}</span>
-                <span className="text-xs text-accent">
-                  {notification.time}
-                </span>
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator className="border-primary/30" />
-            <DropdownMenuItem className="justify-center text-primary transition-all duration-300 hover:bg-primary/10 hover:neon-glow">
-              查看全部通知
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <NotificationCenter userId="default" />
 
         {/* Settings */}
         <Button variant="ghost" size="icon" className="transition-all duration-300 hover:bg-primary/10 hover:text-primary hover:neon-glow">

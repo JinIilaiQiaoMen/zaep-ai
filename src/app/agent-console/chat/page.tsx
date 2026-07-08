@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, useCallback, Suspense } from "react";
+import { useRef, useEffect, useCallback, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { usePageTitle } from "@/components/layout";
 import { Loader2, Upload } from "lucide-react";
@@ -11,6 +11,7 @@ import { ContextPanel } from "@/components/chat/ContextPanel";
 import FileUploadArea from "@/components/chat/FileUploadArea";
 import QuickCommandPanel from "@/components/chat/QuickCommandPanel";
 import ConversationSidebar from "@/components/chat/ConversationSidebar";
+import { CreateTaskDialog } from "@/components/chat/CreateTaskDialog";
 import { ErrorBoundary } from "@/components/common/ErrorBoundary";
 import { cn } from "@/lib/utils";
 import { defaultAgents, type Message, type Agent, type Attachment, type KnowledgeResult, type CollaborationData } from "@/components/chat/types";
@@ -93,6 +94,7 @@ function ChatContent() {
   const isLoadingConversationsRef = useRef(false);
   const agentsRequestVersion = useRef(0);
   const conversationsRequestVersion = useRef(0);
+  const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
 
   interface SpeechRecognitionLike {
     lang: string;
@@ -360,15 +362,16 @@ function ChatContent() {
   const executeCollaboration = async (
     aiMsgId: string,
     content: string,
-    mode: 'collaboration',
+    mode: 'normal' | 'collaboration',
     abortController: AbortController
   ) => {
     const state = useChatStore.getState();
     const sessionId = generateUniqueId("collab");
 
+    const collaborationMode = mode === 'collaboration' ? 'complex' : 'simple';
     const collaboration: CollaborationData = {
       sessionId,
-      mode,
+      mode: collaborationMode,
       status: 'analyzing',
       progress: 0,
       tasks: [],
@@ -837,6 +840,12 @@ function ChatContent() {
     }
   };
 
+  const handleOpenCreateTask = () => {
+    const state = useChatStore.getState();
+    const lastUserMsg = [...state.messages].reverse().find(m => m.role === "user");
+    setIsCreateTaskOpen(true);
+  };
+
   const handleCopy = async (content: string) => {
     await navigator.clipboard.writeText(content);
     toast.success("内容已复制");
@@ -998,6 +1007,7 @@ function ChatContent() {
             setKnowledgeResults([]);
           }}
           onCollaborationModeChange={setCollaborationMode}
+          onCreateTask={handleOpenCreateTask}
         />
 
         {showContextPanel && officeContext && (
@@ -1096,6 +1106,14 @@ function ChatContent() {
           />
         </div>
       </main>
+
+      <CreateTaskDialog
+        open={isCreateTaskOpen}
+        onOpenChange={setIsCreateTaskOpen}
+        selectedAgent={selectedAgent}
+        agents={agents}
+        initialMessage={input || messages.filter(m => m.role === "user").slice(-1)[0]?.content || ""}
+      />
     </div>
   );
 }

@@ -2,98 +2,92 @@ import { NextRequest, NextResponse } from "next/server";
 import { taskManager, agentManager, knowledgeBaseManager } from "@/storage/database";
 import { LLMClient, Config, HeaderUtils, SearchClient, KnowledgeClient, DataSourceType } from "@/lib/coze-compat";
 
-/**
- * POST /api/tasks/[id]/auto-execute - 自动执行任务（全流程自动化）
- * 流程：
- * 1. 生成智能体团队
- * 2. 负责人智能体分析任务并拆解
- * 3. 专业智能体自主学习并执行子任务
- * 4. 负责人智能体汇总成果并交付
- */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id: taskId } = await params;
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
+const TASK_TIMEOUT_MS = 30 * 60 * 1000;
+
+async function updateTaskProgress(taskId: string, progress: number, message?: string) {
   try {
-// // console.log(`[Task Auto-Execute] 开始执行任务: ${taskId}`);
-
-    // 更新任务状态为执行中
+    const task = await taskManager.getTaskById(taskId);
+    if (!task) return;
+    
+    const existingMetadata = (task.metadata as Record<string, unknown>) || {};
     await taskManager.updateTask(taskId, {
-      status: "in_progress",
+      metadata: {
+        ...existingMetadata,
+        progress,
+        progressMessage: message,
+        lastProgressUpdate: new Date().toISOString(),
+      },
     });
-// // console.log(`[Task Auto-Execute] 任务状态已更新为执行中`);
+  } catch (e) {
+    console.error(`[Task Auto-Execute] 更新进度失败:`, e);
+  }
+}
 
-    // 获取任务信息
+async function executeTaskInBackground(
+  taskId: string,
+  customHeaders: Record<string, string>,
+  baseUrl: string
+) {
+  try {
+    console.log(`[Task Auto-Execute] 后台执行任务开始: ${taskId}`);
+    
     const task = await taskManager.getTaskById(taskId);
     if (!task) {
       console.error(`[Task Auto-Execute] 任务不存在: ${taskId}`);
-      return NextResponse.json({ error: "任务不存在" }, { status: 404 });
+      return;
     }
 
-// // console.log(`[Task Auto-Execute] 任务信息: ${task.title}`);
-
-    // 提取并转发请求头
-    const customHeaders = HeaderUtils.extractForwardHeaders(request.headers);
-
-    // 配置
     const config = new Config();
     const llmClient = new LLMClient(config);
     const searchClient = new SearchClient(config, customHeaders);
     const knowledgeClient = new KnowledgeClient(config);
 
-    // 步骤 1: 智能体团队生成（如果还没有）
+    await updateTaskProgress(taskId, 5, "正在初始化智能体团队...");
+
     let agents = await agentManager.getAgents({
       filters: { isActive: true }
     });
     
     if (agents.length === 0) {
-// // console.log(`[Task Auto-Execute] 没有智能体，开始生成团队`);
+      console.log(`[Task Auto-Execute] 没有智能体，开始生成团队`);
+      await updateTaskProgress(taskId, 10, "正在生成智能体团队...");
 
-      // 生成智能体团队
       const teamGenResponse = await fetch(
-        new URL(`/api/tasks/${taskId}/generate-agents`, request.url),
+        new URL(`/api/tasks/${taskId}/generate-agents`, baseUrl),
         {
           method: "POST",
         }
       );
 
       if (!teamGenResponse.ok) {
-        console.error(`[Task Auto-Execute] 生成智能体团队失败`);
-        return NextResponse.json({ error: "生成智能体团队失败" }, { status: 500 });
+        throw new Error("生成智能体团队失败");
       }
 
-      // 获取任务关联的智能体
       const assignedTask = await taskManager.getTaskById(taskId);
       if (!assignedTask?.assignedAgentId) {
-        console.error(`[Task Auto-Execute] 未分配负责人智能体`);
-        return NextResponse.json({ error: "未分配负责人智能体" }, { status: 500 });
+        throw new Error("未分配负责人智能体");
       }
 
       agents = await agentManager.getAgents({
         filters: { isActive: true }
       });
 
-// // console.log(`[Task Auto-Execute] 智能体团队生成完成，共 ${agents.length} 个智能体`);
+      console.log(`[Task Auto-Execute] 智能体团队生成完成，共 ${agents.length} 个智能体`);
     }
 
-    // 找到负责人智能体
     const leaderAgent = agents.find(a => a.id === task.assignedAgentId) || agents[0];
     if (!leaderAgent) {
-      console.error(`[Task Auto-Execute] 没有找到负责人智能体`);
-      return NextResponse.json({ error: "没有找到负责人智能体" }, { status: 500 });
+      throw new Error("没有找到负责人智能体");
     }
 
-// // console.log(`[Task Auto-Execute] 负责人智能体: ${leaderAgent.name}`);
-
-    // 获取专业智能体
     const specialistAgents = agents.filter(a => a.id !== leaderAgent.id);
-// // console.log(`[Task Auto-Execute] 专业智能体数量: ${specialistAgents.length}`);
+    console.log(`[Task Auto-Execute] 负责人: ${leaderAgent.name}, 专业智能体: ${specialistAgents.length}个`);
 
-    // 步骤 2: 负责人智能体分析任务并拆解
-// // console.log(`[Task Auto-Execute] 步骤 2: 分析任务`);
-    
+    await updateTaskProgress(taskId, 15, "负责人智能体正在分析任务...");
+
     const analysisPrompt = `作为任务负责人，请分析以下任务并拆解为可执行的子任务：
 
 任务标题：${task.title}
@@ -124,21 +118,23 @@ ${specialistAgents.map(a => `- ${a.name}（${a.role}）：${a.description || ''}
           taskAnalysis += chunk.content.toString();
         }
       }
-// // console.log(`[Task Auto-Execute] 任务分析完成，内容长度: ${taskAnalysis.length}`);
+      console.log(`[Task Auto-Execute] 任务分析完成，内容长度: ${taskAnalysis.length}`);
+      await updateTaskProgress(taskId, 30, "任务分析完成，专业智能体开始执行子任务...");
     } catch (error) {
       console.error(`[Task Auto-Execute] 任务分析失败:`, error);
       throw new Error(`任务分析失败: ${error instanceof Error ? error.message : '未知错误'}`);
     }
 
-    // 步骤 3: 专业智能体自主学习并执行子任务
-// // console.log(`[Task Auto-Execute] 步骤 3: 专业智能体执行子任务`);
-    
     const executionResults = [];
+    const totalSpecialists = specialistAgents.length;
+    
+    for (let i = 0; i < specialistAgents.length; i++) {
+      const specialist = specialistAgents[i];
+      console.log(`[Task Auto-Execute] 执行智能体: ${specialist.name} (${specialist.role})`);
+      
+      const baseProgress = 30 + Math.floor((i / totalSpecialists) * 50);
+      await updateTaskProgress(taskId, baseProgress, `${specialist.name}正在执行任务...`);
 
-    for (const specialist of specialistAgents) {
-// // console.log(`[Task Auto-Execute] 执行智能体: ${specialist.name} (${specialist.role})`);
-
-      // 为每个智能体生成执行提示
       const executionPrompt = `${taskAnalysis}
 
 作为${specialist.name}（${specialist.role}），请根据你的专业能力完成相关子任务。
@@ -155,7 +151,6 @@ ${specialistAgents.map(a => `- ${a.name}（${a.role}）：${a.description || ''}
 
 请详细输出你的工作过程和最终成果。`;
 
-      // 专业智能体执行任务
       const specialistMessages = [
         { role: "system" as const, content: specialist.systemPrompt || `你是${specialist.name}，${specialist.role}。` },
         { role: "user" as const, content: executionPrompt }
@@ -174,15 +169,13 @@ ${specialistAgents.map(a => `- ${a.name}（${a.role}）：${a.description || ''}
         result = `执行失败: ${error instanceof Error ? error.message : '未知错误'}`;
       }
 
-// // console.log(`[Task Auto-Execute] ${specialist.name} 执行完成，内容长度: ${result.length}`);
+      console.log(`[Task Auto-Execute] ${specialist.name} 执行完成，内容长度: ${result.length}`);
 
-      // 提取搜索关键词
       const searchKeywords = extractSearchKeywords(result);
 
-      // 自主学习：搜索并添加知识库
       const knowledgeItems = [];
       if (specialist.knowledgeBaseId) {
-// // console.log(`[Task Auto-Execute] ${specialist.name} 开始自主学习`);
+        console.log(`[Task Auto-Execute] ${specialist.name} 开始自主学习`);
         
         for (const keyword of searchKeywords.slice(0, 3)) {
           try {
@@ -193,7 +186,6 @@ ${specialistAgents.map(a => `- ${a.name}（${a.role}）：${a.description || ''}
                 `标题：${item.title}\n来源：${item.site_name}\n摘要：${item.snippet}\n链接：${item.url || ''}`
               ).join('\n\n');
 
-              // 添加到知识库
               const document = {
                 source: DataSourceType.TEXT,
                 raw_data: knowledgeContent,
@@ -212,9 +204,8 @@ ${specialistAgents.map(a => `- ${a.name}（${a.role}）：${a.description || ''}
           }
         }
 
-// // console.log(`[Task Auto-Execute] ${specialist.name} 学习了 ${knowledgeItems.length} 个知识点`);
+        console.log(`[Task Auto-Execute] ${specialist.name} 学习了 ${knowledgeItems.length} 个知识点`);
 
-        // 更新知识库文档数量
         await knowledgeBaseManager.updateDocumentCount(specialist.knowledgeBaseId, knowledgeItems.length);
       }
 
@@ -227,8 +218,8 @@ ${specialistAgents.map(a => `- ${a.name}（${a.role}）：${a.description || ''}
       });
     }
 
-    // 步骤 4: 负责人智能体汇总成果
-// // console.log(`[Task Auto-Execute] 步骤 4: 汇总成果`);
+    await updateTaskProgress(taskId, 80, "负责人智能体正在汇总成果...");
+    console.log(`[Task Auto-Execute] 步骤 4: 汇总成果`);
     
     const summaryPrompt = `作为任务负责人，请汇总以下专业智能体的执行结果，整合成最终的可交付成果：
 
@@ -269,14 +260,15 @@ ${r.knowledgeLearned.map(k => `- ${k.keyword}（${k.itemCount}条）`).join('\n'
           finalSummary += chunk.content.toString();
         }
       }
-// // console.log(`[Task Auto-Execute] 成果汇总完成`);
+      console.log(`[Task Auto-Execute] 成果汇总完成`);
     } catch (error) {
       console.error(`[Task Auto-Execute] 成果汇总失败:`, error);
       finalSummary = `汇总失败: ${error instanceof Error ? error.message : '未知错误'}`;
     }
 
-    // 保存最终成果到任务成果
-// // console.log(`[Task Auto-Execute] 保存任务成果`);
+    await updateTaskProgress(taskId, 90, "正在保存任务成果...");
+    console.log(`[Task Auto-Execute] 保存任务成果`);
+    
     const { taskDeliverableManager } = await import("@/storage/database");
     await taskDeliverableManager.createTaskDeliverable({
       taskId,
@@ -288,30 +280,102 @@ ${r.knowledgeLearned.map(k => `- ${k.keyword}（${k.itemCount}条）`).join('\n'
       version: 1,
     });
 
-    // 更新任务状态为已完成
+    await updateTaskProgress(taskId, 100, "任务执行完成");
     await taskManager.updateTask(taskId, {
       status: "completed",
       completedAt: new Date(),
     });
 
-// // console.log(`[Task Auto-Execute] 任务执行完成: ${taskId}`);
+    console.log(`[Task Auto-Execute] 任务执行完成: ${taskId}`);
+  } catch (error: any) {
+    console.error("[Task Auto-Execute] 后台执行错误:", error);
+    
+    try {
+      await taskManager.updateTask(taskId, {
+        status: "failed",
+        metadata: { 
+          error: error.message || "未知错误",
+          errorStack: process.env.NODE_ENV === 'development' ? error.stack : undefined,
+          failedAt: new Date().toISOString(),
+        },
+      });
+    } catch (updateError) {
+      console.error("[Task Auto-Execute] 更新任务失败状态失败:", updateError);
+    }
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id: taskId } = await params;
+
+  try {
+    console.log(`[Task Auto-Execute] 收到执行请求: ${taskId}`);
+
+    const task = await taskManager.getTaskById(taskId);
+    if (!task) {
+      return NextResponse.json({ error: "任务不存在" }, { status: 404 });
+    }
+
+    if (task.status === "in_progress") {
+      const existingMetadata = (task.metadata as Record<string, unknown>) || {};
+      const lastUpdate = existingMetadata.lastProgressUpdate || task.updatedAt;
+      const lastUpdateTime = new Date(lastUpdate as string).getTime();
+      const now = Date.now();
+      
+      if (now - lastUpdateTime < TASK_TIMEOUT_MS) {
+        return NextResponse.json({
+          success: false,
+          message: "任务正在执行中，请稍候",
+          data: {
+            taskId,
+            status: task.status,
+            progress: (existingMetadata.progress as number) || 0,
+            progressMessage: (existingMetadata.progressMessage as string) || "执行中...",
+          }
+        }, { status: 409 });
+      } else {
+        console.log(`[Task Auto-Execute] 任务超时，重新执行: ${taskId}`);
+      }
+    }
+
+    await taskManager.updateTask(taskId, {
+      status: "in_progress",
+      metadata: {
+        ...((task.metadata as Record<string, unknown>) || {}),
+        progress: 0,
+        progressMessage: "任务开始执行...",
+        lastProgressUpdate: new Date().toISOString(),
+        startedAt: new Date().toISOString(),
+      },
+    });
+
+    const customHeaders = HeaderUtils.extractForwardHeaders(request.headers);
+    const baseUrl = request.url;
+
+    setImmediate(() => {
+      executeTaskInBackground(taskId, customHeaders, baseUrl).catch(err => {
+        console.error("[Task Auto-Execute] 后台任务未捕获异常:", err);
+      });
+    });
 
     return NextResponse.json({
       success: true,
-      message: "任务自动执行完成",
+      message: "任务已开始执行，请稍后查看结果",
       data: {
         taskId,
-        taskAnalysis,
-        executionResults,
-        finalSummary,
-        executedAt: new Date().toISOString(),
+        status: "in_progress",
+        progress: 0,
+        progressMessage: "任务开始执行...",
+        startedAt: new Date().toISOString(),
       }
     });
 
   } catch (error: any) {
     console.error("[Task Auto-Execute] Error:", error);
     
-    // 更新任务状态为失败
     try {
       await taskManager.updateTask(taskId, {
         status: "failed",
@@ -323,7 +387,7 @@ ${r.knowledgeLearned.map(k => `- ${k.keyword}（${k.itemCount}条）`).join('\n'
 
     return NextResponse.json(
       {
-        error: "自动执行任务失败",
+        error: "启动任务失败",
         details: error.message,
         stack: process.env.NODE_ENV === 'development' ? error.stack : undefined,
       },
@@ -332,28 +396,21 @@ ${r.knowledgeLearned.map(k => `- ${k.keyword}（${k.itemCount}条）`).join('\n'
   }
 }
 
-/**
- * 提取搜索关键词
- */
 function extractSearchKeywords(text: string): string[] {
   const keywords: string[] = [];
   
-  // 提取引号中的关键词
   const quoteMatches = text.match(/["「『]([^"」』]+)["」』]/g);
   if (quoteMatches) {
     keywords.push(...quoteMatches.map(m => m.replace(/["「『」』]/g, '')));
   }
   
-  // 提取【】中的内容
   const bracketMatches = text.match(/【([^】]+)】/g);
   if (bracketMatches) {
     keywords.push(...bracketMatches.map(m => m.replace(/[【】]/g, '')));
   }
   
-  // 提取技术关键词
   const techKeywords = text.match(/[A-Z]{2,}(?:[A-Z][a-z]*)?/g) || [];
   keywords.push(...techKeywords);
   
-  // 去重并限制数量
   return [...new Set(keywords)].slice(0, 10);
 }

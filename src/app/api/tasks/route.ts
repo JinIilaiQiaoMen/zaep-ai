@@ -1,16 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import { taskManager } from "@/storage/database";
 
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 /**
  * GET /api/tasks - 获取所有任务
  */
 export async function GET() {
   try {
+    let cleanedCount = 0;
+    try {
+      cleanedCount = await taskManager.cleanupStuckTasks();
+      if (cleanedCount > 0) {
+        console.log(`[Tasks API] 清理了 ${cleanedCount} 个超时任务`);
+      }
+    } catch (cleanupError) {
+      console.error("[Tasks API] 清理超时任务失败:", cleanupError);
+    }
+    
     const tasks = await taskManager.getTasks();
-    return NextResponse.json({ data: tasks, total: tasks.length });
+    
+    let stats = null;
+    try {
+      stats = await taskManager.getTaskStats();
+    } catch (statsError) {
+      console.error("[Tasks API] 获取任务统计失败:", statsError);
+    }
+    
+    return NextResponse.json({ 
+      data: tasks, 
+      total: tasks.length,
+      stats,
+      cleanedCount,
+    });
   } catch (error) {
     console.error("Failed to get tasks:", error);
-    return NextResponse.json({ error: "获取任务列表失败" }, { status: 500 });
+    return NextResponse.json({ error: "获取任务列表失败", details: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }
 }
 

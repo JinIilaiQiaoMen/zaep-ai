@@ -23,7 +23,7 @@ export interface ThinkingStep {
 
 export interface CollaborationData {
   sessionId: string;
-  mode: 'normal' | 'collaboration';
+  mode: 'simple' | 'medium' | 'complex';
   status: 'analyzing' | 'planning' | 'executing' | 'reviewing' | 'completed' | 'error';
   tasks?: Array<{id: string, title: string, status: string, role: string, progress: number}>;
   team?: Array<{id: string, name: string, role: string, status: string}>;
@@ -46,7 +46,6 @@ export interface Message {
   isStreaming?: boolean;
   isError?: boolean;
   collaboration?: CollaborationData;
-  collaborationMode?: 'normal' | 'collaboration';
 }
 
 export interface Attachment {
