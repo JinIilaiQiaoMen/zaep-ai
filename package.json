@@ -21,7 +21,7 @@
   "scripts": {
     "dev": "next dev --turbo --port 5002",
     "dev:linux": "bash ./scripts/dev.sh",
-    "build": "next build",
+    "build": "node scripts/init-data-dir.js && next build",
     "start": "bash ./scripts/start.sh",
     "preinstall": "npx only-allow pnpm",
     "lint": "eslint",

@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   ...(process.platform !== 'win32' ? { output: 'standalone' } : {}),
   outputFileTracingRoot: path.resolve(__dirname),
 
-  allowedDevOrigins: ["127.0.0.1"],
+  allowedDevOrigins: ["127.0.0.1", "localhost"],
 
   images: {
     remotePatterns: [
@@ -47,7 +47,7 @@ const nextConfig: NextConfig = {
 
   transpilePackages: [],
 
-  serverExternalPackages: ['playwright', 'playwright-core', 'pdf-parse', 'pdfjs-dist'],
+  serverExternalPackages: ['playwright', 'playwright-core', 'pdf-parse', 'pdfjs-dist', 'better-sqlite3'],
 
   headers: async () => [
     {

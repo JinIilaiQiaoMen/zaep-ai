@@ -19,6 +19,7 @@ export interface EnterpriseBaseInfo {
   creditCode?: VerifiedDataField;
   legalPerson?: VerifiedDataField;
   registeredCapital?: VerifiedDataField;
+  paidCapital?: VerifiedDataField;
   establishedDate?: VerifiedDataField;
   address?: VerifiedDataField;
   businessScope?: VerifiedDataField;
@@ -29,6 +30,7 @@ export interface EnterpriseBaseInfo {
   region?: VerifiedDataField;
   website?: VerifiedDataField;
   email?: VerifiedDataField;
+  staffCount?: VerifiedDataField;
 }
 
 export interface EnterpriseSearchResult {

@@ -31,7 +31,10 @@ function getDb(): any {
       fs.mkdirSync(dir, { recursive: true });
     }
     dbInstance = new Database(DB_PATH);
-    try { dbInstance.pragma("journal_mode = WAL"); } catch {}
+    // Vercel /tmp 环境禁用 WAL，避免无状态文件系统问题
+    if (!DB_PATH.startsWith('/tmp')) {
+      try { dbInstance.pragma("journal_mode = WAL"); } catch {}
+    }
     try {
       ensureTables(dbInstance);
     } catch (tableErr: any) {

@@ -1,14 +1,15 @@
 {
   "version": 2,
   "name": "company-agent-management",
-  "buildCommand": "pnpm install && pnpm build",
+  "buildCommand": "pnpm install && node scripts/init-data-dir.js && pnpm build",
   "outputDirectory": ".next",
   "devCommand": "pnpm dev",
   "installCommand": "pnpm install",
   "framework": "nextjs",
   "regions": ["hkg1", "sin1", "iad1"],
   "env": {
-    "NODE_ENV": "production"
+    "NODE_ENV": "production",
+    "DATABASE_PATH": "/tmp/zaep.db"
   },
   "build": {
     "env": {

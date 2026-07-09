@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI音乐分析工具</title>
+    <style>
+:root {
+  --color-bg-app: #0a0b14;
+  --color-bg-panel: #111225;
+  --color-bg-card: #161833;
+  --color-bg-elevated: #1e2147;
+  --color-bg-hover: rgba(255, 255, 255, 0.04);
+  --color-primary: #6366f1;
+  --color-primary-hover: #818cf8;
+  --color-primary-muted: rgba(99, 102, 241, 0.15);
+  --color-accent: #22d3ee;
+  --color-text-primary: #f1f2f6;
+  --color-text-secondary: #a0a3b8;
+  --color-text-muted: #6b6f8a;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --state-success: #34d399;
+  --state-warning: #fbbf24;
+  --state-error: #f87171;
+  --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a78bfa 100%);
+  --gradient-accent: linear-gradient(135deg, #6366f1 0%, #22d3ee 100%);
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-sans);
+  background: var(--color-bg-app);
+  color: var(--color-text-primary);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+.container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+.header { text-align: center; margin-bottom: 40px; }
+.header h1 {
+  font-size: 32px;
+  font-weight: 700;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.header p { color: var(--color-text-secondary); font-size: 15px; }
+.input-section {
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.input-section h2 { font-size: 18px; margin-bottom: 16px; }
+.url-input {
+  display: flex; gap: 12px; margin-bottom: 16px;
+}
+.url-input input {
+  flex: 1;
+  padding: 12px 16px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-family: inherit;
+}
+.url-input input:focus { outline: none; border-color: var(--color-primary); }
+.btn {
+  padding: 12px 24px;
+  background: var(--gradient-primary);
+  border: none;
+  border-radius: var(--radius-md);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, opacity 0.2s;
+  font-family: inherit;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-secondary {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+}
+.drop-zone {
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.drop-zone:hover { border-color: var(--color-primary); background: var(--color-primary-muted); }
+.drop-zone.drag-over { border-color: var(--color-accent); background: var(--color-primary-muted); }
+.drop-zone .icon { font-size: 48px; margin-bottom: 12px; }
+.drop-zone p { color: var(--color-text-secondary); font-size: 14px; }
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.analysis-card {
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+}
+.analysis-card h3 {
+  font-size: 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.analysis-card h3 .icon { font-size: 20px; }
+.metric-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+.metric-row:last-child { border-bottom: none; }
+.metric-label { color: var(--color-text-secondary); font-size: 14px; }
+.metric-value { font-weight: 600; font-size: 15px; }
+.metric-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.badge-success { background: rgba(52, 211, 153, 0.15); color: #34d399; }
+.badge-warning { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
+.badge-info { background: rgba(96, 165, 250, 0.15); color: #60a5fa; }
+.badge-accent { background: rgba(34, 211, 238, 0.15); color: #22d3ee; }
+.player-section {
+  background: var(--color-bg-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.play-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  border: none;
+  color: white;
+  font-size: 22px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s;
+}
+.play-btn:hover { transform: scale(1.05); }
+.time-display {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  min-width: 100px;
+  text-align: center;
+}
+.progress-container {
+  flex: 1;
+  height: 8px;
+  background: var(--color-bg-card);
+  border-radius: 4px;
+  cursor: pointer;
+  position: relative;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--gradient-primary);
+  border-radius: 4px;
+  width: 0%;
+  transition: width 0.1s;
+}
+.volume-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.volume-control input { accent-color: var(--color-primary); }
+canvas {
+  width: 100%;
+  background: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  margin-bottom: 12px;
+}
+.big-number {
+  font-size: 42px;
+  font-weight: 700;
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.big-number-label {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  margin-top: 4px;
+}
+.hidden { display: none; }
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.bar-chart { height: 120px; display: flex; align-items: flex-end; gap: 2px; }
+.bar-chart .bar {
+  flex: 1;
+  background: var(--gradient-primary);
+  border-radius: 2px 2px 0 0;
+  min-height: 2px;
+  transition: height 0.3s;
+}
+.genre-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.genre-tag {
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+.genre-tag.match {
+  background: var(--color-primary-muted);
+  border-color: var(--color-primary);
+  color: var(--color-primary-hover);
+  font-weight: 600;
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 AI音乐分析工具</h1>
+            <p>上传或输入音乐URL，自动分析BPM、调性、频谱、动态范围等音乐特征</p>
+        </div>
+
+        <div class="input-section">
+            <h2>📥 加载音乐</h2>
+            <div class="url-input">
+                <input type="text" id="urlInput" placeholder="输入MP3/音频URL..." value="http://lf-plugin-resouce.oceancloudapi.com/obj/bot-studio-platform-plugin-tos/AI-Band/op_2pbnlw3wmrbuq5k1.mp3">
+                <button class="btn" onclick="loadFromUrl()">加载分析</button>
+            </div>
+            <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <div class="icon">📂</div>
+                <p>拖拽音频文件到此处，或点击选择文件</p>
+                <input type="file" id="fileInput" accept="audio/*" class="hidden">
+            </div>
+        </div>
+
+        <div id="loadingSection" class="loading hidden">
+            <div class="spinner"></div>
+            <span style="margin-left: 16px; color: var(--color-text-secondary);">正在分析音频...</span>
+        </div>
+
+        <div id="resultsSection" class="hidden">
+            <div class="player-section">
+                <h3 style="margin-bottom: 16px;">🎧 播放器</h3>
+                <div class="player-controls">
+                    <button class="play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+                    <div class="time-display">
+                        <span id="currentTime">0:00</span> / <span id="totalTime">0:00</span>
+                    </div>
+                    <div class="progress-container" id="progressContainer" onclick="seekAudio(event)">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="volume-control">
+                        <span>🔊</span>
+                        <input type="range" id="volumeSlider" min="0" max="100" value="80" oninput="setVolume(this.value)">
+                    </div>
+                </div>
+                <canvas id="waveformCanvas" height="80"></canvas>
+                <canvas id="spectrumCanvas" height="100"></canvas>
+            </div>
+
+            <div class="results-grid">
+                <div class="analysis-card">
+                    <h3><span class="icon">⚡</span> 速度与节奏</h3>
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <div class="big-number" id="bpmValue">--</div>
+                        <div class="big-number-label">BPM (每分钟节拍数)</div>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">速度类型</span>
+                        <span class="metric-badge badge-info" id="tempoType">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">节拍稳定性</span>
+                        <span class="metric-badge badge-success" id="beatStability">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">估计拍号</span>
+                        <span class="metric-value" id="timeSig">--</span>
+                    </div>
+                </div>
+
+                <div class="analysis-card">
+                    <h3><span class="icon">🎹</span> 调性分析</h3>
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <div class="big-number" id="keyValue">--</div>
+                        <div class="big-number-label">估计调式</div>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">大调/小调</span>
+                        <span class="metric-badge badge-accent" id="modeValue">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">调性置信度</span>
+                        <span class="metric-value" id="keyConfidence">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">主音频率</span>
+                        <span class="metric-value" id="rootFreq">--</span>
+                    </div>
+                </div>
+
+                <div class="analysis-card">
+                    <h3><span class="icon">📊</span> 动态范围</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">峰值音量</span>
+                        <span class="metric-value" id="peakDb">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">平均音量 (RMS)</span>
+                        <span class="metric-value" id="rmsDb">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">动态范围</span>
+                        <span class="metric-badge badge-warning" id="dynamicRange">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">响度 (LUFS估)</span>
+                        <span class="metric-value" id="loudness">--</span>
+                    </div>
+                    <canvas id="loudnessCanvas" height="60" style="margin-top: 12px;"></canvas>
+                </div>
+
+                <div class="analysis-card">
+                    <h3><span class="icon">🎼</span> 频谱特征</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">频谱质心</span>
+                        <span class="metric-value" id="spectralCentroid">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">频谱滚降点</span>
+                        <span class="metric-value" id="spectralRollOff">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">低频能量</span>
+                        <span class="metric-value" id="bassEnergy">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">高频能量</span>
+                        <span class="metric-value" id="trebleEnergy">--</span>
+                    </div>
+                </div>
+
+                <div class="analysis-card">
+                    <h3><span class="icon">🎸</span> 曲风识别</h3>
+                    <div class="genre-tags" id="genreTags">
+                        <span class="genre-tag">分析中...</span>
+                    </div>
+                    <div style="margin-top: 16px;">
+                        <div class="metric-row">
+                            <span class="metric-label">舞曲适合度</span>
+                            <span class="metric-value" id="danceability">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">能量感</span>
+                            <span class="metric-value" id="energyLevel">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">情感效价</span>
+                            <span class="metric-value" id="valenceLevel">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="analysis-card">
+                    <h3><span class="icon">📋</span> 基本信息</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">时长</span>
+                        <span class="metric-value" id="duration">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">采样率</span>
+                        <span class="metric-value" id="sampleRate">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">声道数</span>
+                        <span class="metric-value" id="channels">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">比特深度</span>
+                        <span class="metric-value" id="bitDepth">--</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">文件大小</span>
+                        <span class="metric-value" id="fileSize">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analysis-card" style="margin-bottom: 24px;">
+                <h3><span class="icon">📈</span> 各频段能量分布</h3>
+                <div class="bar-chart" id="bandChart">
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--color-text-muted);">
+                    <span>低音 Sub</span>
+                    <span>低音 Bass</span>
+                    <span>中低 LowMid</span>
+                    <span>中频 Mid</span>
+                    <span>中高 HighMid</span>
+                    <span>高频 Treble</span>
+                    <span>超高频 Air</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+let audioCtx = null;
+let audioBuffer = null;
+let sourceNode = null;
+let analyser = null;
+let gainNode = null;
+let isPlaying = false;
+let startTime = 0;
+let pauseTime = 0;
+let animationId = null;
+let analysisResult = null;
+
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = 0.8;
+        gainNode.connect(analyser);
+        analyser.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+async function loadFromUrl() {
+    const url = document.getElementById('urlInput').value.trim();
+    if (!url) { alert('请输入音频URL'); return; }
+    
+    showLoading();
+    try {
+        const response = await fetch(url);
+        const arrayBuffer = await response.arrayBuffer();
+        initAudio();
+        audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+        analyzeAudio();
+        hideLoading();
+        showResults();
+    } catch (err) {
+        hideLoading();
+        alert('加载失败：' + err.message + '\n\n可能是CORS跨域问题。请尝试下载后拖拽上传。');
+    }
+}
+
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    handleFile(file);
+});
+
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+});
+dropZone.addEventListener('dragleave', function() {
+    dropZone.classList.remove('drag-over');
+});
+dropZone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('audio/')) {
+        handleFile(file);
+    }
+});
+
+function handleFile(file) {
+    showLoading();
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+        try {
+            initAudio();
+            audioBuffer = await audioCtx.decodeAudioData(e.target.result);
+            analyzeAudio();
+            document.getElementById('fileSize').textContent = formatFileSize(file.size);
+            hideLoading();
+            showResults();
+        } catch (err) {
+            hideLoading();
+            alert('解析失败：' + err.message);
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+function showLoading() {
+    document.getElementById('loadingSection').classList.remove('hidden');
+    document.getElementById('resultsSection').classList.add('hidden');
+}
+function hideLoading() {
+    document.getElementById('loadingSection').classList.add('hidden');
+}
+function showResults() {
+    document.getElementById('resultsSection').classList.remove('hidden');
+    drawWaveform();
+}
+
+function analyzeAudio() {
+    if (!audioBuffer) return;
+    
+    const sampleRate = audioBuffer.sampleRate;
+    const channels = audioBuffer.numberOfChannels;
+    const duration = audioBuffer.duration;
+    const length = audioBuffer.length;
+    
+    const leftChannel = audioBuffer.getChannelData(0);
+    const rightChannel = channels > 1 ? audioBuffer.getChannelData(1) : leftChannel;
+    
+    let peak = 0;
+    let rmsSum = 0;
+    for (let i = 0; i < length; i++) {
+        const sample = (leftChannel[i] + (rightChannel[i] || 0)) / 2;
+        const abs = Math.abs(sample);
+        if (abs > peak) peak = abs;
+        rmsSum += sample * sample;
+    }
+    const rms = Math.sqrt(rmsSum / length);
+    const peakDb = 20 * Math.log10(peak || 0.0001);
+    const rmsDb = 20 * Math.log10(rms || 0.0001);
+    const dynamicRange = peakDb - rmsDb;
+    
+    const bpmResult = detectBPM(leftChannel, sampleRate);
+    const keyResult = detectKey(leftChannel, sampleRate);
+    const spectrum = analyzeSpectrum(leftChannel, sampleRate);
+    const genreResult = detectGenre(bpmResult.bpm, spectrum, rmsDb, dynamicRange);
+    
+    analysisResult = {
+        duration,
+        sampleRate,
+        channels,
+        peakDb,
+        rmsDb,
+        dynamicRange,
+        bpm: bpmResult.bpm,
+        bpmConfidence: bpmResult.confidence,
+        key: keyResult.key,
+        mode: keyResult.mode,
+        keyConfidence: keyResult.confidence,
+        rootFreq: keyResult.rootFreq,
+        spectralCentroid: spectrum.centroid,
+        spectralRollOff: spectrum.rollOff,
+        bassEnergy: spectrum.bassEnergy,
+        trebleEnergy: spectrum.trebleEnergy,
+        bandEnergies: spectrum.bandEnergies,
+        genres: genreResult.genres,
+        danceability: genreResult.danceability,
+        energy: genreResult.energy,
+        valence: genreResult.valence,
+        loudnessEst: rmsDb + 9,
+    };
+    
+    displayResults(analysisResult);
+}
+
+function detectBPM(channelData, sampleRate) {
+    const windowSize = Math.floor(sampleRate * 0.05);
+    const hopSize = Math.floor(windowSize / 2);
+    const energy = [];
+    
+    for (let i = 0; i < channelData.length - windowSize; i += hopSize) {
+        let sum = 0;
+        for (let j = 0; j < windowSize; j++) {
+            sum += Math.abs(channelData[i + j]);
+        }
+        energy.push(sum / windowSize);
+    }
+    
+    const maxBPM = 200;
+    const minBPM = 60;
+    const minLag = Math.floor(60 / maxBPM * (sampleRate / hopSize));
+    const maxLag = Math.floor(60 / minBPM * (sampleRate / hopSize));
+    
+    let bestBPM = 120;
+    let bestScore = 0;
+    
+    for (let lag = minLag; lag <= maxLag; lag++) {
+        let score = 0;
+        for (let i = lag; i < energy.length; i++) {
+            score += energy[i] * energy[i - lag];
+        }
+        if (score > bestScore) {
+            bestScore = score;
+            bestBPM = 60 * (sampleRate / hopSize) / lag;
+        }
+    }
+    
+    let confidence = '中等';
+    if (bestBPM < 70 || bestBPM > 180) confidence = '较低';
+    if (bestBPM >= 80 && bestBPM <= 160) confidence = '较高';
+    
+    return { bpm: Math.round(bestBPM), confidence };
+}
+
+function detectKey(channelData, sampleRate) {
+    const fftSize = 4096;
+    const hopSize = fftSize / 2;
+    const chroma = new Array(12).fill(0);
+    
+    const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    
+    const window = new Float32Array(fftSize);
+    for (let i = 0; i < fftSize; i++) {
+        window[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / (fftSize - 1)));
+    }
+    
+    const real = new Float32Array(fftSize);
+    const imag = new Float32Array(fftSize);
+    
+    let frames = 0;
+    for (let start = 0; start + fftSize < channelData.length; start += hopSize) {
+        for (let i = 0; i < fftSize; i++) {
+            real[i] = channelData[start + i] * window[i];
+            imag[i] = 0;
+        }
+        
+        fft(real, imag);
+        
+        const chromaFrame = new Array(12).fill(0);
+        for (let i = 1; i < fftSize / 2; i++) {
+            const freq = i * sampleRate / fftSize;
+            if (freq < 65 || freq > 2000) continue;
+            const magnitude = Math.sqrt(real[i] * real[i] + imag[i] * imag[i]);
+            const semitone = Math.round(12 * Math.log2(freq / 261.63)) % 12;
+            const idx = ((semitone % 12) + 12) % 12;
+            chromaFrame[idx] += magnitude;
+        }
+        
+        const frameMax = Math.max(...chromaFrame);
+        if (frameMax > 0) {
+            for (let i = 0; i < 12; i++) {
+                chroma[i] += chromaFrame[i] / frameMax;
+            }
+            frames++;
+        }
+    }
+    
+    if (frames > 0) {
+        for (let i = 0; i < 12; i++) chroma[i] /= frames;
+    }
+    
+    const majorProfile = [1, 0, 0.25, 0, 0.5, 0.15, 0, 0.75, 0, 0.2, 0.3, 0.1];
+    const minorProfile = [1, 0, 0.15, 0.5, 0, 0.3, 0, 1, 0, 0.2, 0, 0.4];
+    
+    let bestKey = 0;
+    let bestMode = 'major';
+    let bestCorr = -1;
+    
+    for (let shift = 0; shift < 12; shift++) {
+        let majCorr = 0;
+        let minCorr = 0;
+        let majMag = 0, minMag = 0, chrMag = 0;
+        for (let i = 0; i < 12; i++) {
+            const idx = (i + shift) % 12;
+            majCorr += chroma[idx] * majorProfile[i];
+            minCorr += chroma[idx] * minorProfile[i];
+            majMag += majorProfile[i] * majorProfile[i];
+            minMag += minorProfile[i] * minorProfile[i];
+            chrMag += chroma[idx] * chroma[idx];
+        }
+        majCorr /= Math.sqrt(majMag * chrMag);
+        minCorr /= Math.sqrt(minMag * chrMag);
+        
+        if (majCorr > bestCorr) {
+            bestCorr = majCorr;
+            bestKey = shift;
+            bestMode = 'major';
+        }
+        if (minCorr > bestCorr) {
+            bestCorr = minCorr;
+            bestKey = shift;
+            bestMode = 'minor';
+        }
+    }
+    
+    const keyName = noteNames[bestKey];
+    const rootFreq = 261.63 * Math.pow(2, bestKey / 12);
+    const confidence = Math.round(bestCorr * 100);
+    
+    return {
+        key: keyName,
+        mode: bestMode,
+        keyName: keyName + (bestMode === 'major' ? '大调' : '小调'),
+        confidence: confidence + '%',
+        rootFreq: rootFreq.toFixed(1) + ' Hz',
+    };
+}
+
+function fft(real, imag) {
+    const n = real.length;
+    if (n <= 1) return;
+    
+    const evenReal = new Float32Array(n / 2);
+    const evenImag = new Float32Array(n / 2);
+    const oddReal = new Float32Array(n / 2);
+    const oddImag = new Float32Array(n / 2);
+    
+    for (let i = 0; i < n / 2; i++) {
+        evenReal[i] = real[i * 2];
+        evenImag[i] = imag[i * 2];
+        oddReal[i] = real[i * 2 + 1];
+        oddImag[i] = imag[i * 2 + 1];
+    }
+    
+    fft(evenReal, evenImag);
+    fft(oddReal, oddImag);
+    
+    for (let i = 0; i < n / 2; i++) {
+        const angle = -2 * Math.PI * i / n;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const tReal = cos * oddReal[i] - sin * oddImag[i];
+        const tImag = sin * oddReal[i] + cos * oddImag[i];
+        real[i] = evenReal[i] + tReal;
+        imag[i] = evenImag[i] + tImag;
+        real[i + n / 2] = evenReal[i] - tReal;
+        imag[i + n / 2] = evenImag[i] - tImag;
+    }
+}
+
+function analyzeSpectrum(channelData, sampleRate) {
+    const fftSize = 4096;
+    const window = new Float32Array(fftSize);
+    for (let i = 0; i < fftSize; i++) {
+        window[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / (fftSize - 1)));
+    }
+    
+    const real = new Float32Array(fftSize);
+    const imag = new Float32Array(fftSize);
+    
+    let totalMag = 0;
+    let weightedFreq = 0;
+    let rollOffSum = 0;
+    let totalEnergy = 0;
+    
+    const bandBins = [
+        [20, 60],
+        [60, 250],
+        [250, 500],
+        [500, 2000],
+        [2000, 4000],
+        [4000, 10000],
+        [10000, 20000],
+    ];
+    const bandEnergies = new Array(7).fill(0);
+    
+    let frames = 0;
+    for (let start = 0; start + fftSize < channelData.length; start += fftSize / 2) {
+        for (let i = 0; i < fftSize; i++) {
+            real[i] = channelData[start + i] * window[i];
+            imag[i] = 0;
+        }
+        fft(real, imag);
+        
+        for (let i = 1; i < fftSize / 2; i++) {
+            const freq = i * sampleRate / fftSize;
+            const mag = Math.sqrt(real[i] * real[i] + imag[i] * imag[i]);
+            totalMag += mag;
+            weightedFreq += freq * mag;
+            totalEnergy += mag * mag;
+            
+            for (let b = 0; b < bandBins.length; b++) {
+                if (freq >= bandBins[b][0] && freq < bandBins[b][1]) {
+                    bandEnergies[b] += mag;
+                    break;
+                }
+            }
+        }
+        frames++;
+    }
+    
+    const centroid = totalMag > 0 ? weightedFreq / totalMag : 0;
+    
+    let rollOffFreq = 0;
+    let cumSum = 0;
+    const threshold = totalEnergy * 0.85;
+    const realArr = new Float32Array(fftSize);
+    const imagArr = new Float32Array(fftSize);
+    for (let i = 0; i < fftSize; i++) {
+        realArr[i] = channelData[Math.min(i, channelData.length - 1)] * window[i];
+        imagArr[i] = 0;
+    }
+    fft(realArr, imagArr);
+    for (let i = 1; i < fftSize / 2; i++) {
+        const freq = i * sampleRate / fftSize;
+        const mag = Math.sqrt(realArr[i] * realArr[i] + imagArr[i] * imagArr[i]);
+        cumSum += mag * mag;
+        if (cumSum >= threshold && rollOffFreq === 0) {
+            rollOffFreq = freq;
+            break;
+        }
+    }
+    
+    const bassEnergy = bandEnergies[0] + bandEnergies[1];
+    const trebleEnergy = bandEnergies[5] + bandEnergies[6];
+    const allEnergy = bandEnergies.reduce((a, b) => a + b, 0) || 1;
+    
+    const maxBand = Math.max(...bandEnergies);
+    
+    return {
+        centroid: Math.round(centroid) + ' Hz',
+        rollOff: Math.round(rollOffFreq) + ' Hz',
+        bassEnergy: Math.round(bassEnergy / allEnergy * 100) + '%',
+        trebleEnergy: Math.round(trebleEnergy / allEnergy * 100) + '%',
+        bandEnergies: bandEnergies.map(e => e / maxBand),
+    };
+}
+
+function detectGenre(bpm, spectrum, rmsDb, dynamicRange) {
+    const centroidNum = parseInt(spectrum.centroid);
+    const bpmNum = bpm;
+    
+    const genres = [];
+    
+    if (bpmNum >= 120 && bpmNum <= 140 && dynamicRange < 12) {
+        genres.push({ name: '电子 EDM', score: 0.85 });
+    }
+    if (bpmNum >= 100 && bpmNum <= 130 && centroidNum > 1500) {
+        genres.push({ name: '流行 Pop', score: 0.8 });
+    }
+    if (bpmNum >= 110 && bpmNum <= 150 && dynamicRange > 10) {
+        genres.push({ name: '摇滚 Rock', score: 0.75 });
+    }
+    if (bpmNum >= 60 && bpmNum <= 90 && centroidNum < 2000) {
+        genres.push({ name: '抒情 Ballad', score: 0.7 });
+    }
+    if (bpmNum >= 70 && bpmNum <= 100 && centroidNum < 1800) {
+        genres.push({ name: 'R&B Soul', score: 0.65 });
+    }
+    if (bpmNum >= 80 && bpmNum <= 110) {
+        genres.push({ name: '民谣 Folk', score: 0.6 });
+    }
+    if (bpmNum >= 85 && bpmNum <= 105) {
+        genres.push({ name: '嘻哈 Hiphop', score: 0.55 });
+    }
+    if (bpmNum >= 60 && bpmNum <= 80 && centroidNum < 1500) {
+        genres.push({ name: '国风/古典', score: 0.5 });
+    }
+    
+    genres.sort((a, b) => b.score - a.score);
+    const topGenres = genres.slice(0, 4);
+    
+    const danceability = Math.min(100, Math.round(bpmNum / 140 * 50 + (1 - dynamicRange / 20) * 50));
+    const energy = Math.min(100, Math.round(bpmNum / 160 * 40 + centroidNum / 4000 * 30 + (rmsDb + 30) / 30 * 30));
+    const valence = Math.min(100, Math.round(50 + (centroidNum - 1500) / 3000 * 50));
+    
+    return {
+        genres: topGenres,
+        danceability: danceability + '%',
+        energy: energy + '%',
+        valence: valence + '%',
+    };
+}
+
+function displayResults(r) {
+    document.getElementById('duration').textContent = formatTime(r.duration);
+    document.getElementById('sampleRate').textContent = r.sampleRate + ' Hz';
+    document.getElementById('channels').textContent = r.channels + ' 声道';
+    document.getElementById('bitDepth').textContent = '16-bit (估)';
+    
+    document.getElementById('bpmValue').textContent = r.bpm;
+    document.getElementById('tempoType').textContent = getTempoType(r.bpm);
+    document.getElementById('beatStability').textContent = r.bpmConfidence;
+    document.getElementById('timeSig').textContent = '4/4 (估)';
+    
+    document.getElementById('keyValue').textContent = r.key + (r.mode === 'major' ? ' maj' : ' min');
+    document.getElementById('modeValue').textContent = r.mode === 'major' ? '大调 Major' : '小调 Minor';
+    document.getElementById('keyConfidence').textContent = r.keyConfidence;
+    document.getElementById('rootFreq').textContent = r.rootFreq;
+    
+    document.getElementById('peakDb').textContent = r.peakDb.toFixed(1) + ' dB';
+    document.getElementById('rmsDb').textContent = r.rmsDb.toFixed(1) + ' dB';
+    document.getElementById('dynamicRange').textContent = r.dynamicRange.toFixed(1) + ' dB';
+    document.getElementById('loudness').textContent = r.loudnessEst.toFixed(1) + ' LUFS';
+    
+    document.getElementById('spectralCentroid').textContent = r.spectralCentroid;
+    document.getElementById('spectralRollOff').textContent = r.spectralRollOff;
+    document.getElementById('bassEnergy').textContent = r.bassEnergy;
+    document.getElementById('trebleEnergy').textContent = r.trebleEnergy;
+    
+    document.getElementById('danceability').textContent = r.danceability;
+    document.getElementById('energyLevel').textContent = r.energy;
+    document.getElementById('valenceLevel').textContent = r.valence;
+    
+    const genreTagsEl = document.getElementById('genreTags');
+    genreTagsEl.innerHTML = '';
+    r.genres.forEach((g, i) => {
+        const tag = document.createElement('span');
+        tag.className = 'genre-tag' + (i === 0 ? ' match' : '');
+        tag.textContent = g.name + ' ' + Math.round(g.score * 100) + '%';
+        genreTagsEl.appendChild(tag);
+    });
+    
+    const bandChart = document.getElementById('bandChart');
+    bandChart.innerHTML = '';
+    r.bandEnergies.forEach(e => {
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.height = (e * 100) + '%';
+        bandChart.appendChild(bar);
+    });
+    
+    document.getElementById('totalTime').textContent = formatTime(r.duration);
+    
+    drawLoudnessCurve();
+}
+
+function getTempoType(bpm) {
+    if (bpm < 60) return '极慢 Largo';
+    if (bpm < 76) return '慢板 Adagio';
+    if (bpm < 108) return '行板 Andante';
+    if (bpm < 120) return '中板 Moderato';
+    if (bpm < 156) return '快板 Allegro';
+    if (bpm < 176) return '急板 Vivace';
+    return '极急 Presto';
+}
+
+function formatTime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function formatFileSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function drawWaveform() {
+    if (!audioBuffer) return;
+    const canvas = document.getElementById('waveformCanvas');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    const data = audioBuffer.getChannelData(0);
+    const step = Math.ceil(data.length / width);
+    
+    ctx.fillStyle = '#161833';
+    ctx.fillRect(0, 0, width, height);
+    
+    ctx.beginPath();
+    ctx.moveTo(0, height / 2);
+    
+    for (let i = 0; i < width; i++) {
+        let min = 1.0;
+        let max = -1.0;
+        for (let j = 0; j < step; j++) {
+            const datum = data[(i * step) + j];
+            if (datum < min) min = datum;
+            if (datum > max) max = datum;
+        }
+        const y1 = (1 + min) * height / 2;
+        const y2 = (1 + max) * height / 2;
+        ctx.fillStyle = '#6366f1';
+        ctx.fillRect(i, y1, 1, y2 - y1 || 1);
+    }
+    
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, 'rgba(99, 102, 241, 0.8)');
+    grad.addColorStop(0.5, 'rgba(139, 92, 246, 0.9)');
+    grad.addColorStop(1, 'rgba(99, 102, 241, 0.8)');
+}
+
+function drawLoudnessCurve() {
+    if (!audioBuffer || !analysisResult) return;
+    const canvas = document.getElementById('loudnessCanvas');
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    const data = audioBuffer.getChannelData(0);
+    const windows = 60;
+    const windowSize = Math.floor(data.length / windows);
+    
+    ctx.fillStyle = '#161833';
+    ctx.fillRect(0, 0, width, height);
+    
+    const bars = [];
+    let maxVal = 0;
+    
+    for (let i = 0; i < windows; i++) {
+        let rms = 0;
+        const start = i * windowSize;
+        for (let j = 0; j < windowSize; j++) {
+            rms += data[start + j] * data[start + j];
+        }
+        const val = Math.sqrt(rms / windowSize);
+        bars.push(val);
+        if (val > maxVal) maxVal = val;
+    }
+    
+    const barWidth = width / windows - 2;
+    bars.forEach((val, i) => {
+        const barHeight = (val / maxVal) * height * 0.9;
+        const grad = ctx.createLinearGradient(0, height, 0, height - barHeight);
+        grad.addColorStop(0, 'rgba(99, 102, 241, 0.6)');
+        grad.addColorStop(1, 'rgba(34, 211, 238, 0.9)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(i * (barWidth + 2), height - barHeight, barWidth, barHeight);
+    });
+}
+
+function togglePlay() {
+    if (!audioBuffer) return;
+    initAudio();
+    
+    if (isPlaying) {
+        sourceNode.stop();
+        isPlaying = false;
+        pauseTime = audioCtx.currentTime - startTime;
+        document.getElementById('playBtn').textContent = '▶';
+        cancelAnimationFrame(animationId);
+    } else {
+        sourceNode = audioCtx.createBufferSource();
+        sourceNode.buffer = audioBuffer;
+        sourceNode.connect(gainNode);
+        sourceNode.start(0, pauseTime);
+        startTime = audioCtx.currentTime - pauseTime;
+        isPlaying = true;
+        document.getElementById('playBtn').textContent = '⏸';
+        sourceNode.onended = () => {
+            if (isPlaying && audioCtx.currentTime - startTime >= audioBuffer.duration - 0.1) {
+                isPlaying = false;
+                pauseTime = 0;
+                document.getElementById('playBtn').textContent = '▶';
+                cancelAnimationFrame(animationId);
+            }
+        };
+        animateSpectrum();
+    }
+}
+
+function animateSpectrum() {
+    if (!analyser) return;
+    const canvas = document.getElementById('spectrumCanvas');
+    const ctx = canvas.getContext('2d');
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+    
+    function draw() {
+        animationId = requestAnimationFrame(draw);
+        analyser.getByteFrequencyData(dataArray);
+        
+        ctx.fillStyle = '#161833';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        const barWidth = canvas.width / bufferLength * 2.5;
+        let x = 0;
+        
+        for (let i = 0; i < bufferLength; i++) {
+            const barHeight = (dataArray[i] / 255) * canvas.height * 0.95;
+            const hue = 240 + (i / bufferLength) * 60;
+            const grad = ctx.createLinearGradient(0, canvas.height, 0, canvas.height - barHeight);
+            grad.addColorStop(0, `hsla(${hue}, 80%, 60%, 0.7)`);
+            grad.addColorStop(1, `hsla(${hue + 30}, 90%, 70%, 1)`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, canvas.height - barHeight, barWidth - 1, barHeight);
+            x += barWidth;
+            if (x > canvas.width) break;
+        }
+        
+        if (isPlaying && audioCtx) {
+            const current = audioCtx.currentTime - startTime;
+            const ratio = Math.min(1, current / audioBuffer.duration);
+            document.getElementById('progressFill').style.width = (ratio * 100) + '%';
+            document.getElementById('currentTime').textContent = formatTime(current);
+        }
+    }
+    draw();
+}
+
+function seekAudio(e) {
+    if (!audioBuffer) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = (e.clientX - rect.left) / rect.width;
+    const newTime = ratio * audioBuffer.duration;
+    
+    if (isPlaying) {
+        sourceNode.stop();
+        isPlaying = false;
+    }
+    
+    pauseTime = newTime;
+    
+    if (isPlaying || document.getElementById('playBtn').textContent === '⏸') {
+        sourceNode = audioCtx.createBufferSource();
+        sourceNode.buffer = audioBuffer;
+        sourceNode.connect(gainNode);
+        sourceNode.start(0, newTime);
+        startTime = audioCtx.currentTime - newTime;
+        isPlaying = true;
+        sourceNode.onended = () => {
+            if (isPlaying && audioCtx.currentTime - startTime >= audioBuffer.duration - 0.1) {
+                isPlaying = false;
+                pauseTime = 0;
+                document.getElementById('playBtn').textContent = '▶';
+            }
+        };
+    }
+    
+    document.getElementById('progressFill').style.width = (ratio * 100) + '%';
+    document.getElementById('currentTime').textContent = formatTime(newTime);
+}
+
+function setVolume(value) {
+    if (gainNode) {
+        gainNode.gain.value = value / 100;
+    }
+}
+    </script>
+</body>
+</html>

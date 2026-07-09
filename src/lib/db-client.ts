@@ -193,7 +193,9 @@ export function startHealthCheck(): void {
           fs.mkdirSync(dbDir, { recursive: true });
         }
         db = new Database(DB_PATH);
-        db.pragma("journal_mode = WAL");
+        if (!DB_PATH.startsWith('/tmp')) {
+          db.pragma("journal_mode = WAL");
+        }
         initTables(db);
         logger.info('数据库重新连接成功');
       } catch (reconnectError) {
@@ -252,8 +254,11 @@ export async function getDb(schema: any) {
     }
     
     db = new Database(DB_PATH);
-    db.pragma("journal_mode = WAL");
-    
+    // Vercel /tmp 环境禁用 WAL，避免无状态文件系统问题
+    if (!DB_PATH.startsWith('/tmp')) {
+      db.pragma("journal_mode = WAL");
+    }
+
     initTables(db);
     startHealthCheck();
     logger.info('数据库连接成功', { path: DB_PATH });

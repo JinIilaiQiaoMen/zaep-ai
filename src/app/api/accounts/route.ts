@@ -16,8 +16,8 @@ import path from "path";
 import { platformAccounts } from "@/storage/database/shared/schema";
 import Database from "better-sqlite3";
 
-const ACCOUNTS_FILE_PATH = path.join(process.cwd(), "data", "accounts.json");
-const DB_PATH = path.join(process.cwd(), "data", "zaep.db");
+const ACCOUNTS_FILE_PATH = process.env.ACCOUNTS_FILE_PATH || path.join(process.cwd(), "data", "accounts.json");
+const DB_PATH = process.env.DATABASE_PATH || path.join(process.cwd(), "data", "zaep.db");
 
 let sqliteDb: Database.Database | null = null;
 
