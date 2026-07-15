@@ -86,6 +86,12 @@ export interface TradeSupplier {
   notes: string;
   createdAt: string;
   updatedAt: string;
+  /** 供应商分类（展示用，DB 未持久化，默认"其他"） */
+  category?: string;
+  /** 平均交货周期（天） */
+  avgLeadTime?: number;
+  /** 履约/准时率（%） */
+  fulfillmentRate?: number;
 }
 
 export interface SalesData {
@@ -321,6 +327,9 @@ const SEED_SUPPLIERS: TradeSupplier[] = [
     notes: "主要电子产品供应商，质量稳定",
     createdAt: "2023-10-15",
     updatedAt: "2024-02-28",
+    category: "电子产品",
+    avgLeadTime: 7,
+    fulfillmentRate: 98,
   },
   {
     id: "supp_002",
@@ -336,6 +345,9 @@ const SEED_SUPPLIERS: TradeSupplier[] = [
     notes: "高端智能设备供应商，交货准时",
     createdAt: "2023-11-20",
     updatedAt: "2024-03-05",
+    category: "智能设备",
+    avgLeadTime: 5,
+    fulfillmentRate: 99,
   },
   {
     id: "supp_003",
@@ -351,6 +363,9 @@ const SEED_SUPPLIERS: TradeSupplier[] = [
     notes: "新供应商，正在评估中",
     createdAt: "2024-02-10",
     updatedAt: "2024-02-10",
+    category: "贸易",
+    avgLeadTime: 10,
+    fulfillmentRate: 90,
   },
 ];
 
@@ -1273,6 +1288,9 @@ export class TradeDataManager {
       notes: row.notes || "",
       createdAt: row.createdAt || "",
       updatedAt: row.updatedAt || "",
+      category: row.category || "其他",
+      avgLeadTime: row.avgLeadTime || 7,
+      fulfillmentRate: row.fulfillmentRate || 95,
     };
   }
 }

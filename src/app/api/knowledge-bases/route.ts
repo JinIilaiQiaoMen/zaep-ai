@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { knowledgeBaseManager } from "@/storage/database";
+import { withCache, deleteCachePattern } from "@/lib/cache/redis-client";
+import { withApiMetrics } from "@/lib/api-metrics";
 import fs from "fs";
 import path from "path";
+
+const CACHE_KEY_PREFIX = "knowledge-bases";
+const CACHE_TTL = 600; // 知识库列表缓存10分钟
 
 function getDocumentCounts(): Record<string, number> {
   const counts: Record<string, number> = {};
@@ -55,28 +60,34 @@ async function loadJsonKnowledgeBases() {
 /**
  * GET /api/knowledge-bases - 获取所有知识库
  */
-export async function GET() {
+export const GET = withApiMetrics(async () => {
   try {
-    let knowledgeBases = await knowledgeBaseManager.getKnowledgeBases();
-    
-    if (!knowledgeBases || knowledgeBases.length === 0) {
-      const jsonKbs = await loadJsonKnowledgeBases();
-      if (jsonKbs.length > 0) {
-        for (const kb of jsonKbs) {
-          try {
-            await knowledgeBaseManager.createKnowledgeBase(kb);
-          } catch {}
+    const result = await withCache(
+      "list",
+      async () => {
+        let knowledgeBases = await knowledgeBaseManager.getKnowledgeBases();
+
+        if (!knowledgeBases || knowledgeBases.length === 0) {
+          const jsonKbs = await loadJsonKnowledgeBases();
+          if (jsonKbs.length > 0) {
+            for (const kb of jsonKbs) {
+              try {
+                await knowledgeBaseManager.createKnowledgeBase(kb);
+              } catch {}
+            }
+            knowledgeBases = await knowledgeBaseManager.getKnowledgeBases();
+          }
         }
-        knowledgeBases = await knowledgeBaseManager.getKnowledgeBases();
-      }
-    }
-    
-    const docCounts = getDocumentCounts();
-    const result = knowledgeBases.map((kb: any) => ({
-      ...kb,
-      documentCount: docCounts[kb.id] || kb.documentCount || 0,
-    }));
-    
+
+        const docCounts = getDocumentCounts();
+        return knowledgeBases.map((kb: any) => ({
+          ...kb,
+          documentCount: docCounts[kb.id] || kb.documentCount || 0,
+        }));
+      },
+      { keyPrefix: CACHE_KEY_PREFIX, ttl: CACHE_TTL }
+    );
+
     return NextResponse.json({
       success: true,
       data: result,
@@ -85,18 +96,22 @@ export async function GET() {
     console.error("Failed to get knowledge bases:", error);
     return NextResponse.json({ success: false, error: "获取知识库列表失败" }, { status: 500 });
   }
-}
+});
 
 /**
  * POST /api/knowledge-bases - 创建知识库
  */
-export async function POST(request: NextRequest) {
+export const POST = withApiMetrics(async (request: NextRequest) => {
   try {
     const body = await request.json();
     const kb = await knowledgeBaseManager.createKnowledgeBase(body);
+
+    // 清除知识库缓存
+    await deleteCachePattern(`${CACHE_KEY_PREFIX}:*`);
+
     return NextResponse.json(kb, { status: 201 });
   } catch (error) {
     console.error("Failed to create knowledge base:", error);
     return NextResponse.json({ error: "创建知识库失败" }, { status: 500 });
   }
-}
+});

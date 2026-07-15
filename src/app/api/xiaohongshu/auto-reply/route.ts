@@ -155,6 +155,7 @@ export async function POST(request: NextRequest) {
               noteTitle: comment.noteTitle || '',
               commentContent: comment.commentContent || '',
               userName: comment.userName || '用户',
+              userId: comment.userId || '',
               isRead: false,
               isReplied: false,
               commentTime: new Date().toISOString(),
@@ -176,6 +177,7 @@ export async function POST(request: NextRequest) {
               noteTitle: comment.noteTitle || '',
               commentContent: comment.commentContent || '',
               userName: comment.userName || '用户',
+              userId: comment.userId || '',
               isRead: false,
               isReplied: false,
               commentTime: new Date().toISOString(),
@@ -192,6 +194,7 @@ export async function POST(request: NextRequest) {
         } else {
           const fakeNotification: CommentNotification = {
             id: comment.id || 'temp',
+            userId: comment.userId || '',
             commentId: comment.commentId || '',
             noteId: comment.noteId || '',
             noteTitle: comment.noteTitle || '',

@@ -227,7 +227,7 @@ export function generateInstrumentPreset(
   };
   
   const stylePresets = presets[style] || presets['江南婉约'];
-  const preset = stylePresets[leadInstrument] || stylePresets[GQ];
+  const preset = stylePresets[leadInstrument] || stylePresets['GQ'];
   
   return {
     lead: leadInstrument,

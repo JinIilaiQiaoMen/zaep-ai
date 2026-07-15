@@ -72,7 +72,7 @@ export default function PricingPage() {
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
-          setPlans(data.plans);
+          setPlans(Array.isArray(data.plans) ? data.plans : []);
         }
       }
     } catch (error) {

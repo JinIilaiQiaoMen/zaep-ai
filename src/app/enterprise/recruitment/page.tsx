@@ -589,7 +589,7 @@ export default function RecruitmentPage() {
                         >
                           <div className="flex items-center gap-3">
                             <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center font-semibold">
-                              {app.candidateName.charAt(0)}
+                              {app.candidateName?.charAt(0) || "U"}
                             </div>
                             <div>
                               <div className="flex items-center gap-2">

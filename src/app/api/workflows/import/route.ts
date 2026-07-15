@@ -1,26 +1,32 @@
-import { NextRequest, NextResponse } from "next/server";
+/**
+ * 工作流导入/导出 API 路由
+ * POST /api/workflows/import - 导入外部工作流
+ * GET  /api/workflows/import - 从URL导入
+ * POST /api/workflows/export - 导出工作流
+ */
+
+import { NextRequest } from "next/server";
 import {
-  detectPlatform,
-  parseAutoWorkflow,
-  parseCozeWorkflow,
-  parseDifyWorkflow,
-  fetchWorkflowFromURL,
-  fetchCozeWorkflow,
-  fetchDifyWorkflow,
-} from "@/lib/workflow-import";
-import { createWorkflow } from "@/storage/database/workflowManager";
+  importWorkflow,
+  exportWorkflow,
+  detectWorkflowPlatform,
+  getSupportedPlatforms,
+  type WorkflowPlatform,
+} from "@/lib/workflow/adapters";
+import { createWorkflow, getWorkflowById } from "@/storage/database/workflowManager";
 import { apiResponse, apiError } from "@/lib/api-response";
 
 export async function POST(request: NextRequest) {
   try {
     const contentType = request.headers.get("content-type") || "";
+    const action = request.nextUrl.searchParams.get("action") || "preview";
 
     let jsonData: any;
-    
+
     if (contentType.includes("multipart/form-data")) {
       const formData = await request.formData();
       const file = formData.get("file") as File;
-      
+
       if (!file) {
         return apiError("未找到上传的文件", 400);
       }
@@ -39,94 +45,126 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const action = request.nextUrl.searchParams.get("action") || "preview";
+    if (action === "platforms") {
+      return apiResponse({
+        platforms: getSupportedPlatforms(),
+      });
+    }
 
-    if (action === "preview") {
-      const platform = detectPlatform(jsonData);
-      
-      let importResult;
-      if (platform === "coze") {
-        importResult = parseCozeWorkflow(jsonData);
-      } else if (platform === "dify") {
-        importResult = parseDifyWorkflow(jsonData);
-      } else {
-        importResult = parseAutoWorkflow(jsonData);
+    if (action === "export") {
+      const workflowId = jsonData.workflowId;
+      const targetPlatform = jsonData.targetPlatform as WorkflowPlatform;
+
+      if (!workflowId) {
+        return apiError("workflowId is required", 400);
       }
+      if (!targetPlatform) {
+        return apiError("targetPlatform is required", 400);
+      }
+
+      const workflow = await getWorkflowById(workflowId);
+      if (!workflow) {
+        return apiError("Workflow not found", 404);
+      }
+
+      const metadata = workflow.metadata || {};
+      const exported = exportWorkflow(
+        {
+          name: workflow.name,
+          description: workflow.description,
+          nodes: metadata.nodes || [],
+          edges: metadata.edges || [],
+        },
+        targetPlatform
+      );
 
       return apiResponse({
         success: true,
-        platform: importResult.platform,
-        name: importResult.name,
-        description: importResult.description,
-        nodes: importResult.nodes,
-        edges: importResult.edges,
-        warnings: importResult.warnings,
-        errors: importResult.errors,
-        totalNodes: importResult.nodes.length,
-        mappedNodes: importResult.nodes.filter(n => n.status !== "unknown").length,
-        unknownNodes: importResult.nodes.filter(n => n.status === "unknown").length,
-        needsConfiguration: importResult.nodes.filter(n => n.needsConfiguration).length,
+        platform: targetPlatform,
+        data: exported,
+        filename: `${workflow.name}-${targetPlatform}.json`,
+      });
+    }
+
+    if (action === "preview") {
+      const platform = detectWorkflowPlatform(jsonData);
+      const result = importWorkflow(jsonData);
+
+      return apiResponse({
+        success: true,
+        platform: result.platform,
+        name: result.name,
+        description: result.description,
+        nodes: result.nodes,
+        convertedNodes: result.convertedNodes,
+        edges: result.edges,
+        warnings: result.warnings,
+        errors: result.errors,
+        totalNodes: result.convertedNodes.length,
+        mappedNodes: result.nodes.filter((n) => n.status !== "unknown").length,
+        unknownNodes: result.nodes.filter((n) => n.status === "unknown").length,
+        needsConfiguration: result.nodes.filter((n) => n.needsConfiguration).length,
       });
     }
 
     if (action === "import") {
-      const platform = detectPlatform(jsonData);
-      
-      let importResult;
-      if (platform === "coze") {
-        importResult = parseCozeWorkflow(jsonData);
-      } else if (platform === "dify") {
-        importResult = parseDifyWorkflow(jsonData);
-      } else {
-        importResult = parseAutoWorkflow(jsonData);
-      }
+      const result = importWorkflow(jsonData);
 
       const workflow = await createWorkflow({
-        name: jsonData.name || importResult.name,
-        description: jsonData.description || importResult.description || "",
+        name: jsonData.name || result.name,
+        description: jsonData.description || result.description || "",
         type: "manual",
         status: "draft",
         isTemplate: false,
         createdBy: "system",
         metadata: {
-          nodes: importResult.convertedNodes,
-          edges: importResult.edges,
-          originalPlatform: platform,
+          nodes: result.convertedNodes,
+          edges: result.edges,
+          originalPlatform: result.platform,
           originalName: jsonData.name,
-          importWarnings: importResult.warnings,
-          importErrors: importResult.errors,
+          importWarnings: result.warnings,
+          importErrors: result.errors,
         },
       });
 
-      return apiResponse({
-        success: true,
-        workflow,
-        importSummary: {
-          platform,
-          totalNodes: importResult.convertedNodes.length,
-          mappedNodes: importResult.nodes.filter(n => n.status !== "unknown").length,
-          unknownNodes: importResult.nodes.filter(n => n.status === "unknown").length,
-          warnings: importResult.warnings,
-          errors: importResult.errors,
+      return apiResponse(
+        {
+          success: true,
+          workflow,
+          importSummary: {
+            platform: result.platform,
+            totalNodes: result.convertedNodes.length,
+            mappedNodes: result.nodes.filter((n) => n.status !== "unknown").length,
+            unknownNodes: result.nodes.filter((n) => n.status === "unknown").length,
+            warnings: result.warnings,
+            errors: result.errors,
+          },
         },
-      }, 201);
+        201
+      );
     }
 
     return apiError("未知的操作类型", 400);
   } catch (error) {
-    console.error("Workflow import error:", error);
-    return apiError(`导入失败: ${(error as Error).message}`, 500);
+    console.error("Workflow import/export error:", error);
+    return apiError(`操作失败: ${(error as Error).message}`, 500);
   }
 }
 
 export async function GET(request: NextRequest) {
   try {
     const url = request.nextUrl.searchParams.get("url");
-    const platform = request.nextUrl.searchParams.get("platform") as "coze" | "dify" | undefined;
+    const platform = request.nextUrl.searchParams.get("platform") as WorkflowPlatform | undefined;
     const apiKey = request.nextUrl.searchParams.get("apiKey");
-    const workflowId = request.nextUrl.searchParams.get("workflowId") || request.nextUrl.searchParams.get("appId");
+    const workflowId = request.nextUrl.searchParams.get("workflowId");
     const baseUrl = request.nextUrl.searchParams.get("baseUrl");
     const action = request.nextUrl.searchParams.get("action") || "preview";
+
+    if (action === "platforms") {
+      return apiResponse({
+        platforms: getSupportedPlatforms(),
+      });
+    }
 
     if (!url && !workflowId) {
       return apiError("需要提供URL或工作流ID", 400);
@@ -135,92 +173,98 @@ export async function GET(request: NextRequest) {
     let jsonData: any;
 
     if (url) {
-      jsonData = await fetchWorkflowFromURL(url, apiKey);
-    } else if (workflowId && platform) {
-      if (platform === "coze") {
-        if (!apiKey) {
-          return apiError("导入扣子工作流需要提供API Key", 400);
-        }
-        jsonData = await fetchCozeWorkflow(workflowId, apiKey, baseUrl);
-      } else if (platform === "dify") {
-        if (!apiKey) {
-          return apiError("导入Dify工作流需要提供API Key", 400);
-        }
-        jsonData = await fetchDifyWorkflow(workflowId, apiKey, baseUrl);
+      const response = await fetch(url, {
+        headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+      });
+      if (!response.ok) {
+        return apiError(`获取工作流失败: HTTP ${response.status}`, 500);
       }
+      jsonData = await response.json();
+    } else if (workflowId && platform) {
+      if (!apiKey) {
+        return apiError(`导入${platform}工作流需要提供API Key`, 400);
+      }
+
+      let apiUrl = "";
+      if (platform === "n8n") {
+        const n8nBase = baseUrl || "https://n8n.io";
+        apiUrl = `${n8nBase}/api/v1/workflows/${workflowId}`;
+      } else if (platform === "dify") {
+        const difyBase = baseUrl || "https://api.dify.ai";
+        apiUrl = `${difyBase}/v1/apps/${workflowId}`;
+      } else if (platform === "coze") {
+        const cozeBase = baseUrl || "https://api.coze.cn";
+        apiUrl = `${cozeBase}/v1/workflow/${workflowId}`;
+      } else {
+        return apiError("不支持的平台类型", 400);
+      }
+
+      const response = await fetch(apiUrl, {
+        headers: { Authorization: `Bearer ${apiKey}` },
+      });
+      if (!response.ok) {
+        return apiError(`获取工作流失败: HTTP ${response.status}`, 500);
+      }
+      jsonData = await response.json();
     } else {
-      return apiError("需要指定平台类型（coze或dify）", 400);
+      return apiError("需要指定平台类型", 400);
     }
 
     if (action === "preview") {
-      const detectedPlatform = platform || detectPlatform(jsonData);
-      
-      let importResult;
-      if (detectedPlatform === "coze") {
-        importResult = parseCozeWorkflow(jsonData);
-      } else if (detectedPlatform === "dify") {
-        importResult = parseDifyWorkflow(jsonData);
-      } else {
-        importResult = parseAutoWorkflow(jsonData);
-      }
+      const result = importWorkflow(jsonData);
 
       return apiResponse({
         success: true,
-        platform: importResult.platform,
-        name: importResult.name,
-        description: importResult.description,
-        nodes: importResult.nodes,
-        edges: importResult.edges,
-        warnings: importResult.warnings,
-        errors: importResult.errors,
-        totalNodes: importResult.nodes.length,
-        mappedNodes: importResult.nodes.filter(n => n.status !== "unknown").length,
-        unknownNodes: importResult.nodes.filter(n => n.status === "unknown").length,
-        needsConfiguration: importResult.nodes.filter(n => n.needsConfiguration).length,
+        platform: result.platform,
+        name: result.name,
+        description: result.description,
+        nodes: result.nodes,
+        convertedNodes: result.convertedNodes,
+        edges: result.edges,
+        warnings: result.warnings,
+        errors: result.errors,
+        totalNodes: result.convertedNodes.length,
+        mappedNodes: result.nodes.filter((n) => n.status !== "unknown").length,
+        unknownNodes: result.nodes.filter((n) => n.status === "unknown").length,
+        needsConfiguration: result.nodes.filter((n) => n.needsConfiguration).length,
       });
     }
 
     if (action === "import") {
-      const detectedPlatform = platform || detectPlatform(jsonData);
-      
-      let importResult;
-      if (detectedPlatform === "coze") {
-        importResult = parseCozeWorkflow(jsonData);
-      } else if (detectedPlatform === "dify") {
-        importResult = parseDifyWorkflow(jsonData);
-      } else {
-        importResult = parseAutoWorkflow(jsonData);
-      }
+      const result = importWorkflow(jsonData);
 
       const workflow = await createWorkflow({
-        name: jsonData.name || importResult.name,
-        description: jsonData.description || importResult.description || "",
+        name: jsonData.name || result.name,
+        description: jsonData.description || result.description || "",
         type: "manual",
         status: "draft",
         isTemplate: false,
         createdBy: "system",
         metadata: {
-          nodes: importResult.convertedNodes,
-          edges: importResult.edges,
-          originalPlatform: detectedPlatform,
+          nodes: result.convertedNodes,
+          edges: result.edges,
+          originalPlatform: result.platform,
           originalName: jsonData.name,
-          importWarnings: importResult.warnings,
-          importErrors: importResult.errors,
+          importWarnings: result.warnings,
+          importErrors: result.errors,
         },
       });
 
-      return apiResponse({
-        success: true,
-        workflow,
-        importSummary: {
-          platform: detectedPlatform,
-          totalNodes: importResult.convertedNodes.length,
-          mappedNodes: importResult.nodes.filter(n => n.status !== "unknown").length,
-          unknownNodes: importResult.nodes.filter(n => n.status === "unknown").length,
-          warnings: importResult.warnings,
-          errors: importResult.errors,
+      return apiResponse(
+        {
+          success: true,
+          workflow,
+          importSummary: {
+            platform: result.platform,
+            totalNodes: result.convertedNodes.length,
+            mappedNodes: result.nodes.filter((n) => n.status !== "unknown").length,
+            unknownNodes: result.nodes.filter((n) => n.status === "unknown").length,
+            warnings: result.warnings,
+            errors: result.errors,
+          },
         },
-      }, 201);
+        201
+      );
     }
 
     return apiError("未知的操作类型", 400);

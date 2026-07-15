@@ -245,7 +245,7 @@ export default function KnowledgeListPage() {
               <Card
                 key={kb.id}
                 className="cursor-pointer hover:shadow-lg transition-all duration-200 hover:border-primary/50 group"
-                onClick={() => router.push(`/agent-console/knowledge/${kb.id}/documents`)}
+                onClick={() => router.push(`/agent-console/knowledge/${kb.id}`)}
               >
                 <CardHeader className="flex flex-row items-center gap-4">
                   <div className="p-3 rounded-lg bg-blue-100 dark:bg-blue-900/30">

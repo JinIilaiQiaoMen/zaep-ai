@@ -42,7 +42,7 @@ class SafeMarkdown extends Component<SafeMarkdownProps, SafeMarkdownState> {
     try {
       return (
         <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
+          remarkPlugins={[remarkGfm as any]}
           components={this.props.components as any}
         >
           {this.props.content}

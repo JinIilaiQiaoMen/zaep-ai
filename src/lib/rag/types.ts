@@ -86,7 +86,7 @@ export interface Vector {
 export interface VectorStoreConfig {
   dimension: number;
   similarityMetric: "cosine" | "euclidean" | "dot_product";
-  storageType: "memory" | "file" | "database";
+  storageType: "memory" | "file" | "database" | "sqlite" | "chroma" | "qdrant";
   storagePath?: string;
 }
 

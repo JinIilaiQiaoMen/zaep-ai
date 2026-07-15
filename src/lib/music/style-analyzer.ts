@@ -483,7 +483,7 @@ export function analyzeStyle(
   for (let i = 0; i < audioData.length; i += 100) {
     const frame = audioData.slice(i, Math.min(i + 1024, audioData.length));
     const fftSize = 1024;
-    const fft = new (window as any).AudioContext?.createAnalyser ? [] : Array(fftSize).fill(0);
+    const fft = Array(fftSize).fill(0);
     
     for (let bin = 0; bin < fftSize / 2; bin++) {
       const freq = (bin * sampleRate) / fftSize;

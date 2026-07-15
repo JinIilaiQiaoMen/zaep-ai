@@ -2,6 +2,15 @@ import { NextRequest } from "next/server";
 import { apiResponse, apiError } from "@/lib/api-response";
 import { generateSong, exportSongAsText, exportJSON } from "@/lib/music/song-generator";
 import type { SongGenerationConfig } from "@/lib/music/song-generator";
+import type { TimeSignature } from "@/lib/music/music-theory";
+
+function parseTimeSignature(ts: string): TimeSignature {
+  const parts = ts.split('/');
+  return {
+    beats: parseInt(parts[0]) || 4,
+    beatUnit: parseInt(parts[1]) || 4,
+  };
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,6 +29,13 @@ export async function POST(request: NextRequest) {
       rhymeScheme: body.rhymeScheme || "ABAB",
       linesPerSection: body.linesPerSection || 4,
       syllablesPerLine: body.syllablesPerLine || 8,
+      customBpm: body.customBpm || undefined,
+      timeSignature: body.timeSignature ? parseTimeSignature(body.timeSignature) : undefined,
+      customKey: body.customKey || undefined,
+      customScale: body.customScale || undefined,
+      barsPerSection: body.barsPerSection || undefined,
+      baseDynamic: body.baseDynamic || undefined,
+      arrangementStrategy: body.arrangementStrategy || undefined,
       targetGenre: body.targetGenre || undefined,
       transferIntensity: body.transferIntensity || 0.7,
       streamingPreset: body.streamingPreset || "spotify",
@@ -37,10 +53,10 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await generateSong(config);
-    const textOutput = exportSongAsText(result);
-    const jsonOutput = exportJSON(result);
+    const textOutput = exportSongAsText(result.song);
+    const jsonOutput = exportJSON(result.song);
 
-    const song = result.song;
+    const song = result.song as any;
     
     if (config.chineseGenre || config.leadInstrument || config.pentatonicMode) {
       song.chineseGenre = config.chineseGenre;
@@ -49,8 +65,8 @@ export async function POST(request: NextRequest) {
       song.technique = config.technique;
       song.accompanimentInstruments = config.accompanimentInstruments;
       
-      const modeCode = { gong: 'WG', shang: 'WS', jiao: 'WJ', zhi: 'WZ', yu: 'WY' };
-      const techCode = { L: 'L', V: 'V', RQ: 'RQ', T: 'T', HC: 'HC' };
+      const modeCode: Record<string, string> = { gong: 'WG', shang: 'WS', jiao: 'WJ', zhi: 'WZ', yu: 'WY' };
+      const techCode: Record<string, string> = { L: 'L', V: 'V', RQ: 'RQ', T: 'T', HC: 'HC' };
       song.chineseCode = `${modeCode[config.pentatonicMode || 'gong']}|4/4|${song.bpm}|${config.leadInstrument || 'GQ'}|${techCode[config.technique || 'L']}|C4Q,D4E,G4HD,A4V:H`;
       
       const culturalMap: Record<string, string[]> = {
@@ -71,6 +87,8 @@ export async function POST(request: NextRequest) {
       styleAnalysis: result.styleAnalysis,
       transferResult: result.transferResult,
       copyrightCheck: result.copyrightCheck,
+      sheetMusicCodes: result.sheetMusicCodes,
+      labeledSheetMusic: result.labeledSheetMusic,
     });
   } catch (error) {
     console.error("Error generating song:", error);

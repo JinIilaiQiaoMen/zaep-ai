@@ -681,7 +681,7 @@ function initTables(database: Database.Database) {
   `);
 
   try {
-    const cols = database.pragma("table_info(tasks)");
+    const cols = database.pragma("table_info(tasks)") as any[];
     const colNames = cols.map((c: any) => c.name);
     if (!colNames.includes('metadata')) {
       database.exec("ALTER TABLE tasks ADD COLUMN metadata TEXT DEFAULT '{}'");
@@ -793,7 +793,7 @@ function initTables(database: Database.Database) {
   `);
 
   try {
-    const cols = database.pragma("table_info(crawler_tasks)");
+    const cols = database.pragma("table_info(crawler_tasks)") as any[];
     const colNames = cols.map((c: any) => c.name);
     if (!colNames.includes('name')) {
       database.exec(`

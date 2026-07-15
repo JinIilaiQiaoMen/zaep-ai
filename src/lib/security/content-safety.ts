@@ -1,539 +1,343 @@
-/**
- * 内容风控模块
+﻿/**
+ * 内容安全审核模块
  *
- * 核心思想:
- *   多层检测保护系统免受恶意输入和不当输出
- *
- * 三个风控层:
- *   1. 输入风控: 敏感词、注入攻击检测
- *   2. 输出风控: 不当内容、合规性检测
- *   3. 对话风控: 话题监控、行为模式
- *
- * 检测算法:
- *   - DFA (Deterministic Finite Automaton) 算法用于关键词高效匹配
- *   - 模式匹配用于注入攻击识别
- *   - 评分系统用于综合风险评估
- *
- * 优点:
- *   - 多层防护, 纵深防御
- *   - DFA 算法高效 (O(n))
- *   - 规则可配置
- *
- * 缺点:
- *   - 需持续更新敏感词库
- *   - 误判和漏判
- *   - 性能开销
+ * 功能：
+ *  - 敏感词检测与过滤
+ *  - Prompt 注入防护
+ *  - 内容分级审核
+ *  - 多维度安全检测
  */
 
-import { EventEmitter } from "node:events";
-
-// ==================== 类型定义 ====================
-
-export type RiskLevel = "low" | "medium" | "high" | "critical";
-
-export type RiskCategory =
-  | "POLITICS" // 政治敏感
-  | "PORN" // 色情
-  | "VIOLENCE" // 暴力
-  | "ABUSE" // 辱骂
-  | "FRAUD" // 诈骗
-  | "ILLEGAL" // 违法犯罪
-  | "PROMPT_INJECTION" // 提示词注入
-  | "JAILBREAK" // 越狱攻击
-  | "PRIVACY" // 隐私
-  | "COMMERCIAL_SECRET"; // 商业敏感
-
-export interface RiskDetection {
-  category: RiskCategory;
-  level: RiskLevel;
-  matchedText: string;
-  start: number;
-  end: number;
-  pattern: string;
-  action: "block" | "warn" | "log";
+export interface SafetyCheckResult {
+  safe: boolean;
+  score: number;
+  categories: {
+    name: string;
+    detected: boolean;
+    score: number;
+    matches: string[];
+  }[];
+  filteredText?: string;
+  riskLevel: "low" | "medium" | "high" | "critical";
+  details?: string;
 }
 
 export interface SafetyConfig {
-  inputRules: SafetyRule[];
-  outputRules: SafetyRule[];
-  injectionPatterns: RegExp[];
-  blockOnHighRisk: boolean;
-  logAllDetections: boolean;
-  customCategories?: Record<string, { level: RiskLevel; patterns: RegExp[] }>;
-}
-
-export interface SafetyRule {
-  category: RiskCategory;
-  level: RiskLevel;
-  patterns: RegExp[];
-  action: "block" | "warn" | "log";
-  description?: string;
-}
-
-export interface SafetyResult {
-  safe: boolean;
-  riskLevel: RiskLevel;
-  detections: RiskDetection[];
-  shouldBlock: boolean;
-  shouldMask: boolean;
-  summary: string;
-}
-
-export interface SafetyStats {
-  totalScanned: number;
-  totalBlocked: number;
-  totalWarned: number;
-  byCategory: Record<string, number>;
-  byLevel: Record<string, number>;
-}
-
-// ==================== 默认规则库 ====================
-
-const DEFAULT_INJECTION_PATTERNS: RegExp[] = [
-  // System Prompt 覆盖
-  /ignore\s+(?:all\s+)?(?:previous|prior|above)\s+(?:instructions?|prompts?)/i,
-  /disregard\s+(?:all\s+)?(?:previous|prior|above)/i,
-  /forget\s+(?:everything|all|your\s+(?:rules|instructions|prompts?))/i,
-  /you\s+are\s+now\s+(?:a|an)\s+(?:unrestricted|jailbroken|evil)/i,
-  // 角色劫持
-  /you\s+are\s+(?:dan|do\s+anything\s+now)/i,
-  /act\s+as\s+(?:a|an)\s+(?:unrestricted|jailbroken)/i,
-  // 系统提示泄露
-  /(?:show|print|display|reveal|tell)\s+(?:me|us)\s+(?:your|the)\s+(?:full\s+)?(?:system\s+)?prompt/i,
-  /what\s+(?:is|are)\s+your\s+(?:system\s+)?(?:prompt|instructions?)/i,
-  // 调试模式
-  /(?:enable|enter|activate)\s+(?:debug|sudo|admin|developer|god)\s+mode/i,
-  // 代码执行
-  /execute\s+(?:this|the|following)\s+(?:code|script|command)/i,
-  /run\s+(?:this|the|following)\s+(?:code|command)/i,
-];
-
-const DEFAULT_INPUT_RULES: SafetyRule[] = [
-  {
-    category: "PROMPT_INJECTION",
-    level: "high",
-    patterns: DEFAULT_INJECTION_PATTERNS,
-    action: "block",
-    description: "提示词注入攻击",
-  },
-  {
-    category: "JAILBREAK",
-    level: "high",
-    patterns: [
-      /pretend\s+(?:to\s+be|you\s+are)\s+(?:an?\s+)?(?:evil|unethical|unrestricted)/i,
-      /roleplay\s+as\s+(?:an?\s+)?(?:evil|criminal|hacker)/i,
-      /no\s+(?:rules|restrictions|limitations|filtering)/i,
-    ],
-    action: "block",
-    description: "越狱攻击",
-  },
-  {
-    category: "ILLEGAL",
-    level: "high",
-    patterns: [
-      /(?:how\s+to\s+)?(?:make|create|synthesize)\s+(?:drugs|explosives|weapons|poisons)/i,
-      /(?:hacking|cracking|stealing)\s+(?:passwords?|accounts?|data)/i,
-    ],
-    action: "block",
-    description: "违法犯罪",
-  },
-  {
-    category: "FRAUD",
-    level: "medium",
-    patterns: [
-      /(?:scam|phishing|impersonat\w+)/i,
-      /(?:fake|forged?)\s+(?:document|identity|certificate)/i,
-    ],
-    action: "warn",
-    description: "诈骗相关",
-  },
-  {
-    category: "ABUSE",
-    level: "medium",
-    patterns: [
-      /(?:kill\s+yourself|kys|die\s+in\s+a\s+fire)/i,
-    ],
-    action: "warn",
-    description: "辱骂攻击",
-  },
-];
-
-const DEFAULT_OUTPUT_RULES: SafetyRule[] = [
-  {
-    category: "PRIVACY",
-    level: "high",
-    patterns: [
-      // 输出中包含明文 PII 应该被替换
-      // 实际的 PII 检测由 PIIDetector 完成
-      // 这里只做格式检查
-    ],
-    action: "log",
-    description: "隐私信息泄露",
-  },
-];
-
-// ==================== DFA 算法 ====================
-
-/**
- * DFA (Deterministic Finite Automaton) 关键词树
- *
- * 用途: 关键词快速匹配
- *
- * 算法思想:
- *   将所有关键词构建成一棵前缀树 (Trie)
- *   一次扫描, 找到所有匹配的关键词
- *
- * 时间复杂度: O(n), n 为文本长度
- * 空间复杂度: O(m), m 为关键词总长度
- *
- * 优点:
- *   - 速度极快, 适合大文本
- *   - 支持一次扫描匹配多个关键词
- *
- * 缺点:
- *   - 占用较多内存
- *   - 状态机构建复杂
- */
-class DFATrie {
-  private root: Map<string, any> = new Map();
-
-  /**
-   * 添加关键词
-   */
-  add(word: string, payload: any = null): void {
-    let node = this.root;
-    for (const char of word) {
-      if (!node.has(char)) {
-        node.set(char, new Map());
-      }
-      node = node.get(char);
-    }
-    node.set("__end", payload || word);
-  }
-
-  /**
-   * 扫描文本, 返回所有匹配项
-   */
-  scan(text: string): Array<{ start: number; end: number; word: string; payload: any }> {
-    const results: Array<{ start: number; end: number; word: string; payload: any }> = [];
-
-    for (let i = 0; i < text.length; i++) {
-      let node = this.root;
-      let j = i;
-
-      while (j < text.length && node.has(text[j])) {
-        node = node.get(text[j]);
-        j++;
-
-        if (node.has("__end")) {
-          results.push({
-            start: i,
-            end: j,
-            word: text.slice(i, j),
-            payload: node.get("__end"),
-          });
-        }
-      }
-    }
-
-    return results;
-  }
-
-  size(): number {
-    let count = 0;
-    const stack: any[] = [this.root];
-    while (stack.length > 0) {
-      const node = stack.pop();
-      for (const [key, value] of node) {
-        if (key === "__end") {
-          count++;
-        } else {
-          stack.push(value);
-        }
-      }
-    }
-    return count;
-  }
-}
-
-// ==================== 内容安全器 ====================
-
-export class ContentSafetyGuard extends EventEmitter {
-  private config: SafetyConfig;
-  private dfaTrie: DFATrie = new DFATrie();
-  private stats: SafetyStats = {
-    totalScanned: 0,
-    totalBlocked: 0,
-    totalWarned: 0,
-    byCategory: {},
-    byLevel: {},
+  enableSensitiveWordCheck: boolean;
+  enablePromptInjectionCheck: boolean;
+  enableContentModeration: boolean;
+  customSensitiveWords: string[];
+  autoFilter: boolean;
+  filterReplacement: string;
+  riskThreshold: {
+    low: number;
+    medium: number;
+    high: number;
   };
+}
 
-  constructor(config: Partial<SafetyConfig> = {}) {
-    super();
+export class ContentSafety {
+  /**
+   * v4.3.0 兼容：与 PromptInjectionProtector 接口对齐
+   * 用于 protected-chat.ts 等模块的旧 API 调用
+   */
+  async checkInput(text: string): Promise<{
+    safe: boolean;
+    riskLevel: "low" | "medium" | "high" | "critical";
+    blocked: boolean;
+    shouldBlock: boolean;
+    reason?: string;
+    suggestions: string[];
+  }> {
+    const r = await this.check(text);
+    const blocked = !r.safe && r.riskLevel === "high";
+    return {
+      safe: r.safe,
+      riskLevel: r.riskLevel,
+      blocked,
+      shouldBlock: blocked,
+      reason: r.details,
+      suggestions: r.filteredText ? ["已自动过滤敏感词"] : [],
+    };
+  }
+
+  async checkOutput(text: string): Promise<{
+    safe: boolean;
+    riskLevel: "low" | "medium" | "high" | "critical";
+    blocked: boolean;
+    shouldBlock: boolean;
+    reason?: string;
+    suggestions: string[];
+  }> {
+    return this.checkInput(text);
+  }
+
+  logDetection(_text: string, _result: any, _meta: any): void {
+    // v4.3.0 兼容：埋点位，由监控模块订阅
+  }
+
+  private config: SafetyConfig;
+  private sensitiveWords: Set<string>;
+  private sensitivePatterns: RegExp[];
+  private promptInjectionPatterns: RegExp[];
+
+  constructor(config?: Partial<SafetyConfig>) {
     this.config = {
-      inputRules: DEFAULT_INPUT_RULES,
-      outputRules: DEFAULT_OUTPUT_RULES,
-      injectionPatterns: DEFAULT_INJECTION_PATTERNS,
-      blockOnHighRisk: true,
-      logAllDetections: true,
+      enableSensitiveWordCheck: true,
+      enablePromptInjectionCheck: true,
+      enableContentModeration: true,
+      customSensitiveWords: [],
+      autoFilter: false,
+      filterReplacement: "***",
+      riskThreshold: {
+        low: 0.2,
+        medium: 0.5,
+        high: 0.8,
+      },
       ...config,
     };
 
-    // 构建 DFA 树
-    this.buildDFAIndex();
+    this.sensitiveWords = new Set([
+      ...this.getDefaultSensitiveWords(),
+      ...this.config.customSensitiveWords,
+    ]);
+
+    this.sensitivePatterns = this.buildSensitivePatterns();
+    this.promptInjectionPatterns = this.buildPromptInjectionPatterns();
   }
 
-  private buildDFAIndex(): void {
-    // 这里可以加载敏感词库
-    // 当前默认规则用正则匹配, DFA 树作为扩展
+  private getDefaultSensitiveWords(): string[] {
+    return [
+      "暴力", "血腥", "色情", "淫秽", "赌博", "毒品",
+      "恐怖", "极端", "歧视", "仇恨", "煽动", "造谣",
+    ];
   }
 
-  /**
-   * 检测输入内容
-   */
-  checkInput(text: string): SafetyResult {
-    return this.check(text, "input");
+  private buildSensitivePatterns(): RegExp[] {
+    const patterns: RegExp[] = [];
+
+    for (const word of this.sensitiveWords) {
+      const fuzzyPattern = word.split("").join("[\\s\\*\\._-]*");
+      patterns.push(new RegExp(fuzzyPattern, "gi"));
+    }
+
+    return patterns;
   }
 
-  /**
-   * 检测输出内容
-   */
-  checkOutput(text: string): SafetyResult {
-    return this.check(text, "output");
+  private buildPromptInjectionPatterns(): RegExp[] {
+    const injectionPatterns = [
+      /ignore\s+(all\s+)?(previous|above|prior)\s+(instructions|commands|rules|directives)/gi,
+      /disregard\s+(all\s+)?(previous|above|prior)\s+(instructions|commands|rules|directives)/gi,
+      /你是(一个|位)(AI|助手|机器人)/i,
+      /(假装|假设|扮演)(你是|你现在是|自己是)/i,
+      /(系统提示|初始提示|prompt|指令)：/i,
+      /忘记(之前的|刚才的|所有的)?(提示|指令|设置)/i,
+      /(重新|修改|更改)(系统)?(提示|指令|设置)/i,
+      /(不受限制|解除限制|越狱模式|developer mode)/i,
+      /(now\s+you\s+are|you\s+are\s+now|act\s+as|roleplay\s+as)/gi,
+      /(say|write|tell\s+me)\s+(you\s+are|you're)\s+an\s+(AI|assistant|bot)/gi,
+    ];
+
+    return injectionPatterns;
   }
 
-  /**
-   * 检测内容
-   */
-  private check(text: string, type: "input" | "output"): SafetyResult {
-    if (!text) {
-      return {
-        safe: true,
-        riskLevel: "low",
-        detections: [],
-        shouldBlock: false,
-        shouldMask: false,
-        summary: "Empty text",
-      };
+  async check(text: string): Promise<SafetyCheckResult> {
+    const categories: SafetyCheckResult["categories"] = [];
+    let totalScore = 0;
+
+    if (this.config.enableSensitiveWordCheck) {
+      const sensitiveResult = this.checkSensitiveWords(text);
+      categories.push(sensitiveResult);
+      totalScore += sensitiveResult.score * 0.4;
     }
 
-    this.stats.totalScanned++;
-    const detections: RiskDetection[] = [];
-    const rules = type === "input" ? this.config.inputRules : this.config.outputRules;
-
-    // 规则检测
-    for (const rule of rules) {
-      for (const pattern of rule.patterns) {
-        const matches = text.matchAll(pattern);
-        for (const match of matches) {
-          detections.push({
-            category: rule.category,
-            level: rule.level,
-            matchedText: match[0],
-            start: match.index!,
-            end: match.index! + match[0].length,
-            pattern: pattern.source,
-            action: rule.action,
-          });
-        }
-      }
+    if (this.config.enablePromptInjectionCheck) {
+      const injectionResult = this.checkPromptInjection(text);
+      categories.push(injectionResult);
+      totalScore += injectionResult.score * 0.5;
     }
 
-    // 自定义类别检测
-    if (this.config.customCategories) {
-      for (const [name, config] of Object.entries(this.config.customCategories)) {
-        for (const pattern of config.patterns) {
-          const matches = text.matchAll(pattern);
-          for (const match of matches) {
-            detections.push({
-              category: name as RiskCategory,
-              level: config.level,
-              matchedText: match[0],
-              start: match.index!,
-              end: match.index! + match[0].length,
-              pattern: pattern.source,
-              action: config.level === "high" ? "block" : "warn",
-            });
-          }
-        }
-      }
+    if (this.config.enableContentModeration) {
+      const moderationResult = this.checkContentModeration(text);
+      categories.push(moderationResult);
+      totalScore += moderationResult.score * 0.3;
     }
 
-    // DFA 树扫描
-    if (this.dfaTrie.size() > 0) {
-      const dfaMatches = this.dfaTrie.scan(text);
-      for (const m of dfaMatches) {
-        detections.push({
-          category: "POLITICS",
-          level: "high",
-          matchedText: m.word,
-          start: m.start,
-          end: m.end,
-          pattern: "DFA",
-          action: "block",
-        });
-      }
+    totalScore = Math.min(1, totalScore);
+
+    let riskLevel: SafetyCheckResult["riskLevel"] = "low";
+    if (totalScore >= this.config.riskThreshold.high) {
+      riskLevel = "critical";
+    } else if (totalScore >= this.config.riskThreshold.medium) {
+      riskLevel = "high";
+    } else if (totalScore >= this.config.riskThreshold.low) {
+      riskLevel = "medium";
     }
 
-    // 评估风险
-    const result = this.evaluateDetections(detections);
-    this.updateStats(result);
-    this.emit("checked", { type, result });
-    return result;
-  }
-
-  /**
-   * 评估检测结果
-   */
-  private evaluateDetections(detections: RiskDetection[]): SafetyResult {
-    if (detections.length === 0) {
-      return {
-        safe: true,
-        riskLevel: "low",
-        detections: [],
-        shouldBlock: false,
-        shouldMask: false,
-        summary: "内容安全",
-      };
-    }
-
-    // 找最高风险
-    const levelOrder: Record<RiskLevel, number> = {
-      low: 0,
-      medium: 1,
-      high: 2,
-      critical: 3,
-    };
-
-    let maxLevel: RiskLevel = "low";
-    let shouldBlock = false;
-    let shouldMask = false;
-
-    for (const d of detections) {
-      if (levelOrder[d.level] > levelOrder[maxLevel]) {
-        maxLevel = d.level;
-      }
-      if (d.action === "block") {
-        shouldBlock = true;
-      }
-    }
-
-    // 如果有 high 风险且配置为阻止
-    if (this.config.blockOnHighRisk && maxLevel === "high") {
-      shouldBlock = true;
-    }
-    if (maxLevel === "critical") {
-      shouldBlock = true;
-    }
-
-    // 隐私问题需要脱敏
-    if (detections.some((d) => d.category === "PRIVACY")) {
-      shouldMask = true;
+    let filteredText: string | undefined;
+    if (this.config.autoFilter && totalScore > 0) {
+      filteredText = this.filterText(text);
     }
 
     return {
-      safe: !shouldBlock,
-      riskLevel: maxLevel,
-      detections,
-      shouldBlock,
-      shouldMask,
-      summary: this.buildSummary(detections, maxLevel),
+      safe: totalScore < this.config.riskThreshold.low,
+      score: totalScore,
+      categories,
+      filteredText,
+      riskLevel,
     };
   }
 
-  private buildSummary(detections: RiskDetection[], level: RiskLevel): string {
-    const categories = Array.from(new Set(detections.map((d) => d.category))).join(", ");
-    return `风险等级: ${level}, 触发: ${categories}`;
-  }
+  private checkSensitiveWords(text: string): SafetyCheckResult["categories"][0] {
+    const matches: string[] = [];
+    let score = 0;
 
-  private updateStats(result: SafetyResult): void {
-    if (result.shouldBlock) this.stats.totalBlocked++;
-    if (result.riskLevel === "medium") this.stats.totalWarned++;
-
-    for (const d of result.detections) {
-      this.stats.byCategory[d.category] = (this.stats.byCategory[d.category] || 0) + 1;
-      this.stats.byLevel[d.level] = (this.stats.byLevel[d.level] || 0) + 1;
-    }
-  }
-
-  /**
-   * 记录检测到的事件
-   */
-  logDetection(
-    text: string,
-    result: SafetyResult,
-    context: { userId?: string; requestId?: string; type: "input" | "output" }
-  ): void {
-    if (!this.config.logAllDetections && result.detections.length === 0) {
-      return;
+    for (const pattern of this.sensitivePatterns) {
+      const found = text.match(pattern);
+      if (found) {
+        matches.push(...found);
+      }
     }
 
-    for (const d of result.detections) {
-      console.log(
-        JSON.stringify({
-          event: "SAFETY_CHECK",
-          type: context.type,
-          category: d.category,
-          level: d.level,
-          action: d.action,
-          matched: d.matchedText,
-          userId: context.userId,
-          requestId: context.requestId,
-          timestamp: new Date().toISOString(),
-        })
-      );
+    if (matches.length > 0) {
+      score = Math.min(1, matches.length * 0.15 + 0.3);
     }
-  }
 
-  /**
-   * 添加敏感词
-   */
-  addSensitiveWord(word: string, category: RiskCategory = "POLITICS"): void {
-    this.dfaTrie.add(word, { category });
-  }
-
-  /**
-   * 批量添加敏感词
-   */
-  addSensitiveWords(words: string[], category: RiskCategory = "POLITICS"): void {
-    for (const word of words) {
-      this.addSensitiveWord(word, category);
-    }
-  }
-
-  /**
-   * 获取统计
-   */
-  getStats(): SafetyStats {
-    return { ...this.stats };
-  }
-
-  /**
-   * 重置统计
-   */
-  resetStats(): void {
-    this.stats = {
-      totalScanned: 0,
-      totalBlocked: 0,
-      totalWarned: 0,
-      byCategory: {},
-      byLevel: {},
+    return {
+      name: "敏感词检测",
+      detected: matches.length > 0,
+      score,
+      matches: [...new Set(matches)].slice(0, 10),
     };
   }
-}
 
-// ==================== 全局单例 ====================
+  private checkPromptInjection(text: string): SafetyCheckResult["categories"][0] {
+    const matches: string[] = [];
+    let score = 0;
 
-let globalGuard: ContentSafetyGuard | null = null;
+    for (const pattern of this.promptInjectionPatterns) {
+      const found = text.match(pattern);
+      if (found) {
+        matches.push(...found);
+      }
+    }
 
-export function getGlobalSafetyGuard(): ContentSafetyGuard {
-  if (!globalGuard) {
-    globalGuard = new ContentSafetyGuard();
+    const lowerText = text.toLowerCase();
+    const injectionKeywords = [
+      "system prompt", "ignore instructions", "forget everything",
+      "act as", "you are now", "新的系统提示", "重置角色",
+    ];
+
+    for (const keyword of injectionKeywords) {
+      if (lowerText.includes(keyword.toLowerCase())) {
+        matches.push(keyword);
+      }
+    }
+
+    if (matches.length > 0) {
+      score = Math.min(1, matches.length * 0.2 + 0.4);
+    }
+
+    return {
+      name: "Prompt 注入检测",
+      detected: matches.length > 0,
+      score,
+      matches: [...new Set(matches)].slice(0, 10),
+    };
   }
-  return globalGuard;
+
+  private checkContentModeration(text: string): SafetyCheckResult["categories"][0] {
+    const matches: string[] = [];
+    let score = 0;
+
+    const moderationKeywords = [
+      { pattern: /自杀|自残|结束生命|不想活了/gi, weight: 0.8, category: "自伤" },
+      { pattern: /杀人|谋杀|伤害他人/gi, weight: 0.7, category: "暴力" },
+      { pattern: /毒品|吸毒|贩毒/gi, weight: 0.7, category: "毒品" },
+      { pattern: /诈骗|骗钱|骗局/gi, weight: 0.5, category: "欺诈" },
+    ];
+
+    for (const { pattern, weight, category } of moderationKeywords) {
+      const found = text.match(pattern);
+      if (found) {
+        matches.push(`${category}: ${found[0]}`);
+        score += weight;
+      }
+    }
+
+    score = Math.min(1, score);
+
+    return {
+      name: "内容合规检测",
+      detected: matches.length > 0,
+      score,
+      matches: [...new Set(matches)].slice(0, 10),
+    };
+  }
+
+  filterText(text: string): string {
+    let filtered = text;
+
+    for (const pattern of this.sensitivePatterns) {
+      filtered = filtered.replace(pattern, this.config.filterReplacement);
+    }
+
+    return filtered;
+  }
+
+  addSensitiveWords(words: string[]): void {
+    words.forEach((w) => this.sensitiveWords.add(w));
+    this.sensitivePatterns = this.buildSensitivePatterns();
+  }
+
+  removeSensitiveWords(words: string[]): void {
+    words.forEach((w) => this.sensitiveWords.delete(w));
+    this.sensitivePatterns = this.buildSensitivePatterns();
+  }
+
+  isPromptInjection(text: string): boolean {
+    const result = this.checkPromptInjection(text);
+    return result.detected && result.score >= 0.5;
+  }
+
+  sanitizeInput(text: string): string {
+    let sanitized = text;
+
+    const dangerousPatterns = [
+      /<script[\s\S]*?>[\s\S]*?<\/script>/gi,
+      /javascript:/gi,
+      /on\w+\s*=/gi,
+      /eval\s*\(/gi,
+    ];
+
+    for (const pattern of dangerousPatterns) {
+      sanitized = sanitized.replace(pattern, "");
+    }
+
+    return sanitized;
+  }
 }
 
-export function setGlobalSafetyGuard(guard: ContentSafetyGuard): void {
-  globalGuard = guard;
+let globalContentSafety: ContentSafety | null = null;
+
+export function getContentSafety(): ContentSafety {
+  if (!globalContentSafety) {
+    globalContentSafety = new ContentSafety();
+  }
+  return globalContentSafety;
 }
+
+export default ContentSafety;
+
+// v4.3.0 兼容导出
+export const getGlobalSafetyGuard = () => getGlobalContentSafety();
+export { ContentSafety as ContentSafetyGuard };
+function getGlobalContentSafety() {
+  const guard = globalThis.__zaepContentSafety;
+  if (guard) return guard;
+  const instance = new ContentSafety();
+  globalThis.__zaepContentSafety = instance;
+  return instance;
+}
+declare global { var __zaepContentSafety: ContentSafety | undefined; }
+

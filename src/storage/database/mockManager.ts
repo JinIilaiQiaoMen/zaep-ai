@@ -233,6 +233,14 @@ export const taskManager = {
     if (opts?.status) result = result.filter(t => t.status === opts.status);
     return result;
   },
+  cleanupStuckTasks: async (_timeoutMs?: number): Promise<number> => 0,
+  getTaskStats: async (): Promise<any> => ({
+    total: mockData.tasks.length,
+    pending: mockData.tasks.filter(t => t.status === "pending").length,
+    running: mockData.tasks.filter(t => t.status === "in_progress").length,
+    completed: mockData.tasks.filter(t => t.status === "completed").length,
+    failed: mockData.tasks.filter(t => t.status === "failed").length,
+  }),
 };
 
 // Mock Conversation Manager

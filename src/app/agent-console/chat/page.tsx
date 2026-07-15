@@ -87,9 +87,10 @@ function ChatContent() {
     setAutoInvokeResult,
     setCollaborationMode,
     setAbortController,
-    stopGeneration,
-    resetChat,
-  } = useChatStore();
+  stopGeneration,
+  resetChat,
+  triggerTaskUpdate,
+} = useChatStore();
 
   const isLoadingConversationsRef = useRef(false);
   const agentsRequestVersion = useRef(0);
@@ -484,6 +485,11 @@ function ChatContent() {
                     currentTasks = parsed.tasks;
                     updateCollaboration({ tasks: currentTasks });
                   }
+                  if (parsed.subtasks) {
+                    currentTasks = parsed.subtasks;
+                    updateCollaboration({ tasks: currentTasks });
+                  }
+                  triggerTaskUpdate();
                   break;
 
                 case 'team_formed':
@@ -527,6 +533,7 @@ function ChatContent() {
                     status: 'completed',
                     progress: 100,
                   });
+                  triggerTaskUpdate();
                   break;
 
                 case 'error':
@@ -687,6 +694,12 @@ function ChatContent() {
                     setSearchQuery(webSearchResult.query || "");
                     setShowSearchPanel(true);
                   }
+                  const hasTaskCreation = parsed.results.some(
+                    (r: any) => (r.toolName === "create_task" || r.type === "scheduled_task" || r.isWorkflow) && r.success
+                  );
+                  if (hasTaskCreation) {
+                    triggerTaskUpdate();
+                  }
                 }
                 if (parsed.type === "conversation_id") {
                   setCurrentConversationId(parsed.conversationId);
@@ -732,7 +745,7 @@ function ChatContent() {
       setIsGenerating(false);
       setAbortController(null);
     }
-  }, [setMessages, setInput, setIsLoading, setIsGenerating, setAttachments, setAbortController, updateMessage, setOfficeContext, setActiveModelInfo, setAutoInvokeResult, setCurrentConversationId, setSearchQuery, setSearchResults, setShowSearchPanel]);
+  }, [setMessages, setInput, setIsLoading, setIsGenerating, setAttachments, setAbortController, updateMessage, setOfficeContext, setActiveModelInfo, setAutoInvokeResult, setCurrentConversationId, setSearchQuery, setSearchResults, setShowSearchPanel, triggerTaskUpdate]);
 
   const loadConversation = async (convId: string) => {
     setIsLoadingMessages(true);

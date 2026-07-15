@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   Users,
   Sparkles,
   Cpu,
@@ -19,9 +20,13 @@ import {
   Hammer,
   Zap,
   CheckCheck,
+  ListTodo,
+  FileText,
+  Package,
+  Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { CollaborationData } from "./types";
+import type { CollaborationData, CollaborationTask } from "./types";
 
 interface CollaborationMessageProps {
   collaboration: CollaborationData;
@@ -187,6 +192,134 @@ function MediumModeContent({ data }: { data: CollaborationData }) {
   );
 }
 
+function TaskStatusIcon({ status }: { status: string }) {
+  const cfg = taskStatusConfig[status] || taskStatusConfig.pending;
+  if (status === "completed") return <CheckCircle2 className={cn("w-3 h-3", cfg.color)} />;
+  if (status === "in_progress" || status === "running") return <Loader2 className={cn("w-3 h-3 animate-spin", cfg.color)} />;
+  if (status === "failed" || status === "error") return <XCircle className={cn("w-3 h-3", cfg.color)} />;
+  return <Clock className={cn("w-3 h-3", cfg.color)} />;
+}
+
+function TaskDetailItem({ task }: { task: CollaborationTask }) {
+  const [expanded, setExpanded] = useState(false);
+  const taskStatus = taskStatusConfig[task.status] || taskStatusConfig.pending;
+  const hasDetails = !!(task.description || task.subTasks?.length || task.deliverables?.length);
+
+  return (
+    <div
+      className={cn(
+        "rounded-lg border overflow-hidden transition-all",
+        taskStatus.bgColor,
+        taskStatus.color.replace('text-', 'border-').replace('600', '200')
+      )}
+    >
+      {/* 任务标题行 - 可点击展开 */}
+      <button
+        className="w-full flex items-center gap-2 p-2.5 text-left hover:bg-white/40 transition-colors"
+        onClick={() => hasDetails && setExpanded(!expanded)}
+      >
+        <div className={cn("w-5 h-5 rounded flex items-center justify-center flex-shrink-0", taskStatus.bgColor)}>
+          <TaskStatusIcon status={task.status} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium truncate">{task.title}</span>
+            <Badge variant="secondary" className="text-[10px] h-4 px-1.5 border-0">
+              {task.role}
+            </Badge>
+          </div>
+          {/* 进度条 */}
+          <div className="flex items-center gap-2 mt-1">
+            <div className="flex-1 h-1 bg-white/60 rounded-full overflow-hidden">
+              <div
+                className={cn(
+                  "h-full rounded-full transition-all duration-500",
+                  task.status === "completed" ? "bg-emerald-500" : "bg-sky-500"
+                )}
+                style={{ width: `${task.progress}%` }}
+              />
+            </div>
+            <span className="text-[10px] font-medium flex-shrink-0 w-7 text-right">{task.progress}%</span>
+          </div>
+        </div>
+        {hasDetails && (
+          <ChevronRight
+            className={cn(
+              "h-3.5 w-3.5 text-muted-foreground flex-shrink-0 transition-transform duration-200",
+              expanded && "rotate-90"
+            )}
+          />
+        )}
+      </button>
+
+      {/* 展开的任务详情 */}
+      {expanded && hasDetails && (
+        <div className="border-t bg-white/40 px-3 py-3 space-y-3">
+          {/* 任务描述 */}
+          {task.description && (
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-foreground/70">
+                <Info className="w-3 h-3" />
+                任务描述
+              </div>
+              <p className="text-[11px] text-muted-foreground leading-relaxed pl-4">
+                {task.description}
+              </p>
+            </div>
+          )}
+
+          {/* 子任务列表 */}
+          {task.subTasks && task.subTasks.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-foreground/70">
+                <ListTodo className="w-3 h-3" />
+                子任务 ({task.subTasks.filter(s => s.status === "completed").length}/{task.subTasks.length})
+              </div>
+              <div className="space-y-1 pl-4">
+                {task.subTasks.map((sub, idx) => {
+                  const subCfg = taskStatusConfig[sub.status] || taskStatusConfig.pending;
+                  return (
+                    <div key={sub.id || idx} className="flex items-center gap-2">
+                      <div className={cn("w-3.5 h-3.5 rounded flex items-center justify-center flex-shrink-0", subCfg.bgColor)}>
+                        <TaskStatusIcon status={sub.status} />
+                      </div>
+                      <span className="text-[11px] flex-1 truncate">{sub.title}</span>
+                      {sub.progress > 0 && (
+                        <span className="text-[10px] text-muted-foreground flex-shrink-0">{sub.progress}%</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 交付物列表 */}
+          {task.deliverables && task.deliverables.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-foreground/70">
+                <Package className="w-3 h-3" />
+                交付物 ({task.deliverables.length})
+              </div>
+              <div className="space-y-1 pl-4">
+                {task.deliverables.map((del) => (
+                  <div key={del.id} className="flex items-center gap-2">
+                    <FileText className="w-3 h-3 text-primary flex-shrink-0" />
+                    <span className="text-[11px] flex-1 truncate">{del.name}</span>
+                    {del.size && (
+                      <span className="text-[10px] text-muted-foreground flex-shrink-0">{del.size}</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ComplexModeContent({ data }: { data: CollaborationData }) {
   const tasks = data.tasks || [];
   const team = data.team || [];
@@ -231,40 +364,9 @@ function ComplexModeContent({ data }: { data: CollaborationData }) {
             </span>
           </div>
           <div className="space-y-1.5">
-            {tasks.slice(0, 5).map((task, idx) => {
-              const taskStatus = taskStatusConfig[task.status] || taskStatusConfig.pending;
-              return (
-                <div
-                  key={task.id}
-                  className={cn(
-                    "flex items-center gap-2 p-2 rounded-lg border",
-                    taskStatus.bgColor,
-                    taskStatus.color.replace('text-', 'border-').replace('600', '200')
-                  )}
-                >
-                  <div className={cn("w-5 h-5 rounded flex items-center justify-center flex-shrink-0", taskStatus.bgColor)}>
-                    {task.status === "completed" ? (
-                      <CheckCircle2 className={cn("w-3 h-3", taskStatus.color)} />
-                    ) : task.status === "in_progress" || task.status === "running" ? (
-                      <Loader2 className={cn("w-3 h-3 animate-spin", taskStatus.color)} />
-                    ) : task.status === "failed" || task.status === "error" ? (
-                      <XCircle className={cn("w-3 h-3", taskStatus.color)} />
-                    ) : (
-                      <Clock className={cn("w-3 h-3", taskStatus.color)} />
-                    )}
-                  </div>
-                  <span className="text-xs font-medium flex-1 truncate">{task.title}</span>
-                  {task.progress !== undefined && task.progress > 0 && (
-                    <span className="text-[10px] font-medium flex-shrink-0">{task.progress}%</span>
-                  )}
-                </div>
-              );
-            })}
-            {tasks.length > 5 && (
-              <p className="text-[11px] text-muted-foreground text-center pt-1">
-                还有 {tasks.length - 5} 个子任务...
-              </p>
-            )}
+            {tasks.map((task) => (
+              <TaskDetailItem key={task.id} task={task} />
+            ))}
           </div>
         </div>
       )}

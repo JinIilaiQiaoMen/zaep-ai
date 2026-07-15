@@ -21,11 +21,39 @@ export interface ThinkingStep {
   time?: string;
 }
 
+export interface CollaborationSubTask {
+  id: string;
+  title: string;
+  status: string;
+  progress: number;
+  description?: string;
+}
+
+export interface CollaborationDeliverable {
+  id: string;
+  name: string;
+  type: string;
+  content?: string;
+  size?: string;
+  url?: string;
+}
+
+export interface CollaborationTask {
+  id: string;
+  title: string;
+  status: string;
+  role: string;
+  progress: number;
+  description?: string;
+  subTasks?: CollaborationSubTask[];
+  deliverables?: CollaborationDeliverable[];
+}
+
 export interface CollaborationData {
   sessionId: string;
   mode: 'simple' | 'medium' | 'complex';
   status: 'analyzing' | 'planning' | 'executing' | 'reviewing' | 'completed' | 'error';
-  tasks?: Array<{id: string, title: string, status: string, role: string, progress: number}>;
+  tasks?: CollaborationTask[];
   team?: Array<{id: string, name: string, role: string, status: string}>;
   events?: Array<{type: string, data: any, timestamp: number}>;
   result?: string;

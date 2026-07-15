@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { taskManager } from "@/storage/database";
+import { withCache, deleteCachePattern } from "@/lib/cache/redis-client";
+
+const CACHE_KEY_PREFIX = "tasks";
+const CACHE_TTL = 300; // 任务详情缓存5分钟
 
 /**
  * GET /api/tasks/[id] - 获取任务详情
@@ -10,7 +14,12 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const task = await taskManager.getTaskById(id);
+
+    const task = await withCache(
+      `detail:${id}`,
+      async () => taskManager.getTaskById(id),
+      { keyPrefix: CACHE_KEY_PREFIX, ttl: CACHE_TTL }
+    );
 
     if (!task) {
       return NextResponse.json(
@@ -70,6 +79,9 @@ export async function PATCH(
       );
     }
 
+    // 清除相关缓存
+    await deleteCachePattern(`${CACHE_KEY_PREFIX}:*`);
+
     return NextResponse.json(updatedTask);
   } catch (error: any) {
     console.error("Failed to update task:", error);
@@ -111,6 +123,9 @@ export async function DELETE(
         { status: 500 }
       );
     }
+
+    // 清除相关缓存
+    await deleteCachePattern(`${CACHE_KEY_PREFIX}:*`);
 
     return NextResponse.json({
       success: true,

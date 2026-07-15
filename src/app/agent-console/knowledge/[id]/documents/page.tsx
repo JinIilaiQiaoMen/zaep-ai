@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { KnowledgeDetailLayout } from "@/components/knowledge";
-import type { KnowledgeBaseItem, DocumentItem } from "@/components/knowledge/types";
+import { KnowledgeDetailLayout, DocumentTree, ProcessingProgress, buildProcessingSteps, DocumentTags } from "@/components/knowledge";
+import type { KnowledgeBaseItem, DocumentItem, DocumentTag } from "@/components/knowledge/types";
 import { documentStatusConfig } from "@/components/knowledge/types";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,10 +61,20 @@ import {
   Loader2,
   Upload,
   Database,
+  Tag,
+  LayoutList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
+
+// 预置标签
+const DEFAULT_TAGS: DocumentTag[] = [
+  { id: "important", name: "重要", color: "#ef4444" },
+  { id: "reference", name: "参考", color: "#3b82f6" },
+  { id: "draft", name: "草稿", color: "#f59e0b" },
+  { id: "approved", name: "已批准", color: "#10b981" },
+];
 const STATUS_OPTIONS = [
   { value: "all", label: "全部状态" },
   { value: "pending", label: "排队中" },
@@ -85,7 +95,11 @@ export default function DocumentsPage() {
   const [isLoadingDocs, setIsLoadingDocs] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [tagFilter, setTagFilter] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
+
+  // 知识库级标签集合
+  const [knowledgeBaseTags, setKnowledgeBaseTags] = useState<DocumentTag[]>(DEFAULT_TAGS);
 
   // 删除确认
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -95,7 +109,7 @@ export default function DocumentsPage() {
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<any>(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
-  const [viewTab, setViewTab] = useState<"original" | "vectorized">("original");
+  const [viewTab, setViewTab] = useState<"original" | "vectorized" | "structure" | "progress">("original");
   const [vectorizedChunks, setVectorizedChunks] = useState<any[]>([]);
   const [isLoadingVectorized, setIsLoadingVectorized] = useState(false);
 
@@ -139,10 +153,17 @@ export default function DocumentsPage() {
   const filteredDocs = documents.filter((doc) => {
     // 状态过滤
     if (statusFilter !== "all" && doc.status !== statusFilter) return false;
+    // 标签过滤
+    if (tagFilter !== "all") {
+      const hasTag = doc.tags?.some((t) => t.id === tagFilter || t.name === tagFilter);
+      if (!hasTag) return false;
+    }
     // 搜索
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      return doc.fileName.toLowerCase().includes(q);
+      const nameMatch = doc.fileName.toLowerCase().includes(q);
+      const tagMatch = doc.tags?.some((t) => t.name.toLowerCase().includes(q));
+      return nameMatch || tagMatch || false;
     }
     return true;
   });
@@ -156,7 +177,7 @@ export default function DocumentsPage() {
   // 重置分页
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, statusFilter]);
+  }, [searchQuery, statusFilter, tagFilter]);
 
   // 格式化文件大小
   const formatFileSize = (bytes: number | null | undefined) => {
@@ -203,6 +224,40 @@ export default function DocumentsPage() {
     setDocuments((prev) =>
       prev.map((d) => d.id === doc.id ? { ...d, status: "pending" as const } : d)
     );
+  };
+
+  // 添加标签
+  const handleAddTag = (doc: DocumentItem, tag: DocumentTag) => {
+    setDocuments((prev) =>
+      prev.map((d) => {
+        if (d.id !== doc.id) return d;
+        const currentTags = d.tags || [];
+        if (currentTags.some((t) => t.name === tag.name)) return d;
+        return { ...d, tags: [...currentTags, tag] };
+      })
+    );
+    if (!knowledgeBaseTags.some((t) => t.name === tag.name)) {
+      setKnowledgeBaseTags((prev) => [...prev, tag]);
+    }
+  };
+
+  // 移除标签
+  const handleRemoveTag = (doc: DocumentItem, tagId: string) => {
+    setDocuments((prev) =>
+      prev.map((d) =>
+        d.id === doc.id
+          ? { ...d, tags: (d.tags || []).filter((t) => t.id !== tagId) }
+          : d
+      )
+    );
+  };
+
+  // 创建新标签
+  const handleCreateTag = (name: string, color: string) => {
+    const newTag: DocumentTag = { id: `tag-${Date.now()}`, name, color };
+    if (!knowledgeBaseTags.some((t) => t.name === name)) {
+      setKnowledgeBaseTags((prev) => [...prev, newTag]);
+    }
   };
 
   // 预览
@@ -264,12 +319,24 @@ export default function DocumentsPage() {
               />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-[130px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {STATUS_OPTIONS.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={tagFilter} onValueChange={setTagFilter}>
+              <SelectTrigger className="w-[130px]">
+                <Tag className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
+                <SelectValue placeholder="标签" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">全部标签</SelectItem>
+                {knowledgeBaseTags.map((tag) => (
+                  <SelectItem key={tag.id} value={tag.id}>{tag.name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -308,6 +375,7 @@ export default function DocumentsPage() {
                     <TableHead>文件名</TableHead>
                     <TableHead>大小</TableHead>
                     <TableHead>状态</TableHead>
+                    <TableHead>标签</TableHead>
                     <TableHead>匹配度</TableHead>
                     <TableHead>上传时间</TableHead>
                     <TableHead>操作</TableHead>
@@ -329,6 +397,15 @@ export default function DocumentsPage() {
                           <Badge variant="outline" className={cn(statusConf.bgColor, statusConf.color)}>
                             {statusConf.label}
                           </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <DocumentTags
+                            tags={doc.tags || []}
+                            availableTags={knowledgeBaseTags}
+                            onAdd={(tag) => handleAddTag(doc, tag)}
+                            onRemove={(tagId) => handleRemoveTag(doc, tagId)}
+                            onCreate={handleCreateTag}
+                          />
                         </TableCell>
                         <TableCell>
                           {doc.matchScore ? (
@@ -486,23 +563,31 @@ export default function DocumentsPage() {
                   <Tabs
                     value={viewTab}
                     onValueChange={(v) => {
-                      setViewTab(v as "original" | "vectorized");
+                      setViewTab(v as typeof viewTab);
                       if (v === "vectorized" && vectorizedChunks.length === 0) {
                         loadVectorizedContent(previewDoc.id);
                       }
                     }}
                   >
-                    <TabsList className="grid w-full grid-cols-2">
+                    <TabsList className="grid w-full grid-cols-4">
                       <TabsTrigger value="original" className="gap-2">
                         <FileText className="h-4 w-4" />
                         原始文档
                       </TabsTrigger>
                       <TabsTrigger value="vectorized" className="gap-2">
                         <Database className="h-4 w-4" />
-                        向量化内容
+                        向量化
                         {vectorizedChunks.length > 0 && (
                           <Badge variant="secondary" className="ml-1">{vectorizedChunks.length}</Badge>
                         )}
+                      </TabsTrigger>
+                      <TabsTrigger value="structure" className="gap-2">
+                        <LayoutList className="h-4 w-4" />
+                        结构树
+                      </TabsTrigger>
+                      <TabsTrigger value="progress" className="gap-2">
+                        <RefreshCw className="h-4 w-4" />
+                        处理进度
                       </TabsTrigger>
                     </TabsList>
 
@@ -546,6 +631,25 @@ export default function DocumentsPage() {
                           <p className="text-xs mt-1">文档可能正在处理中，请稍后再试</p>
                         </div>
                       )}
+                    </TabsContent>
+
+                    <TabsContent value="structure" className="mt-4">
+                      <ScrollArea className="h-[400px] border rounded-lg p-4">
+                        <DocumentTree
+                          content={previewDoc.fullContent || previewDoc.content || ""}
+                          onNodeClick={(node) => {
+                            toast.info(`跳转至: ${node.title}`);
+                          }}
+                        />
+                      </ScrollArea>
+                    </TabsContent>
+
+                    <TabsContent value="progress" className="mt-4">
+                      <ScrollArea className="h-[400px] border rounded-lg p-4">
+                        <ProcessingProgress
+                          steps={buildProcessingSteps(previewDoc.status || "analyzed")}
+                        />
+                      </ScrollArea>
                     </TabsContent>
                   </Tabs>
                 </div>

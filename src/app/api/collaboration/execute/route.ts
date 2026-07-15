@@ -14,6 +14,10 @@ import { createLLMClient } from '@/lib/llm-client';
 import { createReActAgent, createToolRegistryWithDefaults } from '@/lib/agent-tools';
 import { CollaborationEngine } from '@/lib/agent/collaboration-engine';
 import { HierarchicalIntentRouter } from '@/lib/ai/hierarchical-intent-router';
+import { taskManager } from '@/storage/database/taskManager';
+import { agentManager } from '@/storage/database/agentManager';
+import { getPromptInjectionProtector } from '@/lib/security/prompt-injection-protector';
+import { withApiMetrics } from '@/lib/api-metrics';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -1207,11 +1211,54 @@ async function executeComplex(
 
     const { taskName, subtasks } = await decomposeTask(llmClient, message, encoder, controller);
 
+    const allAgents = await agentManager.getAgents().catch(() => []);
+    
+    const persistedSubtasks = [];
+    for (const subtask of subtasks) {
+      try {
+        let assignedAgentId: string | null = null;
+        let matchedAgent = allAgents.find(a => 
+          a.role && (a.role.includes(subtask.role) || subtask.role.includes(a.role))
+        );
+        if (!matchedAgent && allAgents.length > 0) {
+          matchedAgent = allAgents[0];
+        }
+        if (matchedAgent) {
+          assignedAgentId = matchedAgent.id;
+        }
+
+        const description = `【${subtask.role}】${subtask.description}
+验收标准：
+${subtask.acceptanceCriteria.map((c: string, i: number) => `${i + 1}. ${c}`).join('\n')}
+依赖任务：${subtask.depends_on.length > 0 ? subtask.depends_on.join(', ') : '无'}`;
+
+        const persistedTask = await taskManager.createTask({
+          title: `[${subtask.role}] ${subtask.title}`,
+          description,
+          priority: 'medium',
+          assignedAgentId,
+          createdBy: 'collaboration-engine',
+          metadata: {
+            collaborationTask: true,
+            parentTaskName: taskName,
+            role: subtask.role,
+            subtaskId: subtask.id,
+            acceptanceCriteria: subtask.acceptanceCriteria,
+            depends_on: subtask.depends_on,
+          },
+        });
+        persistedSubtasks.push({ ...subtask, persistedId: persistedTask.id, assignedAgentId });
+      } catch (err) {
+        console.warn(`协作任务持久化失败 ${subtask.id}:`, err);
+        persistedSubtasks.push({ ...subtask, persistedId: null, assignedAgentId: null });
+      }
+    }
+
     sendEvent(encoder, controller, {
       type: 'decomposition_complete',
       data: {
         taskName,
-        subtasks: subtasks.map(s => ({
+        subtasks: persistedSubtasks.map(s => ({
           id: s.id,
           title: s.title,
           role: s.role,
@@ -1219,6 +1266,8 @@ async function executeComplex(
           acceptanceCriteria: s.acceptanceCriteria,
           depends_on: s.depends_on,
           status: s.status,
+          persistedId: s.persistedId,
+          assignedAgentId: s.assignedAgentId,
         })),
       },
       timestamp: Date.now(),
@@ -1248,7 +1297,7 @@ async function executeComplex(
     const completedTasks: Set<string> = new Set();
     const failedTasks: Set<string> = new Set();
 
-    const pendingTasks = [...subtasks];
+    const pendingTasks = [...persistedSubtasks];
 
     while (pendingTasks.length > 0) {
       const readyTasks = pendingTasks.filter(task => {
@@ -1277,6 +1326,16 @@ async function executeComplex(
       for (const task of readyTasks) {
         const taskIndex = pendingTasks.findIndex(t => t.id === task.id);
         if (taskIndex === -1) continue;
+
+        if (task.persistedId) {
+          try {
+            await taskManager.updateTask(task.persistedId, {
+              status: 'in_progress',
+            });
+          } catch (e) {
+            console.warn(`更新任务状态失败 ${task.persistedId}:`, e);
+          }
+        }
 
         sendEvent(encoder, controller, {
           type: 'subtask_start',
@@ -1307,6 +1366,21 @@ async function executeComplex(
             results[task.id] = currentResult;
             completedTasks.add(task.id);
 
+            if (task.persistedId) {
+              try {
+                await taskManager.updateTask(task.persistedId, {
+                  status: 'completed',
+                  metadata: {
+                    result: currentResult.slice(0, 5000),
+                    score: reviewResult.score,
+                    iterations: iterationCount,
+                  } as any,
+                });
+              } catch (e) {
+                console.warn(`更新完成任务状态失败 ${task.persistedId}:`, e);
+              }
+            }
+
             sendEvent(encoder, controller, {
               type: 'subtask_complete',
               data: {
@@ -1317,6 +1391,7 @@ async function executeComplex(
                 status: 'completed',
                 score: reviewResult.score,
                 iterations: iterationCount,
+                persistedId: task.persistedId,
               },
               timestamp: Date.now(),
             });
@@ -1338,6 +1413,23 @@ async function executeComplex(
             failedTasks.add(task.id);
             results[task.id] = currentResult;
 
+            if (task.persistedId) {
+              try {
+                await taskManager.updateTask(task.persistedId, {
+                  status: 'completed',
+                  metadata: {
+                    result: currentResult.slice(0, 5000),
+                    score: reviewResult.score,
+                    iterations: iterationCount,
+                    feedback: reviewResult.feedback,
+                    hasIssues: true,
+                  } as any,
+                });
+              } catch (e) {
+                console.warn(`更新有问题任务状态失败 ${task.persistedId}:`, e);
+              }
+            }
+
             sendEvent(encoder, controller, {
               type: 'subtask_complete',
               data: {
@@ -1349,6 +1441,7 @@ async function executeComplex(
                 score: reviewResult.score,
                 iterations: iterationCount,
                 feedback: reviewResult.feedback,
+                persistedId: task.persistedId,
               },
               timestamp: Date.now(),
             });
@@ -1370,13 +1463,13 @@ async function executeComplex(
     });
 
     const totalScore = Math.round(
-      subtasks.reduce((acc, s) => {
+      persistedSubtasks.reduce((acc, s) => {
         const result = results[s.id];
         if (result) {
           return acc + 85;
         }
         return acc + 60;
-      }, 0) / subtasks.length
+      }, 0) / persistedSubtasks.length
     );
 
     sendEvent(encoder, controller, {
@@ -1396,18 +1489,23 @@ async function executeComplex(
       timestamp: Date.now(),
     });
 
-    const summary = await generateSummary(llmClient, taskName, subtasks, results, encoder, controller);
+    const summary = await generateSummary(llmClient, taskName, persistedSubtasks, results, encoder, controller);
 
     const duration = Math.floor((Date.now() - startTime) / 1000);
+
+    const persistedTaskIds = persistedSubtasks
+      .filter(s => s.persistedId)
+      .map(s => s.persistedId);
 
     sendEvent(encoder, controller, {
       type: 'collaboration_complete',
       data: {
         summary,
-        totalTasks: subtasks.length,
+        totalTasks: persistedSubtasks.length,
         completedTasks: completedTasks.size,
         teamSize: teamMembers.length,
         duration,
+        taskIds: persistedTaskIds,
       },
       timestamp: Date.now(),
     });
@@ -1432,7 +1530,7 @@ async function executeComplex(
   }
 }
 
-export async function POST(request: NextRequest) {
+export const POST = withApiMetrics(async (request: NextRequest) => {
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -1452,15 +1550,35 @@ export async function POST(request: NextRequest) {
             return;
           }
 
+          // Prompt 注入防护：检测用户输入是否包含攻击模式
+          const protector = getPromptInjectionProtector();
+          const protectionResult = await protector.checkInput(message);
+
+          if (protectionResult.blocked) {
+            sendEvent(encoder, controller, {
+              type: 'error',
+              data: {
+                message: '输入包含潜在的安全风险',
+                reason: protectionResult.reason,
+                suggestions: protectionResult.suggestions,
+              },
+              timestamp: Date.now(),
+            });
+            controller.close();
+            return;
+          }
+
+          const safeMessage = protectionResult.sanitizedInput || message;
+
           switch (mode) {
             case 'simple':
-              await executeSimple(message, encoder, controller);
+              await executeSimple(safeMessage, encoder, controller);
               break;
             case 'medium':
-              await executeMedium(message, agentRole, encoder, controller);
+              await executeMedium(safeMessage, agentRole, encoder, controller);
               break;
             case 'complex':
-              await executeComplex(message, userId, encoder, controller);
+              await executeComplex(safeMessage, userId, encoder, controller);
               break;
             default:
               sendEvent(encoder, controller, {
@@ -1496,4 +1614,4 @@ export async function POST(request: NextRequest) {
       'X-Accel-Buffering': 'no',
     },
   });
-}
+});

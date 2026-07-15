@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { KnowledgeDetailLayout } from "@/components/knowledge";
+import { KnowledgeDetailLayout, ProcessingProgress, buildProcessingSteps } from "@/components/knowledge";
 import type { KnowledgeBaseItem, UploadFileItem, UploadFileStatus } from "@/components/knowledge/types";
 import { uploadStatusConfig } from "@/components/knowledge/types";
 import { Card, CardContent } from "@/components/ui/card";
@@ -294,6 +294,17 @@ export default function UploadPage() {
                       {/* 进度条 */}
                       {(item.status === "uploading" || item.status === "processing") && (
                         <Progress value={item.progress} className="mt-2 h-1.5" />
+                      )}
+
+                      {/* 处理进度详情（上传完成/处理中） */}
+                      {(item.status === "processing" || item.status === "completed") && (
+                        <div className="mt-3">
+                          <ProcessingProgress
+                            steps={buildProcessingSteps(
+                              item.status === "completed" ? "analyzed" : "parsing"
+                            )}
+                          />
+                        </div>
                       )}
 
                       {/* 错误信息 */}

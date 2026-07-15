@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { taskManager } from "@/storage/database";
+import { withCache, deleteCachePattern } from "@/lib/cache/redis-client";
+import { withApiMetrics } from "@/lib/api-metrics";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
+const CACHE_KEY_PREFIX = "tasks";
+const CACHE_TTL = 60; // 任务列表缓存60秒
+
 /**
  * GET /api/tasks - 获取所有任务
  */
-export async function GET() {
+export const GET = withApiMetrics(async () => {
   try {
     let cleanedCount = 0;
     try {
@@ -18,32 +23,38 @@ export async function GET() {
     } catch (cleanupError) {
       console.error("[Tasks API] 清理超时任务失败:", cleanupError);
     }
-    
-    const tasks = await taskManager.getTasks();
-    
-    let stats = null;
-    try {
-      stats = await taskManager.getTaskStats();
-    } catch (statsError) {
-      console.error("[Tasks API] 获取任务统计失败:", statsError);
-    }
-    
-    return NextResponse.json({ 
-      data: tasks, 
-      total: tasks.length,
-      stats,
-      cleanedCount,
-    });
+
+    const result = await withCache(
+      "list",
+      async () => {
+        const tasks = await taskManager.getTasks();
+        let stats = null;
+        try {
+          stats = await taskManager.getTaskStats();
+        } catch (statsError) {
+          console.error("[Tasks API] 获取任务统计失败:", statsError);
+        }
+        return {
+          data: tasks,
+          total: tasks.length,
+          stats,
+          cleanedCount,
+        };
+      },
+      { keyPrefix: CACHE_KEY_PREFIX, ttl: CACHE_TTL }
+    );
+
+    return NextResponse.json(result);
   } catch (error) {
     console.error("Failed to get tasks:", error);
     return NextResponse.json({ error: "获取任务列表失败", details: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }
-}
+});
 
 /**
  * POST /api/tasks - 创建任务
  */
-export async function POST(request: NextRequest) {
+export const POST = withApiMetrics(async (request: NextRequest) => {
   try {
     const body = await request.json();
 
@@ -107,9 +118,13 @@ export async function POST(request: NextRequest) {
     }
 
     const task = await taskManager.createTask(body);
+
+    // 清除任务列表缓存
+    await deleteCachePattern(`${CACHE_KEY_PREFIX}:*`);
+
     return NextResponse.json({ data: task }, { status: 201 });
   } catch (error) {
     console.error("Failed to create task:", error);
     return NextResponse.json({ error: "创建任务失败" }, { status: 500 });
   }
-}
+});

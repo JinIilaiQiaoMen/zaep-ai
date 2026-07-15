@@ -1,6 +1,6 @@
 /**
  * RAG 系统 - 统一导出入口
- * 
+ *
  * 提供完整的检索增强生成（RAG）能力
  */
 
@@ -13,6 +13,19 @@ export { VectorStore } from "./vector-store";
 export { EmbeddingClient } from "./embedding-client";
 export { DocumentParser } from "./document-parser";
 export { RAGEngine } from "./engine";
+
+// v2 生产级组件
+export { RAGEngine as RAGEngineV2 } from "./engine-v2";
+export { AdvancedTextChunker } from "./advanced-chunker";
+export { Reranker } from "./reranker";
+export { QueryEnhancer } from "./query-enhancer";
+export { TokenManager } from "./token-manager";
+
+// 向量存储
+export type { IVectorStore, VectorStoreType } from "./stores/base";
+export { MemoryVectorStore } from "./stores/memory-store";
+export { SQLiteVectorStore } from "./stores/sqlite-store";
+export { createVectorStore, getVectorStoreType } from "./stores";
 
 /**
  * 快速创建一个 RAG 引擎

@@ -815,7 +815,9 @@ export class XiaohongshuAutomation {
         document.body.style.overflow = 'auto';
         document.documentElement.style.overflow = 'auto';
       });
-    } catch (e) {}
+    } catch (e) {
+      console.error("[XiaohongshuAutomation] 清理遮罩层失败:", e);
+    }
   }
 
   /**

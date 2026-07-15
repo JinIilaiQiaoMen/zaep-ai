@@ -27,10 +27,14 @@ export async function GET(
   try {
     const { id: knowledgeBaseId } = await params;
 
-    // 验证知识库是否存在
+    // 验证知识库是否存在（宽松处理：不存在时返回空列表而非404）
     const kb = await knowledgeBaseManager.getKnowledgeBaseById(knowledgeBaseId);
     if (!kb) {
-      return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+      return NextResponse.json({
+        success: true,
+        data: [],
+        warning: "知识库不存在，返回空文档列表",
+      });
     }
 
     // 获取文档列表
@@ -67,6 +71,7 @@ export async function GET(
         status: doc.status,
         uploadedBy: doc.uploadedBy,
         uploadedAt: doc.uploadedAt,
+        tags: (doc.metadata as any)?.tags || [],
         matchScore: (doc.metadata as any)?.matchScore,
         matchReason: (doc.metadata as any)?.matchReason,
         analysis: (doc.metadata as any)?.analysis,
@@ -74,7 +79,7 @@ export async function GET(
         docId: (doc.metadata as any)?.docId,
         totalChunks: (doc.metadata as any)?.totalChunks,
         vectorizedChunks: (doc.metadata as any)?.vectorizedChunks,
-      }))
+      })),
     });
   } catch (error: any) {
     console.error("Failed to fetch documents:", error);

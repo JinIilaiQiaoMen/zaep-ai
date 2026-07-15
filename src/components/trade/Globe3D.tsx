@@ -60,6 +60,33 @@ const latLngToVector3 = (lat: number, lng: number, radius: number): THREE.Vector
   return new THREE.Vector3(x, y, z);
 };
 
+// 预渲染星空纹理，减少点粒子数量
+function createStarTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 800; i++) {
+    const x = Math.random() * size;
+    const y = Math.random() * size;
+    const r = Math.random() * 1.5 + 0.3;
+    const alpha = Math.random() * 0.7 + 0.3;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  return texture;
+}
+
 interface Globe3DProps {
   data?: CountryData[];
   onCountrySelect?: (data: CountryData | null) => void;
@@ -75,16 +102,16 @@ export default function Globe3D({ data, onCountrySelect }: Globe3DProps) {
   const [hoveredCountry, setHoveredCountry] = useState<CountryData | null>(null);
   const raycasterRef = useRef(new THREE.Raycaster());
   const mouseRef = useRef(new THREE.Vector2());
-  const countryMeshesRef = useRef<Map<string, THREE.Mesh>>(new Map());
-  const markersGroupRef = useRef<THREE.Group | null>(null);
+  const instancedMeshRef = useRef<THREE.InstancedMesh | null>(null);
   const globeGroupRef = useRef<THREE.Group | null>(null);
+  const countryDataRef = useRef<CountryData[]>([]);
 
   const onCountrySelectRef = useRef(onCountrySelect);
   onCountrySelectRef.current = onCountrySelect;
 
   const buildCountryList = useCallback((): CountryData[] => {
     if (data && data.length > 0) {
-      return data.map((d, i) => {
+      return data.map((d) => {
         const coords = COUNTRY_COORDS[d.name] || { lat: 0, lng: 0 };
         return { ...d, lat: d.lat || coords.lat, lng: d.lng || coords.lng };
       });
@@ -92,70 +119,59 @@ export default function Globe3D({ data, onCountrySelect }: Globe3DProps) {
     return DEFAULT_COUNTRY_DATA;
   }, [data]);
 
+  // 使用 InstancedMesh 实例化渲染标记点，显著减少 Draw Call
   const updateMarkers = useCallback((globeGroup: THREE.Group) => {
-    if (markersGroupRef.current) {
-      globeGroup.remove(markersGroupRef.current);
-      markersGroupRef.current.traverse((obj) => {
-        if (obj instanceof THREE.Mesh) {
-          obj.geometry?.dispose();
-          if (Array.isArray(obj.material)) {
-            obj.material.forEach((m) => m.dispose());
-          } else {
-            obj.material?.dispose();
-          }
-        }
-      });
-      markersGroupRef.current = null;
+    if (instancedMeshRef.current) {
+      globeGroup.remove(instancedMeshRef.current);
+      instancedMeshRef.current.geometry.dispose();
+      instancedMeshRef.current.material.dispose();
+      instancedMeshRef.current = null;
     }
-    countryMeshesRef.current.clear();
-
-    const markersGroup = new THREE.Group();
-    markersGroupRef.current = markersGroup;
-    globeGroup.add(markersGroup);
 
     const countryList = buildCountryList();
-    const startPos = latLngToVector3(0, 0, 2.1);
+    countryDataRef.current = countryList;
     const maxValue = Math.max(...countryList.map((c) => c.value), 1);
 
-    countryList.forEach((country) => {
-      const pos = latLngToVector3(country.lat, country.lng, 2.05);
-      const normalizedValue = (country.value / maxValue) * 100;
-      const scale = 0.02 + (normalizedValue / 100) * 0.06;
-
-      const markerGeom = new THREE.SphereGeometry(scale, 16, 16);
-      const markerMat = new THREE.MeshStandardMaterial({
-        color: country.color,
-        emissive: country.color,
-        emissiveIntensity: 0.5,
-        transparent: true,
-        opacity: 0.9,
-      });
-      const markerMesh = new THREE.Mesh(markerGeom, markerMat);
-      markerMesh.position.copy(pos);
-      markerMesh.userData = { country };
-      markersGroup.add(markerMesh);
-      countryMeshesRef.current.set(country.id, markerMesh);
-
-      const markerLight = new THREE.PointLight(country.color, normalizedValue / 10, 3);
-      markerLight.position.copy(pos);
-      markersGroup.add(markerLight);
-
-      const endPos = latLngToVector3(country.lat, country.lng, 2.1);
-      const midPoint = new THREE.Vector3().lerpVectors(startPos, endPos, 0.5).multiplyScalar(1.4);
-      const curvePoints: THREE.Vector3[] = [];
-      for (let i = 0; i <= 50; i++) {
-        const t = i / 50;
-        curvePoints.push(
-          new THREE.Vector3().lerpVectors(
-            new THREE.Vector3().lerpVectors(startPos, midPoint, t),
-            new THREE.Vector3().lerpVectors(midPoint, endPos, t),
-            t
-          )
-        );
-      }
-      const lineMat = new THREE.LineBasicMaterial({ color: country.color, transparent: true, opacity: 0.4 });
-      markersGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curvePoints), lineMat));
+    // 基础几何体：半球形标记
+    const baseGeometry = new THREE.SphereGeometry(1, 16, 16);
+    const baseMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.5,
+      transparent: true,
+      opacity: 0.9,
     });
+
+    const instancedMesh = new THREE.InstancedMesh(baseGeometry, baseMaterial, countryList.length);
+    instancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    instancedMeshRef.current = instancedMesh;
+
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+
+    countryList.forEach((country, index) => {
+      const pos = latLngToVector3(country.lat, country.lng, 2.05);
+      const normalizedValue = country.value / maxValue;
+      const scale = 0.02 + normalizedValue * 0.06;
+
+      dummy.position.copy(pos);
+      dummy.scale.set(scale, scale, scale);
+      dummy.lookAt(new THREE.Vector3(0, 0, 0));
+      dummy.updateMatrix();
+
+      instancedMesh.setMatrixAt(index, dummy.matrix);
+      color.set(country.color);
+      instancedMesh.setColorAt(index, color);
+    });
+
+    instancedMesh.instanceMatrix.needsUpdate = true;
+    if (instancedMesh.instanceColor) {
+      instancedMesh.instanceColor.needsUpdate = true;
+    }
+
+    // 将国家数据绑定到 InstancedMesh userData 中，用于 raycaster 查找
+    instancedMesh.userData = { countries: countryList };
+    globeGroup.add(instancedMesh);
   }, [buildCountryList]);
 
   const initScene = useCallback(() => {
@@ -178,46 +194,39 @@ export default function Globe3D({ data, onCountrySelect }: Globe3DProps) {
     camera.position.set(0, 0, 6);
     cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
     const pointLight1 = new THREE.PointLight(0xffffff, 1);
     pointLight1.position.set(10, 10, 10);
     scene.add(pointLight1);
-    const pointLight2 = new THREE.PointLight(0x0ea5e9, 0.5);
-    pointLight2.position.set(-10, -10, -10);
-    scene.add(pointLight2);
 
-    const starsGeometry = new THREE.BufferGeometry();
-    const starPositions: number[] = [];
-    for (let i = 0; i < 5000; i++) {
-      const r = 80 + Math.random() * 20;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      starPositions.push(
-        r * Math.sin(phi) * Math.cos(theta),
-        r * Math.sin(phi) * Math.sin(theta),
-        r * Math.cos(phi)
-      );
-    }
-    starsGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
-    const starsMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.8 });
-    const stars = new THREE.Points(starsGeometry, starsMaterial);
+    // 使用预渲染星空纹理 + 单个SphereGeometry 替代 5000 个点粒子
+    const starTexture = createStarTexture();
+    const starsGeometry = new THREE.SphereGeometry(60, 32, 32);
+    const starsMaterial = new THREE.MeshBasicMaterial({
+      map: starTexture,
+      side: THREE.BackSide,
+      transparent: true,
+      opacity: 0.8,
+    });
+    const stars = new THREE.Mesh(starsGeometry, starsMaterial);
     scene.add(stars);
 
     const globeGroup = new THREE.Group();
     scene.add(globeGroup);
     globeGroupRef.current = globeGroup;
 
-    const earthGeom = new THREE.SphereGeometry(2, 64, 64);
+    // 降低地球几何体分段数，从64降到48
+    const earthGeom = new THREE.SphereGeometry(2, 48, 48);
     const earthMat = new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.8, metalness: 0.2 });
     globeGroup.add(new THREE.Mesh(earthGeom, earthMat));
 
-    const wireGeom = new THREE.SphereGeometry(2.02, 64, 64);
+    const wireGeom = new THREE.SphereGeometry(2.02, 48, 48);
     const wireMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.1, wireframe: true });
     globeGroup.add(new THREE.Mesh(wireGeom, wireMat));
 
@@ -245,16 +254,20 @@ export default function Globe3D({ data, onCountrySelect }: Globe3DProps) {
       mouseRef.current.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       mouseRef.current.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycasterRef.current.setFromCamera(mouseRef.current, camera);
-      const intersects = raycasterRef.current.intersectObjects(Array.from(countryMeshesRef.current.values()));
-      if (intersects.length > 0) {
-        const d = intersects[0].object.userData?.country as CountryData;
-        if (d) {
-          setHoveredCountry(d);
-          onCountrySelectRef.current?.(d);
+
+      if (instancedMeshRef.current) {
+        const intersects = raycasterRef.current.intersectObject(instancedMeshRef.current);
+        if (intersects.length > 0 && intersects[0].instanceId !== undefined) {
+          const instanceId = intersects[0].instanceId;
+          const country = countryDataRef.current[instanceId];
+          if (country) {
+            setHoveredCountry(country);
+            onCountrySelectRef.current?.(country);
+          }
+        } else {
+          setHoveredCountry(null);
+          onCountrySelectRef.current?.(null);
         }
-      } else {
-        setHoveredCountry(null);
-        onCountrySelectRef.current?.(null);
       }
     };
     container.addEventListener("mousemove", onMouseMove);
@@ -273,6 +286,7 @@ export default function Globe3D({ data, onCountrySelect }: Globe3DProps) {
     return () => {
       window.removeEventListener("resize", handleResize);
       container.removeEventListener("mousemove", onMouseMove);
+      starTexture.dispose();
     };
   }, [updateMarkers]);
 
@@ -300,8 +314,7 @@ export default function Globe3D({ data, onCountrySelect }: Globe3DProps) {
           }
         });
       }
-      countryMeshesRef.current.clear();
-      markersGroupRef.current = null;
+      instancedMeshRef.current = null;
       globeGroupRef.current = null;
       sceneRef.current = null;
       cameraRef.current = null;
@@ -311,7 +324,7 @@ export default function Globe3D({ data, onCountrySelect }: Globe3DProps) {
   }, [initScene]);
 
   useEffect(() => {
-    if (globeGroupRef.current && markersGroupRef.current) {
+    if (globeGroupRef.current) {
       updateMarkers(globeGroupRef.current);
     }
   }, [data, updateMarkers]);

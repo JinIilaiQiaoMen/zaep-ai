@@ -90,7 +90,10 @@ export default function TradeDashboardPage() {
             setLiveStats(data.stats);
           }
         }
-      } catch (e) { /* 静默失败，使用 mock 数据 */ }
+      } catch (e) {
+        console.error("[Dashboard] 加载实时数据失败:", e);
+        toast.error("实时数据加载失败，正在使用本地缓存数据");
+      }
     };
     fetchLive();
     const interval = setInterval(fetchLive, 10000);

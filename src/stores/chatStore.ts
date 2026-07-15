@@ -64,6 +64,9 @@ interface ChatState {
 
   abortController: AbortController | null;
 
+  taskUpdateTrigger: number;
+  lastTaskUpdateTime: number | null;
+
   setAgents: (agents: Agent[]) => void;
   setSelectedAgent: (agent: Agent | null) => void;
   setMessages: (messages: Message[] | ((prev: Message[]) => Message[])) => void;
@@ -115,6 +118,8 @@ interface ChatState {
   setCollaborationMode: (mode: 'auto' | 'normal' | 'collaboration') => void;
 
   setAbortController: (controller: AbortController | null) => void;
+  triggerTaskUpdate: () => void;
+  setLastTaskUpdateTime: (time: number | null) => void;
   stopGeneration: () => void;
 
   resetChat: (agent?: Agent) => void;
@@ -227,6 +232,9 @@ export const useChatStore = create<ChatState>()(
 
       abortController: null,
 
+      taskUpdateTrigger: 0,
+      lastTaskUpdateTime: null,
+
       setAgents: (agents) => set({ agents }),
       setSelectedAgent: (selectedAgent) => set({ selectedAgent }),
       setMessages: (messages) =>
@@ -302,6 +310,10 @@ export const useChatStore = create<ChatState>()(
       setCollaborationMode: (collaborationMode) => set({ collaborationMode }),
 
       setAbortController: (abortController) => set({ abortController }),
+      triggerTaskUpdate: () => {
+        set({ taskUpdateTrigger: Date.now(), lastTaskUpdateTime: Date.now() });
+      },
+      setLastTaskUpdateTime: (time) => set({ lastTaskUpdateTime: time }),
       stopGeneration: () => {
         const { abortController } = get();
         if (abortController) {

@@ -24,14 +24,21 @@ export {
 // 导出数据库实例 - 使用mock
 export const getDbInstance = async (): Promise<any> => {
   const queryResult = [] as any[];
-  
-  const buildQuery = () => ({
-    where: (condition: any) => buildQuery(),
-    orderBy: (orderBy: any) => buildQuery(),
-    limit: (limit: number) => buildQuery(),
-    offset: (offset: number) => queryResult,
-    leftJoin: (joinTable: any, onCondition: any) => buildQuery(),
-  });
+
+  // Return an array with chainable methods attached, so both
+  // `result.map(...)` and `result.where(...).orderBy(...)` work
+  const buildQuery = (): any => {
+    const arr: any = [...queryResult];
+    arr.where = (condition: any) => buildQuery();
+    arr.orderBy = (orderBy: any) => buildQuery();
+    arr.limit = (limit: number) => buildQuery();
+    arr.offset = (offset: number) => queryResult;
+    arr.leftJoin = (joinTable: any, onCondition: any) => buildQuery();
+    arr.all = () => queryResult;
+    arr.get = () => queryResult[0] || null;
+    arr.run = () => queryResult;
+    return arr;
+  };
   
   return {
     query: new Proxy({}, {

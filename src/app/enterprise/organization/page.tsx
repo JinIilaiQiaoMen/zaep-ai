@@ -143,7 +143,9 @@ const employmentTypeConfig: Record<string, string> = {
 
 // 计算工作时长
 const calculateWorkDuration = (hireDate: string): string => {
+  if (!hireDate || typeof hireDate !== "string") return "--";
   const hire = new Date(hireDate);
+  if (isNaN(hire.getTime())) return "--";
   const now = new Date();
   const diffMs = now.getTime() - hire.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));

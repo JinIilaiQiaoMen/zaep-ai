@@ -49,15 +49,17 @@ import {
 import {
   analyzeStyle,
   StyleAnalysisResult,
-  MusicGenre,
 } from './style-analyzer';
+import {
+  MusicGenre,
+} from './genre-presets';
 import {
   transferStyle,
   StyleTransferConfig,
   TransferResult,
 } from './style-transfer';
 import {
-  configureVoiceModel,
+  createCloneConfig,
   VoiceModelConfig,
   CloneEngine,
 } from './voice-clone';
@@ -102,6 +104,19 @@ import {
   generateGenreConfig,
   getGenreBPM,
 } from './chinese-genres';
+import {
+  SheetMusicCode,
+  EncodedNote,
+  NoteDurationCode,
+  LabeledSheetMusic,
+  DatasetLabel,
+  SectionTypeCode,
+  encodeSheetMusic,
+  encodeLabeledSheetMusic,
+  generateAutoLabels,
+  generateSampleCode,
+  generateSampleDataset,
+} from './sheet-music-encoder';
 
 export interface SongGenerationConfig {
   theme: string;
@@ -160,6 +175,8 @@ export interface EnhancedSongResult {
   mixConfig?: MixConfig;
   masteringConfig?: MasteringConfig;
   copyrightCheck?: CopyrightCheckResult;
+  sheetMusicCodes?: string[];
+  labeledSheetMusic?: LabeledSheetMusic[];
 }
 
 const SECTION_BARS: Record<SectionType, number> = {
@@ -287,6 +304,9 @@ export class SongGenerator {
       this.config.timeSignature || { beats: 4, beatUnit: 4 }
     );
 
+    const timeSignatureObj = this.config.timeSignature || { beats: 4, beatUnit: 4 };
+    const timeSignatureStr = `${timeSignatureObj.beats}/${timeSignatureObj.beatUnit}`;
+
     const melodyConfig: MelodyGenerationConfig = {
       key,
       scale,
@@ -380,20 +400,22 @@ export class SongGenerator {
       style
     );
 
-    const voiceConfig = this.config.voiceModelConfig || configureVoiceModel({
-      name: 'default-voice',
-      engine: 'rvc',
-      modelPath: '',
-      sampleRate: 44100,
-      f0Method: 'rmvpe',
-      hopLength: 512,
-      speakerId: 0,
-      pitch: 0,
-      formantShift: 0,
-      reverbMix: 0.3,
-      noiseScale: 0.01,
-      denoiseStrength: 0.5,
-    });
+    const voiceConfig = this.config.voiceModelConfig || createCloneConfig(
+      'default-voice',
+      'rvc',
+      {
+        modelPath: '',
+        sampleRate: 44100,
+        f0Method: 'rmvpe',
+        hopLength: 512,
+        speakerId: 0,
+        pitch: 0,
+        formantShift: 0,
+        reverbMix: 0.3,
+        noiseScale: 0.01,
+        denoiseStrength: 0.5,
+      }
+    );
 
     let mixConfig: MixConfig | undefined;
     let masteringConfig: MasteringConfig | undefined;
@@ -421,6 +443,27 @@ export class SongGenerator {
       copyrightCheckResult = checkCopyright(copyrightInput);
     }
 
+    const sheetMusicCodes = this.generateSheetMusicCodes(
+      sectionMelodies,
+      arrangedSections,
+      key,
+      scale,
+      bpm,
+      timeSignatureStr,
+      this.config.chineseGenre,
+      this.config.leadInstrument,
+      this.config.pentatonicMode,
+      this.config.technique
+    );
+
+    const labeledSheetMusic = this.generateLabeledDataset(
+      sheetMusicCodes,
+      this.config.chineseGenre,
+      this.config.leadInstrument,
+      this.config.pentatonicMode,
+      this.config.technique
+    );
+
     return {
       song: completeSong,
       styleAnalysis,
@@ -430,6 +473,8 @@ export class SongGenerator {
       mixConfig,
       masteringConfig,
       copyrightCheck: copyrightCheckResult,
+      sheetMusicCodes,
+      labeledSheetMusic,
     };
   }
 
@@ -531,6 +576,163 @@ export class SongGenerator {
     energy += buildUp;
 
     return Math.min(1, Math.max(0, energy));
+  }
+
+  private durationToCode(duration: number): NoteDurationCode {
+    if (duration >= 4) return 'W';
+    if (duration >= 2) return 'H';
+    if (duration >= 1) return 'Q';
+    if (duration >= 0.5) return 'E';
+    return 'S';
+  }
+
+  private isDotted(duration: number): boolean {
+    const baseDurations = [4, 2, 1, 0.5, 0.25];
+    for (const base of baseDurations) {
+      if (Math.abs(duration - base * 1.5) < 0.01) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private generateSheetMusicCodes(
+    sectionMelodies: SectionMelody[],
+    arrangedSections: ArrangedSection[],
+    key: NoteName,
+    scale: ScaleType,
+    bpm: number,
+    timeSignature: string,
+    chineseGenre?: ChineseGenreName,
+    leadInstrument?: ChineseInstrumentCode,
+    pentatonicMode?: PentatonicMode,
+    technique?: TechniqueCode
+  ): string[] {
+    const codes: string[] = [];
+    const instrument = leadInstrument || 'GQ';
+    const modeCode = pentatonicMode ? PENTATONIC_SCALES[pentatonicMode].code : 'WG';
+    const primaryTechnique = technique ? [technique] : [];
+
+    sectionMelodies.forEach((sectionMelody, i) => {
+      const arranged = arrangedSections[i];
+      if (!arranged) return;
+
+      const notes: EncodedNote[] = [];
+
+      for (const phrase of sectionMelody.phrases) {
+        for (const note of phrase.notes) {
+          if (note.rest) {
+            notes.push({
+              note: 'R',
+              octave: 0,
+              duration: this.durationToCode(note.duration),
+              dotted: this.isDotted(note.duration),
+              rest: true,
+              techniques: [],
+            });
+          } else {
+            const noteTechniques: TechniqueCode[] = [];
+            if (primaryTechnique.length > 0 && Math.random() > 0.7) {
+              noteTechniques.push(primaryTechnique[0]);
+            }
+
+            notes.push({
+              note: note.name,
+              octave: note.octave,
+              duration: this.durationToCode(note.duration),
+              dotted: this.isDotted(note.duration),
+              rest: false,
+              techniques: noteTechniques,
+            });
+          }
+        }
+      }
+
+      if (notes.length === 0) {
+        const pentatonicScale = getPentatonicScale(key, pentatonicMode || 'gong');
+        const sampleNotes = pentatonicScale.slice(5, 9);
+        for (let j = 0; j < 4; j++) {
+          const noteMatch = sampleNotes[j]?.match(/([A-G][#b]?)(\d+)/);
+          if (noteMatch) {
+            notes.push({
+              note: noteMatch[1],
+              octave: parseInt(noteMatch[2]),
+              duration: 'Q',
+              dotted: false,
+              rest: false,
+              techniques: j === 3 ? primaryTechnique : [],
+            });
+          }
+        }
+      }
+
+      const sheet: SheetMusicCode = {
+        mode: modeCode,
+        timeSignature,
+        bpm: arranged.bpm || bpm,
+        instrument,
+        techniques: primaryTechnique,
+        notes,
+      };
+
+      codes.push(encodeSheetMusic(sheet));
+    });
+
+    return codes;
+  }
+
+  private generateLabeledDataset(
+    codes: string[],
+    chineseGenre?: ChineseGenreName,
+    leadInstrument?: ChineseInstrumentCode,
+    pentatonicMode?: PentatonicMode,
+    technique?: TechniqueCode
+  ): LabeledSheetMusic[] {
+    const result: LabeledSheetMusic[] = [];
+    const sectionTypes: SectionTypeCode[] = ['intro', 'verse', 'chorus', 'bridge', 'outro'];
+
+    const instrumentNames: Record<ChineseInstrumentCode, string> = {
+      'GQ': '古筝',
+      'ER': '二胡',
+      'DZ': '竹笛',
+      'PP': '琵琶',
+      'GQIN': '古琴',
+      'XUN': '埙',
+      'BZ': '编钟',
+    };
+
+    const modeNames: Record<PentatonicMode, string> = {
+      'gong': '五声宫调',
+      'shang': '五声商调',
+      'jiao': '五角调',
+      'zhi': '五声徵调',
+      'yu': '五声羽调',
+    };
+
+    const techniqueNames: Record<TechniqueCode, string> = {
+      'L': '滑音',
+      'V': '颤音',
+      'RQ': '揉弦',
+      'T': '吐音',
+      'HC': '花腔',
+    };
+
+    codes.forEach((code, i) => {
+      const sectionType = sectionTypes[i % sectionTypes.length];
+      const autoLabels = generateAutoLabels(code);
+
+      const labels: DatasetLabel = {
+        genre: chineseGenre || '江南婉约',
+        instrument: leadInstrument ? instrumentNames[leadInstrument] : autoLabels.instrument || '古筝',
+        mode: pentatonicMode ? modeNames[pentatonicMode] : autoLabels.mode || '五声宫调',
+        techniques: technique ? techniqueNames[technique] : autoLabels.techniques || '无特殊技法',
+        sectionType,
+      };
+
+      result.push({ code, labels });
+    });
+
+    return result;
   }
 }
 

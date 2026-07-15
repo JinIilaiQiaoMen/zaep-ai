@@ -4,14 +4,16 @@ import { conversationManager } from "@/storage/database";
 import { knowledgeBaseManager } from "@/storage/database";
 import { taskDeliverableManager } from "@/storage/database";
 import { LLMClient, createLLMClient } from "@/lib/llm-client";
-import fs from "fs";
-import path from "path";
+import { ragService } from "@/lib/rag-service";
+import { TokenManager } from "@/lib/rag";
+import { getPromptInjectionProtector } from "@/lib/security/prompt-injection-protector";
+import { withApiMetrics } from "@/lib/api-metrics";
 
 /**
  * POST /api/chat - 与智能体对话（流式输出）
  * 迁移自 Coze SDK，使用统一 LLM 客户端
  */
-export async function POST(request: NextRequest) {
+export const POST = withApiMetrics(async (request: NextRequest) => {
   let agent: any;
   let taskId: string | null = null;
   let agentId: string = "";
@@ -104,7 +106,25 @@ export async function POST(request: NextRequest) {
     systemPrompt += `5. 如果遇到错误或无法处理的情况，请明确说明具体的错误原因，而不是模糊地道歉。\n`;
     systemPrompt += `6. 使用联网搜索获取最新信息时，基于搜索结果给出准确的答案。\n`;
 
-    messages.push({ role: "system", content: systemPrompt });
+    // Prompt 注入防护：检测并隔离用户输入
+    const protector = getPromptInjectionProtector();
+    const protectionResult = await protector.protect({
+      systemPrompt,
+      userPrompt: message,
+    });
+
+    if (protectionResult.shouldBlock) {
+      return new Response(
+        JSON.stringify({
+          error: "输入包含潜在的安全风险",
+          reason: protectionResult.inputCheck.reason,
+          suggestions: protectionResult.inputCheck.suggestions,
+        }),
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    messages.push({ role: "system", content: protectionResult.protectedPrompt.systemPrompt });
 
     // 添加知识库上下文（如果有）
     if (agent.knowledgeBaseId) {
@@ -151,66 +171,77 @@ export async function POST(request: NextRequest) {
     // 添加当前用户消息
     messages.push({ role: "user", content: message });
 
-    // 知识库检索：在生成回复前先检索相关知识
+    // 知识库检索：使用 RAG 引擎进行向量检索
     let knowledgeContext = "";
+    let knowledgeSources: any[] = [];
     try {
-      const DOCUMENTS_FILE = path.join(process.cwd(), "data", "knowledge_documents.json");
-      
-      // 读取所有文档
-      let allDocs: any[] = [];
+      const knowledgeBaseIds: string[] = [];
+
+      if (agent.knowledgeBaseId) {
+        knowledgeBaseIds.push(agent.knowledgeBaseId);
+      }
+
       try {
-        if (fs.existsSync(DOCUMENTS_FILE)) {
-          allDocs = JSON.parse(fs.readFileSync(DOCUMENTS_FILE, "utf-8"));
+        const commonKB = await knowledgeBaseManager.getCommonKnowledgeBase();
+        if (commonKB && commonKB.documentCount > 0) {
+          knowledgeBaseIds.push("common");
         }
       } catch (e) {
-        console.error("[Chat] Read knowledge docs error:", e);
+        // ignore
       }
-      
-      // 筛选相关文档（简单关键词匹配）
-      const lowerMessage = message.toLowerCase();
-      const relevantDocs = allDocs
-        .filter((doc: any) => {
-          const fileName = (doc.fileName || doc.name || "").toLowerCase();
-          const content = (doc.fullContent || doc.content || "").toLowerCase();
-          return fileName.includes(lowerMessage) || content.includes(lowerMessage);
-        })
-        .map((doc: any) => {
-          // 计算简单匹配分数
-          const fileName = (doc.fileName || doc.name || "").toLowerCase();
-          const content = (doc.fullContent || doc.content || "").toLowerCase();
-          let score = 0;
-          if (fileName.includes(lowerMessage)) score += 50;
-          const occurrences = content.split(lowerMessage).length - 1;
-          score += Math.min(occurrences * 10, 50);
-          return { ...doc, _score: score };
-        })
-        .sort((a: any, b: any) => b._score - a._score)
-        .slice(0, 5);
 
-      // 构建知识库上下文
-      if (relevantDocs.length > 0) {
-        knowledgeContext = "\n\n【知识库检索结果】\n以下是从公司知识库中检索到的相关内容，请优先参考这些信息回答问题：\n";
-        relevantDocs.forEach((doc: any, idx: number) => {
-          const content = doc.fullContent || doc.content || '';
-          knowledgeContext += `\n[文档${idx + 1}] ${doc.fileName || '未知文档'}（匹配度: ${doc._score}分）\n`;
-          knowledgeContext += `内容：${content.substring(0, 1000)}\n`;
-        });
-        knowledgeContext += "\n请基于以上知识库内容回答用户问题。如果知识库内容足以回答问题，直接基于知识库回答，不需要使用联网搜索。如果知识库内容不足以回答问题，再考虑使用联网搜索补充。\n";
-        
-        // 将知识库内容插入到用户消息之前的系统提示中
-        messages.splice(messages.length - 1, 0, {
-          role: "system",
-          content: knowledgeContext,
-        });
+      if (knowledgeBaseIds.length > 0) {
+        const result = await ragService.formatContextForChat(
+          message,
+          knowledgeBaseIds,
+          { topK: 5, minScore: 0.3, hybridSearch: true, rerank: true }
+        );
+
+        knowledgeContext = result.context;
+        knowledgeSources = result.sources;
+
+        if (knowledgeContext) {
+          messages.splice(messages.length - 1, 0, {
+            role: "system",
+            content: knowledgeContext,
+          });
+        }
       }
     } catch (kbError) {
       console.error("[Chat] Knowledge base search failed:", kbError);
+    }
+
+    // Token 管理：上下文窗口控制
+    const tokenManager = new TokenManager({
+      maxTokens: 8192,
+      systemReserveTokens: 1024,
+      responseReserveTokens: 1024,
+      strategy: "sliding_window",
+    });
+
+    const fitResult = tokenManager.fitContextWindow(messages, systemPrompt);
+    if (fitResult.truncated) {
+      console.log(`[Chat] Context truncated: removed ${fitResult.removedCount} messages, ${fitResult.totalTokens} tokens remaining`);
     }
 
     // 创建流式响应
     const stream = new ReadableStream({
       async start(controller) {
         try {
+          // 先发送引用溯源信息
+          if (knowledgeSources.length > 0) {
+            controller.enqueue(`data: ${JSON.stringify({
+              type: "citations",
+              data: knowledgeSources.map((s, idx) => ({
+                index: idx + 1,
+                documentName: s.chunk?.metadata?.documentName || "未知来源",
+                knowledgeBaseId: s.chunk?.metadata?.knowledgeBaseId || "common",
+                score: s.score,
+                content: s.chunk?.content?.substring(0, 200) || "",
+              })),
+            })}\n\n`);
+          }
+
           // 使用新的 LLM 客户端进行流式对话
           const searchKeywords: string[] = [];
           let fullResponse = "";
@@ -356,7 +387,7 @@ export async function POST(request: NextRequest) {
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
-}
+});
 
 /**
  * 内置搜索功能 - 替代 Coze SDK 的 SearchClient

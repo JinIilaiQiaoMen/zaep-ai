@@ -113,7 +113,7 @@ class TaskScheduler {
 
   async loadTasks() {
     try {
-      const wfList = await getWorkflows({ filters: { type: "scheduled", status: "active" } });
+      const wfList = await getWorkflows({ type: "scheduled", status: "active" });
       const workflows = Array.isArray(wfList) ? wfList : (wfList as any)?.data || [];
       for (const wf of workflows) {
         const cronExpr = wf.triggerConfig?.schedule;

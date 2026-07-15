@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { agentManager } from "@/storage/database";
+import { withCache, deleteCachePattern } from "@/lib/cache/redis-client";
+import { withApiMetrics } from "@/lib/api-metrics";
+
+const CACHE_KEY_PREFIX = "agents";
+const CACHE_TTL = 300; // 智能体列表缓存5分钟
 
 interface AgentResponse {
   id: string;
@@ -186,52 +191,61 @@ async function ensureDefaultAgents() {
 
 ensureDefaultAgents();
 
-export async function GET(request: NextRequest) {
+export const GET = withApiMetrics(async (request: NextRequest) => {
   try {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const department = searchParams.get("department");
     const parentId = searchParams.get("parentId");
+    const cacheKey = `list:${status || 'all'}:${department || 'all'}:${parentId || 'all'}`;
 
-    let agents = await agentManager.getAgents({ limit: 100 });
+    const result = await withCache(
+      cacheKey,
+      async () => {
+        let agents = await agentManager.getAgents({ limit: 100 });
 
-    if (status && status !== "all") {
-      const isActive = status === "active";
-      agents = agents.filter(a => a.isActive === isActive);
-    }
-    if (department && department !== "all") {
-      agents = agents.filter(a => a.department === department);
-    }
-    if (parentId !== null) {
-      if (parentId === "null") {
-        agents = agents.filter(a => !a.parentId);
-      } else {
-        agents = agents.filter(a => a.parentId === parentId);
-      }
-    }
+        if (status && status !== "all") {
+          const isActive = status === "active";
+          agents = agents.filter(a => a.isActive === isActive);
+        }
+        if (department && department !== "all") {
+          agents = agents.filter(a => a.department === department);
+        }
+        if (parentId !== null) {
+          if (parentId === "null") {
+            agents = agents.filter(a => !a.parentId);
+          } else {
+            agents = agents.filter(a => a.parentId === parentId);
+          }
+        }
 
-    const formattedAgents = agents.map(formatAgent);
+        const formattedAgents = agents.map(formatAgent);
 
-    return NextResponse.json({
-      success: true,
-      agents: formattedAgents,
-      stats: {
-        total: formattedAgents.length,
-        active: formattedAgents.filter(a => a.status === "active").length,
-        inactive: formattedAgents.filter(a => a.status === "inactive").length,
-        totalTasks: formattedAgents.reduce((sum, a) => sum + a.taskCount, 0),
-        avgSuccessRate: formattedAgents.length > 0
-          ? Math.round(formattedAgents.reduce((sum, a) => sum + a.successRate, 0) / formattedAgents.length)
-          : 0,
+        return {
+          success: true,
+          agents: formattedAgents,
+          stats: {
+            total: formattedAgents.length,
+            active: formattedAgents.filter(a => a.status === "active").length,
+            inactive: formattedAgents.filter(a => a.status === "inactive").length,
+            totalTasks: formattedAgents.reduce((sum, a) => sum + a.taskCount, 0),
+            avgSuccessRate: formattedAgents.length > 0
+              ? Math.round(formattedAgents.reduce((sum, a) => sum + a.successRate, 0) / formattedAgents.length)
+              : 0,
+          },
+        };
       },
-    });
+      { keyPrefix: CACHE_KEY_PREFIX, ttl: CACHE_TTL }
+    );
+
+    return NextResponse.json(result);
   } catch (error) {
     console.error("[Agents] GET error:", error);
     return NextResponse.json({ error: "获取智能体列表失败" }, { status: 500 });
   }
-}
+});
 
-export async function POST(request: NextRequest) {
+export const POST = withApiMetrics(async (request: NextRequest) => {
   try {
     const body = await request.json();
     const {
@@ -265,6 +279,9 @@ export async function POST(request: NextRequest) {
       isActive: true,
     });
 
+    // 清除智能体缓存
+    await deleteCachePattern(`${CACHE_KEY_PREFIX}:*`);
+
     return NextResponse.json({
       success: true,
       agent: formatAgent(newAgent),
@@ -274,9 +291,9 @@ export async function POST(request: NextRequest) {
     console.error("[Agents] POST error:", error);
     return NextResponse.json({ error: "创建智能体失败" }, { status: 500 });
   }
-}
+});
 
-export async function PUT(request: NextRequest) {
+export const PUT = withApiMetrics(async (request: NextRequest) => {
   try {
     const body = await request.json();
     const { id, ...updates } = body;
@@ -301,6 +318,9 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "智能体不存在" }, { status: 404 });
     }
 
+    // 清除智能体缓存
+    await deleteCachePattern(`${CACHE_KEY_PREFIX}:*`);
+
     return NextResponse.json({
       success: true,
       agent: formatAgent(updatedAgent),
@@ -310,9 +330,9 @@ export async function PUT(request: NextRequest) {
     console.error("[Agents] PUT error:", error);
     return NextResponse.json({ error: "更新智能体失败" }, { status: 500 });
   }
-}
+});
 
-export async function DELETE(request: NextRequest) {
+export const DELETE = withApiMetrics(async (request: NextRequest) => {
   try {
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
@@ -335,6 +355,9 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "智能体不存在" }, { status: 404 });
     }
 
+    // 清除智能体缓存
+    await deleteCachePattern(`${CACHE_KEY_PREFIX}:*`);
+
     return NextResponse.json({
       success: true,
       message: "智能体已删除",
@@ -343,4 +366,4 @@ export async function DELETE(request: NextRequest) {
     console.error("[Agents] DELETE error:", error);
     return NextResponse.json({ error: "删除智能体失败" }, { status: 500 });
   }
-}
+});

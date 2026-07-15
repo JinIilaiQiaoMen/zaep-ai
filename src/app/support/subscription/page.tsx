@@ -146,7 +146,7 @@ export default function SubscriptionManagePage() {
       const res = await fetch("/api/subscriptions?action=plans");
       if (res.ok) {
         const data = await res.json();
-        if (data.success) setPlans(data.plans);
+        if (data.success) setPlans(Array.isArray(data.plans) ? data.plans : []);
       }
     } catch (error) {
       console.error("加载套餐失败:", error);

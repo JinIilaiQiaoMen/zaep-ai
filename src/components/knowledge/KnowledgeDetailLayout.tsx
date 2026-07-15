@@ -56,8 +56,23 @@ export function KnowledgeDetailLayout({
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>{knowledgeBase?.name || "加载中..."}</BreadcrumbPage>
+              <BreadcrumbLink asChild>
+                <Link href={`/agent-console/knowledge/${id}`}>总览</Link>
+              </BreadcrumbLink>
             </BreadcrumbItem>
+            {activeTab !== "overview" && (
+              <>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>
+                    {activeTab === "upload" && "文档上传"}
+                    {activeTab === "documents" && "文档管理"}
+                    {activeTab === "retrieval" && "检索测试"}
+                    {activeTab === "settings" && "知识库设置"}
+                  </BreadcrumbPage>
+                </BreadcrumbItem>
+              </>
+            )}
           </BreadcrumbList>
         </Breadcrumb>
 
@@ -82,6 +97,14 @@ export function KnowledgeDetailLayout({
         {/* Tab 导航 */}
         <Tabs value={activeTab} className="mb-6">
           <TabsList>
+            <TabsTrigger
+              value="overview"
+              onClick={() => router.push(`/agent-console/knowledge/${id}`)}
+              className="gap-1.5"
+            >
+              <Database className="h-4 w-4" />
+              总览
+            </TabsTrigger>
             <TabsTrigger
               value="upload"
               onClick={() => router.push(`/agent-console/knowledge/${id}/upload`)}

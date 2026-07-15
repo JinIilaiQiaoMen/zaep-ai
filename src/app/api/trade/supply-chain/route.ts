@@ -547,6 +547,7 @@ ${suppliers.slice(0, 3).map((s) => `- ${s.name}: 评分${mapSupplierRating(s.rat
     }
 
     if (action === "updateStock") {
+      const products = await tradeDataManager.getProducts();
       const { productId, newStock } = data;
       const product = products.find((p: any) => p.id === productId);
 

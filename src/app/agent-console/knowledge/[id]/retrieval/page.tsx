@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { toast } from "sonner";
-import { KnowledgeDetailLayout } from "@/components/knowledge";
+import { KnowledgeDetailLayout, SearchTestPanel } from "@/components/knowledge";
 import type { KnowledgeBaseItem, RetrievalMode, RetrievalResultItem } from "@/components/knowledge/types";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -252,6 +252,15 @@ export default function RetrievalPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
+              {/* 检索测试面板：统计与分布 */}
+              {!isSearching && (results.length > 0 || searchTime !== null) && (
+                <SearchTestPanel
+                  results={results}
+                  searchTime={searchTime}
+                  className="mb-6"
+                />
+              )}
+
               {isSearching ? (
                 <div className="flex items-center justify-center py-16">
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />

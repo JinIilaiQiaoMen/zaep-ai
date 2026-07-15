@@ -106,12 +106,59 @@ export default function MonitoringPage() {
   const [stats, setStats] = useState<SystemStats>(MOCK_STATS);
   const [alerts, setAlerts] = useState<AlertItem[]>(MOCK_ALERTS);
   const [refreshing, setRefreshing] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [usingMock, setUsingMock] = useState(true);
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    // 实际运行时会调用 API
-    setTimeout(() => setRefreshing(false), 1000);
+  const loadMetrics = async () => {
+    try {
+      setApiError(null);
+      const res = await fetch("/api/monitoring/metrics", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.success && data.data?.system) {
+        const sys = data.data.system;
+        setStats((prev) => ({
+          ...prev,
+          cpuUsage: Math.round(sys.cpu?.usage ?? prev.cpuUsage),
+          memoryUsage: Math.round(sys.memory?.usagePercent ?? prev.memoryUsage),
+          diskUsage: Math.round(sys.disk?.usagePercent ?? prev.diskUsage),
+          avgResponseTime: Math.round(sys.network?.avgResponseTime ?? prev.avgResponseTime),
+          errorRate: Number((sys.network?.errorRate ?? prev.errorRate).toFixed(1)),
+          apiCalls: sys.network?.requestsPerSecond
+            ? Math.round(sys.network.requestsPerSecond * 60)
+            : prev.apiCalls,
+          uptime: sys.application?.uptime
+            ? formatUptimeSeconds(sys.application.uptime)
+            : prev.uptime,
+        }));
+        setUsingMock(false);
+      }
+    } catch (err: any) {
+      console.error("[Monitoring] 加载监控数据失败:", err);
+      setApiError(err.message);
+      setUsingMock(true);
+    }
   };
+
+  useEffect(() => {
+    loadMetrics();
+    const interval = setInterval(loadMetrics, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await loadMetrics();
+    setRefreshing(false);
+  };
+
+  function formatUptimeSeconds(seconds: number): string {
+    const d = Math.floor(seconds / 86400);
+    const h = Math.floor((seconds % 86400) / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    if (d > 0) return `${d}天 ${h}小时`;
+    return `${h}小时 ${m}分钟`;
+  }
 
   const acknowledgeAlert = (alertId: string) => {
     setAlerts(alerts.map(a =>
@@ -131,9 +178,15 @@ export default function MonitoringPage() {
               <h1 className="text-2xl font-bold text-gray-100 flex items-center gap-2">
                 <Gauge className="h-6 w-6 text-blue-400" />
                 系统监控
+                {usingMock && (
+                  <Badge variant="outline" className="text-xs text-amber-400 border-amber-500/30 bg-amber-950/20">
+                    模拟数据
+                  </Badge>
+                )}
               </h1>
               <p className="text-sm text-gray-500 mt-1">
                 应用性能 · 业务指标 · 告警事件
+                {apiError && <span className="text-red-400 ml-2">(API 错误: {apiError})</span>}
               </p>
             </div>
             <Button

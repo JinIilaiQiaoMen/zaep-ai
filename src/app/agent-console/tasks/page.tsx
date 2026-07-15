@@ -32,12 +32,18 @@ import {
   Calendar,
   ArrowRight,
   ChevronRight,
+  ChevronDown,
   ListTodo,
   Package,
   Flag,
+  ScrollText,
+  Download,
+  Copy,
+  Check,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { useChatStore } from "@/stores/chatStore";
 
 type TaskStatus = "pending" | "assigned" | "in_progress" | "completed" | "failed" | "paused";
 type TaskPriority = "urgent" | "high" | "medium" | "low";
@@ -55,6 +61,11 @@ interface Deliverable {
   type: string;
   size?: string;
   url?: string;
+  content?: string;
+  title?: string;
+  createdAt?: string;
+  status?: string;
+  version?: number;
 }
 
 interface Task {
@@ -329,6 +340,7 @@ const mockTasks: Task[] = [
 
 export default function TasksPage() {
   usePageTitle("任务管理");
+  const { taskUpdateTrigger, setLastTaskUpdateTime } = useChatStore();
   const [tasks, setTasks] = useState<Task[]>([]);
   const tasksRef = useRef<Task[]>([]);
   const [stats, setStats] = useState<StatsData>({
@@ -345,6 +357,10 @@ export default function TasksPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [executingTaskIds, setExecutingTaskIds] = useState<Set<string>>(new Set());
   const [executeMessage, setExecuteMessage] = useState<{ taskId: string; type: "success" | "error" | "info"; text: string } | null>(null);
+  const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
+  const [deliverablesLoading, setDeliverablesLoading] = useState(false);
+  const [expandedDeliverableId, setExpandedDeliverableId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const calculateStats = (taskList: Task[]): StatsData => {
     return {
@@ -414,6 +430,59 @@ export default function TasksPage() {
     }
   };
 
+  const loadDeliverables = async (taskId: string) => {
+    if (!taskId) return;
+    setDeliverablesLoading(true);
+    try {
+      const response = await fetch(`/api/tasks/${taskId}/deliverables`, { cache: "no-store" });
+      if (response.ok) {
+        const data = await response.json();
+        const list = (data?.data || []) as Deliverable[];
+        setDeliverables(list);
+      } else {
+        setDeliverables([]);
+      }
+    } catch (error) {
+      console.error("Failed to load deliverables:", error);
+      setDeliverables([]);
+    } finally {
+      setDeliverablesLoading(false);
+    }
+  };
+
+  const handleCopy = async (id: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((v) => (v === id ? null : v)), 2000);
+    } catch (error) {
+      console.error("Copy failed:", error);
+    }
+  };
+
+  const handleDownload = (del: Deliverable) => {
+    if (!del.content) return;
+    const ext = del.type === "report" ? "md" : "txt";
+    const blob = new Blob([del.content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${del.title || del.name || "deliverable"}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  useEffect(() => {
+    if (selectedTask) {
+      loadDeliverables(selectedTask.id);
+    } else {
+      setDeliverables([]);
+      setExpandedDeliverableId(null);
+    }
+  }, [selectedTask?.id]);
+
   useEffect(() => {
     const abortController = new AbortController();
     const signal = abortController.signal;
@@ -455,6 +524,13 @@ export default function TasksPage() {
       clearInterval(interval);
     };
   }, []);
+
+  useEffect(() => {
+    if (taskUpdateTrigger > 0) {
+      loadTasks();
+      setLastTaskUpdateTime(null);
+    }
+  }, [taskUpdateTrigger]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -1019,6 +1095,118 @@ export default function TasksPage() {
                   </div>
                 </div>
               )}
+
+              {/* 任务产出内容（来自后端交付物 API） */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-medium flex items-center gap-2">
+                    <ScrollText className="h-4 w-4 text-emerald-600" />
+                    任务产出内容
+                    {deliverables.length > 0 && (
+                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
+                        {deliverables.length}
+                      </Badge>
+                    )}
+                  </h4>
+                </div>
+
+                {deliverablesLoading ? (
+                  <div className="flex items-center justify-center py-6 text-muted-foreground text-sm">
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    正在加载产出...
+                  </div>
+                ) : deliverables.length === 0 ? (
+                  <div className="p-4 rounded-lg border border-dashed text-sm text-muted-foreground text-center">
+                    {selectedTask.status === "completed"
+                      ? "任务已完成，但暂未找到产出内容。请点击下方“执行任务”重新生成报告。"
+                      : selectedTask.status === "in_progress"
+                      ? "任务正在执行中，完成后将自动生成产出内容。"
+                      : "执行任务后将在此展示完整产出内容。"}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {deliverables.map((del) => {
+                      const isExpanded = expandedDeliverableId === del.id;
+                      const displayTitle = del.title || del.name || "任务执行报告";
+                      return (
+                        <div
+                          key={del.id}
+                          className="rounded-lg border bg-white overflow-hidden"
+                        >
+                          <button
+                            className="w-full flex items-center gap-2 p-2.5 text-left hover:bg-muted/30 transition-colors"
+                            onClick={() => setExpandedDeliverableId(isExpanded ? null : del.id)}
+                          >
+                            <div className="p-1.5 rounded bg-emerald-50 flex-shrink-0">
+                              <FileText className="h-4 w-4 text-emerald-600" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium truncate">{displayTitle}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {del.type || "report"}
+                                {del.version ? ` · v${del.version}` : ""}
+                                {del.status ? ` · ${del.status}` : ""}
+                                {del.createdAt ? ` · ${formatTime(del.createdAt)}` : ""}
+                              </p>
+                            </div>
+                            {isExpanded ? (
+                              <ChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                            )}
+                          </button>
+
+                          {isExpanded && (
+                            <div className="border-t bg-slate-50/50">
+                              <div className="flex items-center justify-end gap-1 px-2 py-1.5 border-b bg-white/60">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 text-xs gap-1"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (del.content) handleCopy(del.id, del.content);
+                                  }}
+                                  disabled={!del.content}
+                                >
+                                  {copiedId === del.id ? (
+                                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                  ) : (
+                                    <Copy className="h-3.5 w-3.5" />
+                                  )}
+                                  {copiedId === del.id ? "已复制" : "复制"}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 text-xs gap-1"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDownload(del);
+                                  }}
+                                  disabled={!del.content}
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                  下载
+                                </Button>
+                              </div>
+                              <div className="p-3 max-h-96 overflow-y-auto">
+                                {del.content ? (
+                                  <pre className="text-xs leading-relaxed whitespace-pre-wrap break-words font-mono text-foreground/90">
+                                    {del.content}
+                                  </pre>
+                                ) : (
+                                  <p className="text-xs text-muted-foreground">该产出暂无文本内容</p>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
 
               <div className="flex items-center gap-2 pt-2">
                 {executeMessage && executeMessage.taskId === selectedTask.id ? (

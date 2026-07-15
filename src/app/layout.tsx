@@ -14,6 +14,9 @@ export const metadata: Metadata = {
     default: '智元企业AI中台 | 企业级AI智能化管理平台',
     template: '%s | 智元企业AI中台',
   },
+  icons: {
+    icon: '/favicon.svg',
+  },
   description:
     '智元企业AI中台是一站式AI智能化管理平台，提供智能体引擎、企业知识库、工作流自动化、多平台集成等核心能力，让AI成为企业核心竞争力。',
   keywords: [
@@ -73,7 +76,7 @@ export default function RootLayout({
 
   return (
     <html lang="zh-CN">
-      <body className={`antialiased`}>
+      <body className={`antialiased`} suppressHydrationWarning>
         <FontOptimizer />
         <ErrorBoundary>
           {isDev && <Inspector />}

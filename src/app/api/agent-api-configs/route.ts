@@ -107,7 +107,10 @@ async function getApiConfigs(request: NextRequest) {
       .orderBy(desc(agentApiConfigs.createdAt)) as ApiConfigResult[];
   }
 
-  // 格式化响应
+  // 格式化响应 — 防御性检查：确保 configs 是数组
+  if (!Array.isArray(configs)) {
+    return successResponse({ configs: [] }, "获取API配置列表成功（无数据）");
+  }
   const formattedConfigs = configs.map((config) => ({
     ...config,
     agent: {

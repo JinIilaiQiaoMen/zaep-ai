@@ -179,8 +179,12 @@ export function generateGenreConfig(genre: ChineseGenreName): {
     instruments: string[];
   }[];
   dynamics: number[];
-} {
+} | null {
   const g = CHINESE_GENRES[genre];
+  
+  if (!g) {
+    return null;
+  }
   
   const bpm = Math.floor((g.typicalBPM[0] + g.typicalBPM[1]) / 2);
   const mode = g.preferredMode[Math.floor(Math.random() * g.preferredMode.length)];
