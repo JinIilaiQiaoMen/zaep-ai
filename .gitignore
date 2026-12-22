@@ -17,6 +17,9 @@ coverage/
 *.lcov
 .nyc_output
 
+# Playwright 登录态（含真实会话凭据，禁止入库）
+apps/web/tests/e2e/.auth/
+
 # Environment variables
 .env
 .env.*
