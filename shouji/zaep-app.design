@@ -1,0 +1,313 @@
+{
+  "data": [
+    {
+      "id": "page-home",
+      "title": "首页仪表板",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1751906400000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/home.html",
+        "interactions": [
+          {
+            "domId": "nav-chat",
+            "targetPageId": "page-chat",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-agents",
+            "targetPageId": "page-agents",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-trade",
+            "targetPageId": "page-trade",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-profile",
+            "targetPageId": "page-profile",
+            "hideEdge": true
+          },
+          {
+            "domId": "quick-chat",
+            "targetPageId": "page-chat",
+            "hideEdge": true
+          },
+          {
+            "domId": "quick-trade",
+            "targetPageId": "page-trade",
+            "hideEdge": true
+          },
+          {
+            "domId": "quick-crawler",
+            "targetPageId": "page-crawler",
+            "hideEdge": true
+          },
+          {
+            "domId": "quick-aihub",
+            "targetPageId": "page-aihub",
+            "hideEdge": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-chat",
+      "title": "智能体对话",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1751906400000,
+      "canvasData": {
+        "x": 420,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/chat.html",
+        "interactions": [
+          {
+            "domId": "nav-home",
+            "targetPageId": "page-home",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-agents",
+            "targetPageId": "page-agents",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-trade",
+            "targetPageId": "page-trade",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-profile",
+            "targetPageId": "page-profile",
+            "hideEdge": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-agents",
+      "title": "智能体管理",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1751906400000,
+      "canvasData": {
+        "x": 840,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/agents.html",
+        "interactions": [
+          {
+            "domId": "nav-home",
+            "targetPageId": "page-home",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-chat",
+            "targetPageId": "page-chat",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-trade",
+            "targetPageId": "page-trade",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-profile",
+            "targetPageId": "page-profile",
+            "hideEdge": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-trade",
+      "title": "外贸看板",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1751906400000,
+      "canvasData": {
+        "x": 1260,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/trade.html",
+        "interactions": [
+          {
+            "domId": "nav-home",
+            "targetPageId": "page-home",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-chat",
+            "targetPageId": "page-chat",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-agents",
+            "targetPageId": "page-agents",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-profile",
+            "targetPageId": "page-profile",
+            "hideEdge": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-crawler",
+      "title": "数据采集",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1751906400000,
+      "canvasData": {
+        "x": 1680,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/crawler.html",
+        "interactions": [
+          {
+            "domId": "nav-home",
+            "targetPageId": "page-home",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-chat",
+            "targetPageId": "page-chat",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-agents",
+            "targetPageId": "page-agents",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-trade",
+            "targetPageId": "page-trade",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-profile",
+            "targetPageId": "page-profile",
+            "hideEdge": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-aihub",
+      "title": "AI能力中台",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1751906400000,
+      "canvasData": {
+        "x": 2100,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/aihub.html",
+        "interactions": [
+          {
+            "domId": "nav-home",
+            "targetPageId": "page-home",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-chat",
+            "targetPageId": "page-chat",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-agents",
+            "targetPageId": "page-agents",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-trade",
+            "targetPageId": "page-trade",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-profile",
+            "targetPageId": "page-profile",
+            "hideEdge": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-profile",
+      "title": "个人中心",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1751906400000,
+      "canvasData": {
+        "x": 2520,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/profile.html",
+        "interactions": [
+          {
+            "domId": "nav-home",
+            "targetPageId": "page-home",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-chat",
+            "targetPageId": "page-chat",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-agents",
+            "targetPageId": "page-agents",
+            "hideEdge": true
+          },
+          {
+            "domId": "nav-trade",
+            "targetPageId": "page-trade",
+            "hideEdge": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "image-001",
+      "title": "应用主视觉",
+      "type": "image",
+      "version": 1,
+      "createdAt": 1751906400000,
+      "canvasData": {
+        "x": 0,
+        "y": 670
+      },
+      "devMetadata": {
+        "imageSrc": "assets/hero-banner.jpg"
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": true,
+    "deviceType": "mobile",
+    "projectName": "ZAEP智元AI中台 - 移动端(真实数据)",
+    "designLibrary": null
+  }
+}

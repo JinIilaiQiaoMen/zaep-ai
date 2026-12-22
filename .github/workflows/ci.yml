@@ -1,0 +1,90 @@
+name: Test Pipeline
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    env:
+      # 生产构建与 standalone 启动时 auth 模块会在加载期校验密钥强度
+      JWT_SECRET: ci-jwt-secret-0123456789abcdef0123456789abcdef
+      REFRESH_JWT_SECRET: ci-refresh-secret-0123456789abcdef0123456789ab
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Type Check
+        run: pnpm ts-check
+
+      - name: Run ESLint
+        run: pnpm lint
+
+      - name: Run Unit Tests
+        run: pnpm test
+
+      - name: Apply database migrations
+        run: pnpm migrate:db
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+
+      - name: Build application
+        run: pnpm --filter @zaep/web build
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+          NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Start application and wait for readiness
+        working-directory: apps/web
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+          PORT: '5000'
+          SERVER_WAIT_SECONDS: '120'
+        run: |
+          nohup pnpm start > /tmp/zaep-web.log 2>&1 &
+          echo $! > /tmp/zaep-web.pid
+          deadline=$((SECONDS + SERVER_WAIT_SECONDS))
+          while [ $SECONDS -lt $deadline ]; do
+            if curl -fsS http://127.0.0.1:5000/api/health >/dev/null 2>&1; then
+              echo "server ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "server failed to become ready"
+          tail -n 200 /tmp/zaep-web.log || true
+          exit 1
+
+      - name: Run API Tests
+        run: pnpm test:api
+        env:
+          BASE_URL: http://127.0.0.1:5000
+
+      - name: Show server logs on failure
+        if: failure()
+        run: tail -n 200 /tmp/zaep-web.log || true

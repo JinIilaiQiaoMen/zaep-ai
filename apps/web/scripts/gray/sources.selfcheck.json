@@ -1,0 +1,44 @@
+{
+  "_readme": [
+    "自检配置：两侧都指向 ZAEP 自身库，用于验证脚本链路（配置解析 / SQL 取数 / 窗口过滤 / 落库或预览）是否通畅。",
+    "自检预期结果：三维度差异数均为 0（同一份数据自己比自己）。",
+    "若自检有差异，说明取数口径或列映射写错了，先修脚本/配置，再接真实老系统。",
+    "用法：node scripts/gray-shadow-runner.mjs --config scripts/gray/sources.selfcheck.json --days 3650 --dry-run --export-csv data/reports/gray"
+  ],
+
+  "primary": {
+    "order": {
+      "type": "sqlite",
+      "dsn": "data/zaep.db",
+      "sql": "SELECT orderNumber AS key, totalAmount AS amount FROM sales_orders WHERE createdAt >= {{from}} AND createdAt < {{to}}"
+    },
+    "inventory": {
+      "type": "sqlite",
+      "dsn": "data/zaep.db",
+      "sql": "SELECT sku || '::' || warehouseId AS key, SUM(quantity) AS quantity FROM inventory_ledger WHERE occurredAt >= {{from}} AND occurredAt < {{to}} GROUP BY sku, warehouseId"
+    },
+    "finance": {
+      "type": "sqlite",
+      "dsn": "data/zaep.db",
+      "sql": "SELECT settlementNumber AS key, totalAmount AS amount FROM settlements WHERE settledAt >= {{from}} AND settledAt < {{to}}"
+    }
+  },
+
+  "shadow": {
+    "order": {
+      "type": "sqlite",
+      "dsn": "data/zaep.db",
+      "sql": "SELECT orderNumber AS key, totalAmount AS amount FROM sales_orders WHERE createdAt >= {{from}} AND createdAt < {{to}}"
+    },
+    "inventory": {
+      "type": "sqlite",
+      "dsn": "data/zaep.db",
+      "sql": "SELECT sku || '::' || warehouseId AS key, SUM(quantity) AS quantity FROM inventory_ledger WHERE occurredAt >= {{from}} AND occurredAt < {{to}} GROUP BY sku, warehouseId"
+    },
+    "finance": {
+      "type": "sqlite",
+      "dsn": "data/zaep.db",
+      "sql": "SELECT settlementNumber AS key, totalAmount AS amount FROM settlements WHERE settledAt >= {{from}} AND settledAt < {{to}}"
+    }
+  }
+}

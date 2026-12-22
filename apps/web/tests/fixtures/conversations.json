@@ -1,0 +1,36 @@
+[
+  {
+    "id": "conv-001",
+    "title": "测试对话1",
+    "agentId": "agent-001",
+    "messages": [
+      {
+        "role": "user",
+        "content": "你好，我想了解一下产品功能",
+        "timestamp": "2026-05-19T10:00:00Z"
+      },
+      {
+        "role": "assistant",
+        "content": "您好！我来为您介绍我们的产品功能...",
+        "timestamp": "2026-05-19T10:00:01Z"
+      }
+    ]
+  },
+  {
+    "id": "conv-002",
+    "title": "测试对话2",
+    "agentId": "agent-002",
+    "messages": [
+      {
+        "role": "user",
+        "content": "如何创建智能体？",
+        "timestamp": "2026-05-19T11:00:00Z"
+      },
+      {
+        "role": "assistant",
+        "content": "创建智能体的步骤如下...",
+        "timestamp": "2026-05-19T11:00:02Z"
+      }
+    ]
+  }
+]

@@ -1,0 +1,22 @@
+# ============================================
+# apps/web/.dockerignore
+# 说明：本仓库 Dockerfile 的 build context 是仓库根目录，实际生效的是根 .dockerignore；
+# 本文件用于保持"以 apps/web 为 context"时同样不把本地产物打进镜像。
+# ============================================
+node_modules
+.pnpm-store
+.next
+out
+build
+coverage
+data
+*.log
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+Dockerfile
+.dockerignore
+tests
+test-results
+playwright-report

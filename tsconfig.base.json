@@ -1,0 +1,35 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "paths": {
+      "@zaep/shared": ["packages/shared/src"],
+      "@zaep/shared/*": ["packages/shared/src/*"],
+      "@zaep/agent-core": ["packages/agent-core/src"],
+      "@zaep/agent-core/*": ["packages/agent-core/src/*"],
+      "@zaep/rag": ["packages/rag/src"],
+      "@zaep/rag/*": ["packages/rag/src/*"],
+      "@zaep/chat": ["packages/chat/src"],
+      "@zaep/chat/*": ["packages/chat/src/*"],
+      "@zaep/commerce": ["packages/commerce/src"],
+      "@zaep/commerce/*": ["packages/commerce/src/*"],
+      "@zaep/social": ["packages/social/src"],
+      "@zaep/social/*": ["packages/social/src/*"],
+      "@zaep/automation": ["packages/automation/src"],
+      "@zaep/automation/*": ["packages/automation/src/*"],
+      "@zaep/openclaw": ["packages/openclaw/src"],
+      "@zaep/openclaw/*": ["packages/openclaw/src/*"]
+    }
+  }
+}

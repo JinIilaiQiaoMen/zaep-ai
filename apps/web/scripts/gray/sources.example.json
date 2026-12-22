@@ -1,0 +1,94 @@
+{
+  "_readme": [
+    "影子双跑真实数据源配置模板。",
+    "primary = 主路径（老系统，权威数据）；shadow = 影子路径（ZAEP 新系统）。",
+    "脚本只读取 primary / shadow 两个键，带下划线前缀的键（_readme/_alternatives）仅作说明，会被忽略。",
+    "",
+    "占位符（SQL / url / body 中通用，脚本按结算窗口注入）：",
+    "  {{from}}      窗口起点，ISO8601（如 2026-09-01T00:00:00.000Z）",
+    "  {{to}}        窗口终点，ISO8601（半开区间：>= from 且 < to）",
+    "  {{tenantId}}  租户 ID",
+    "  {{dimension}} 当前维度名",
+    "",
+    "支持的 type：sqlite | postgres | http | file（file 支持 .csv/.xlsx）",
+    "sqlite/postgres：dsn + sql；http：url(+method/headers/body/dataPath)；file：path(+sheet)",
+    "列映射（可选，默认取 key/quantity/amount）：keyColumn、keyColumns+keySeparator、quantityColumn、amountColumn、timeColumn、keyPrefix",
+    "",
+    "注意：ZAEP 侧的 createdAt / occurredAt / settledAt 均为 new Date().toISOString() 写入的 ISO8601 文本，",
+    "      因此 SQL 里直接字符串比较即可保证窗口口径正确。老系统若为 'YYYY-MM-DD HH:MM:SS' 格式，",
+    "      请在 SQL 中用 datetime()/strftime() 归一化后再比较。"
+  ],
+
+  "primary": {
+    "order": {
+      "type": "sqlite",
+      "dsn": "data/legacy-erp.db",
+      "sql": "SELECT order_no AS key, total_amount AS amount FROM orders WHERE created_at >= {{from}} AND created_at < {{to}}"
+    },
+    "inventory": {
+      "type": "sqlite",
+      "dsn": "data/legacy-erp.db",
+      "sql": "SELECT sku || '::' || warehouse_id AS key, SUM(qty) AS quantity FROM stock_ledger WHERE occurred_at >= {{from}} AND occurred_at < {{to}} GROUP BY sku, warehouse_id"
+    },
+    "finance": {
+      "type": "sqlite",
+      "dsn": "data/legacy-erp.db",
+      "sql": "SELECT settlement_no AS key, total_amount AS amount FROM settlements WHERE settled_at >= {{from}} AND settled_at < {{to}}"
+    }
+  },
+
+  "shadow": {
+    "order": {
+      "type": "sqlite",
+      "dsn": "data/zaep.db",
+      "sql": "SELECT orderNumber AS key, totalAmount AS amount FROM sales_orders WHERE createdAt >= {{from}} AND createdAt < {{to}}"
+    },
+    "inventory": {
+      "type": "sqlite",
+      "dsn": "data/zaep.db",
+      "sql": "SELECT sku || '::' || warehouseId AS key, SUM(quantity) AS quantity FROM inventory_ledger WHERE occurredAt >= {{from}} AND occurredAt < {{to}} GROUP BY sku, warehouseId"
+    },
+    "finance": {
+      "type": "sqlite",
+      "dsn": "data/zaep.db",
+      "sql": "SELECT settlementNumber AS key, totalAmount AS amount FROM settlements WHERE settledAt >= {{from}} AND settledAt < {{to}}"
+    }
+  },
+
+  "_alternatives": {
+    "http_get": {
+      "type": "http",
+      "url": "https://legacy.example.com/internal/shadow-snapshot?from={{from}}&to={{to}}",
+      "dataPath": "data.records"
+    },
+    "http_post": {
+      "type": "http",
+      "url": "https://legacy.example.com/internal/shadow-snapshot",
+      "method": "POST",
+      "headers": { "x-api-key": "REPLACE_ME" },
+      "body": { "from": "{{from}}", "to": "{{to}}", "tenantId": "{{tenantId}}" },
+      "dataPath": "data"
+    },
+    "postgres": {
+      "type": "postgres",
+      "dsn": "postgres://user:pass@127.0.0.1:5432/legacy",
+      "sql": "SELECT order_no AS key, total_amount AS amount FROM orders WHERE created_at >= {{from}} AND created_at < {{to}}"
+    },
+    "csv_file": {
+      "type": "file",
+      "path": "data/legacy-order-snapshot.csv",
+      "timeColumn": "created_at",
+      "keyColumn": "order_no",
+      "amountColumn": "total_amount"
+    },
+    "excel_file_inventory": {
+      "type": "file",
+      "path": "data/legacy-stock.xlsx",
+      "sheet": "stock",
+      "keyColumns": ["sku", "warehouse_id"],
+      "keySeparator": "::",
+      "quantityColumn": "qty",
+      "timeColumn": "occurred_at"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "id": "task-001",
+    "title": "测试任务1",
+    "description": "这是一个测试任务",
+    "status": "pending",
+    "priority": "high",
+    "assigneeId": "user-001",
+    "dueDate": "2026-05-25",
+    "tags": ["测试", "自动化"]
+  },
+  {
+    "id": "task-002",
+    "title": "测试任务2",
+    "description": "这是另一个测试任务",
+    "status": "in_progress",
+    "priority": "medium",
+    "assigneeId": "user-002",
+    "dueDate": "2026-05-30",
+    "tags": ["开发", "测试"]
+  }
+]

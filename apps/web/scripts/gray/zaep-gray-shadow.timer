@@ -1,0 +1,11 @@
+[Unit]
+Description=周期性触发 ZAEP 灰度影子双跑
+
+[Timer]
+# 每 15 分钟一轮；Persistent=true 保证宕机重启后补跑一次
+OnCalendar=*:0/15
+Persistent=true
+Unit=zaep-gray-shadow.service
+
+[Install]
+WantedBy=timers.target

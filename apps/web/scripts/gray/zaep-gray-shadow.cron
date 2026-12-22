@@ -1,0 +1,26 @@
+# ZAEP 灰度影子双跑 —— 系统级 crontab 片段
+#
+# 安装：
+#   sudo cp apps/web/scripts/gray/zaep-gray-shadow.cron /etc/cron.d/zaep-gray-shadow
+#   sudo chmod 644 /etc/cron.d/zaep-gray-shadow
+#   sudo install -m 600 /dev/null /etc/zaep/gray.env   # 然后填入下述变量
+#
+# /etc/zaep/gray.env 需包含（600 权限，勿入库）：
+#   ZAEP_BASE_URL=http://127.0.0.1:5002
+#   GRAY_OPS_TOKEN=<与服务端 GRAY_OPS_TOKEN 一致>
+#   GRAY_SHADOW_SOURCE_CONFIG=/opt/zaep/apps/web/scripts/gray/sources.json   # 真实数据源（推荐）
+#   GRAY_SHADOW_WINDOW_DAYS=30          # 或 GRAY_SHADOW_WINDOW_FROM / _TO 指定整月结算周期
+#   GRAY_SHADOW_DIMENSIONS=inventory,order,finance
+#   GRAY_SHADOW_TENANT_ID=default
+#   GRAY_SHADOW_EXPORT_DIR=/var/log/zaep/gray-diffs   # 可选：导出逐笔差异 CSV
+#
+# 未配 GRAY_SHADOW_SOURCE_CONFIG 时回退到接口取数：
+#   GRAY_SHADOW_PRIMARY_URL=https://legacy.example.com/internal/shadow-snapshot
+#   GRAY_SHADOW_SHADOW_URL=http://127.0.0.1:5002/internal/shadow-snapshot
+#
+# 频率：每 15 分钟一轮。结算周期内（如月末对账）可临时改为 */5。
+# 完整变量样例见 apps/web/scripts/gray/gray.env.example。
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin
+
+*/15 * * * * root set -a; . /etc/zaep/gray.env; set +a; cd /opt/zaep/apps/web && node scripts/gray-shadow-runner.mjs >> /var/log/zaep/gray-shadow.log 2>&1

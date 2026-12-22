@@ -1,0 +1,17 @@
+[
+  {
+    "name": "测试智能体1",
+    "role": "developer",
+    "description": "用于测试的开发者智能体"
+  },
+  {
+    "name": "测试智能体2",
+    "role": "analyst",
+    "description": "用于测试的分析师智能体"
+  },
+  {
+    "name": "测试智能体3",
+    "role": "manager",
+    "description": "用于测试的管理智能体"
+  }
+]

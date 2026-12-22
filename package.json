@@ -1,0 +1,30 @@
+{
+  "name": "zaep-monorepo",
+  "version": "5.0.0",
+  "private": true,
+  "description": "智元企业AI中台 ZAEP monorepo",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=20 <23",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "test:api": "pnpm --filter @zaep/web test:api",
+    "migrate:db": "pnpm --filter @zaep/web migrate:db",
+    "ts-check": "turbo run ts-check",
+    "clean": "turbo run clean && rimraf node_modules"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.9.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "esbuild": "^0.25.12"
+    }
+  }
+}

@@ -1,0 +1,952 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据采集</title>
+    <style id="theme-vars">
+:root {
+  /* ===== Brand Color System ===== */
+  --color-brand-h: 217;
+  --color-brand-s: 91%;
+  --color-brand-l: 60%;
+  --color-brand: hsl(var(--color-brand-h), var(--color-brand-s), var(--color-brand-l));
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
+
+  /* Dark mode */
+  --color-brand-dark-50: #0c1a3a;
+  --color-brand-dark-100: #0f2347;
+  --color-brand-dark-200: #152e5a;
+  --color-brand-dark-300: #1a3d72;
+  --color-brand-dark-400: #2563eb;
+  --color-brand-dark-500: #3b82f6;
+  --color-brand-dark-600: #60a5fa;
+  --color-brand-dark-700: #93c5fd;
+  --color-brand-dark-800: #bfdbfe;
+  --color-brand-dark-900: #dbeafe;
+  --color-brand-dark-950: #eff6ff;
+
+  /* ===== Neutral Colors ===== */
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #f8fafc;
+  --color-neutral-100: #f1f5f9;
+  --color-neutral-200: #e2e8f0;
+  --color-neutral-300: #cbd5e1;
+  --color-neutral-400: #94a3b8;
+  --color-neutral-500: #64748b;
+  --color-neutral-600: #475569;
+  --color-neutral-700: #334155;
+  --color-neutral-800: #1e293b;
+  --color-neutral-900: #0f172a;
+  --color-neutral-950: #020617;
+
+  /* ===== State Colors ===== */
+  --state-success: #10b981;
+  --state-success-bg: #ecfdf5;
+  --state-warning: #f59e0b;
+  --state-warning-bg: #fffbeb;
+  --state-error: #ef4444;
+  --state-error-bg: #fef2f2;
+  --state-info: #06b6d4;
+  --state-info-bg: #ecfeff;
+
+  /* ===== Typography System ===== */
+  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+
+  /* Type scale - mobile optimized */
+  --text-xs: 0.6875rem;     /* 11px */
+  --text-sm: 0.8125rem;     /* 13px */
+  --text-base: 0.9375rem;   /* 15px */
+  --text-lg: 1.0625rem;     /* 17px */
+  --text-xl: 1.1875rem;     /* 19px */
+  --text-2xl: 1.375rem;     /* 22px */
+  --text-3xl: 1.625rem;     /* 26px */
+  --text-4xl: 1.875rem;     /* 30px */
+
+  /* Line heights */
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+
+  /* Font weights */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* ===== Radius Scale ===== */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* ===== Spacing Scale ===== */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ===== Shadow Model ===== */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.08);
+
+  /* ===== Surface & Depth ===== */
+  --surface-base: #f8fafc;
+  --surface-elevated: #ffffff;
+  --surface-overlay: rgba(15, 23, 42, 0.5);
+  --border-default: #e2e8f0;
+  --border-subtle: #f1f5f9;
+
+  /* ===== Z-Index Scale ===== */
+  --z-base: 0;
+  --z-elevated: 10;
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
+
+.dark {
+  --surface-base: #0f172a;
+  --surface-elevated: #1e293b;
+  --surface-overlay: rgba(0, 0, 0, 0.6);
+  --border-default: #334155;
+  --border-subtle: #1e293b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.02);
+  --shadow-lg: 0 4px 12px rgba(0, 0, 0, 0.02);
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.05);
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <style type="text/tailwindcss">
+@theme inline {
+  --color-primary: #2563eb;
+  --color-foreground: #0f172a;
+  --color-background: #f8fafc;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+  --color-card: #ffffff;
+  --color-border: #e2e8f0;
+}
+</style>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  
+  @layer base {
+    body { background: var(--color-background); color: var(--color-foreground); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="bg-background font-sans antialiased" style="max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative;">
+
+  <!-- ========== Status Bar ========== -->
+  <div class="sticky top-0 z-30" style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);">
+    <div class="flex items-center justify-between px-5 pt-2 pb-1 text-white">
+      <span class="text-xs font-semibold" id="status-time">9:41</span>
+      <div class="flex items-center gap-1.5">
+        <!-- Signal -->
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+          <rect x="0" y="9" width="3" height="3" rx="0.5" fill="white"/>
+          <rect x="4.5" y="6" width="3" height="6" rx="0.5" fill="white"/>
+          <rect x="9" y="3" width="3" height="9" rx="0.5" fill="white"/>
+          <rect x="13.5" y="0" width="3" height="12" rx="0.5" fill="white"/>
+        </svg>
+        <!-- WiFi -->
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none">
+          <path d="M8 10.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z" fill="white"/>
+          <path d="M4.5 9.5C5.5 8.5 6.7 8 8 8s2.5.5 3.5 1.5" stroke="white" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <path d="M2 6.5c2-2 3.8-3 6-3s4 1 6 3" stroke="white" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+        </svg>
+        <!-- Battery -->
+        <svg width="28" height="12" viewBox="0 0 28 12" fill="none">
+          <rect x="0.5" y="0.5" width="23" height="11" rx="2.5" stroke="white" stroke-opacity="0.35"/>
+          <rect x="24.5" y="3.5" width="2.5" height="5" rx="1" fill="white" fill-opacity="0.4"/>
+          <rect x="2" y="2" width="18" height="8" rx="1.5" fill="white"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- ========== Header ========== -->
+    <div class="flex items-center justify-between px-5 py-3">
+      <div class="flex items-center gap-2.5">
+        <!-- Back button -->
+        <a href="home.html" class="w-8 h-8 rounded-lg flex items-center justify-center bg-white/10 hover:bg-white/20 transition-colors">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </a>
+        <h1 class="text-white text-lg font-bold">数据采集</h1>
+      </div>
+      <button onclick="openNewTaskModal()" class="w-8 h-8 rounded-lg flex items-center justify-center bg-white/20 hover:bg-white/30 transition-colors">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- ========== Filter Tabs ========== -->
+    <div class="flex items-center px-5 gap-1 pb-0">
+      <button class="tab-item active text-white text-sm font-medium px-3 py-2 rounded-t-lg" data-filter="all" onclick="switchTab(this, 'all')">全部</button>
+      <button class="tab-item text-white/60 text-sm font-medium px-3 py-2 rounded-t-lg" data-filter="running" onclick="switchTab(this, 'running')">运行中</button>
+      <button class="tab-item text-white/60 text-sm font-medium px-3 py-2 rounded-t-lg" data-filter="completed" onclick="switchTab(this, 'completed')">已完成</button>
+      <button class="tab-item text-white/60 text-sm font-medium px-3 py-2 rounded-t-lg" data-filter="failed" onclick="switchTab(this, 'failed')">失败</button>
+    </div>
+  </div>
+
+  <!-- ========== Main Scrollable Content ========== -->
+  <div class="pb-28 no-scrollbar" style="overflow-y: auto;">
+
+    <!-- ========== Summary Stats Bar ========== -->
+    <div class="mx-5 mt-4 bg-card rounded-xl border border-border p-3.5">
+      <div class="grid grid-cols-4 gap-2 text-center">
+        <div>
+          <p class="text-lg font-bold text-foreground" id="stat-total"><span class="skeleton inline-block" style="height:22px;width:28px;"></span></p>
+          <p class="text-xs text-muted-foreground mt-0.5">总任务</p>
+        </div>
+        <div>
+          <p class="text-lg font-bold" style="color: #2563eb;" id="stat-running"><span class="skeleton inline-block" style="height:22px;width:28px;"></span></p>
+          <p class="text-xs text-muted-foreground mt-0.5">运行中</p>
+        </div>
+        <div>
+          <p class="text-lg font-bold" style="color: #10b981;" id="stat-completed"><span class="skeleton inline-block" style="height:22px;width:28px;"></span></p>
+          <p class="text-xs text-muted-foreground mt-0.5">已完成</p>
+        </div>
+        <div>
+          <p class="text-lg font-bold" style="color: #ef4444;" id="stat-failed"><span class="skeleton inline-block" style="height:22px;width:28px;"></span></p>
+          <p class="text-xs text-muted-foreground mt-0.5">失败</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== Task List Section ========== -->
+    <div class="px-5 mt-4">
+
+      <!-- Error state (hidden by default) -->
+      <div id="error-state" class="hidden">
+        <div class="bg-card rounded-xl border border-border p-8 text-center">
+          <svg class="mx-auto mb-3" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="15" y1="9" x2="9" y2="15"/>
+            <line x1="9" y1="9" x2="15" y2="15"/>
+          </svg>
+          <p class="text-sm text-muted-foreground mb-3" id="error-message">无法连接到服务器</p>
+          <button onclick="loadCrawlerTasks()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-white text-xs font-medium rounded-lg hover:bg-primary/90 transition-colors">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <path d="M3.51 9a9 9 0 0114.85-3.36L23 10"/>
+            </svg>
+            重试
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading skeleton (shown initially) -->
+      <div id="loading-skeleton">
+        <div class="skeleton skeleton-card rounded-xl"></div>
+        <div class="skeleton skeleton-card rounded-xl"></div>
+        <div class="skeleton skeleton-card rounded-xl"></div>
+        <div class="skeleton skeleton-card rounded-xl"></div>
+      </div>
+
+      <!-- Task list (populated by JS) -->
+      <div id="task-list" class="space-y-3"></div>
+
+      <!-- Empty state (hidden by default) -->
+      <div id="empty-state" class="hidden">
+        <div class="bg-card rounded-xl border border-border p-10 text-center">
+          <svg class="mx-auto mb-3" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20"/>
+            <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+          </svg>
+          <p class="text-sm text-muted-foreground mb-1" id="empty-title">暂无采集任务</p>
+          <p class="text-xs text-muted-foreground" id="empty-desc">点击右下角按钮创建新的采集任务</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== FAB Button ========== -->
+  <div class="fixed z-30" style="bottom: 100px; right: max(20px, calc((100vw - 430px)/2 + 20px));">
+    <button data-dom-id="fab-new-task" onclick="openNewTaskModal()" class="fab-pulse relative w-12 h-12 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow" style="background: linear-gradient(135deg, #2563eb, #1d4ed8);">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ========== Bottom Navigation ========== -->
+  <div class="fixed bottom-0 left-1/2 -translate-x-1/2 bg-card border-t border-border z-30" style="max-width: 430px; width: 100%;">
+    <div class="flex items-center justify-around py-1.5 pb-3">
+      <!-- 首页 -->
+      <a href="home.html" data-dom-id="nav-home" class="flex flex-col items-center gap-0.5 px-3 py-1">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span class="text-xs text-muted-foreground">首页</span>
+      </a>
+
+      <!-- 对话 -->
+      <a href="chat.html" data-dom-id="nav-chat" class="flex flex-col items-center gap-0.5 px-3 py-1">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+        </svg>
+        <span class="text-xs text-muted-foreground">对话</span>
+      </a>
+
+      <!-- 智能体 -->
+      <a href="agents.html" data-dom-id="nav-agents" class="flex flex-col items-center gap-0.5 px-3 py-1">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="2"/>
+          <path d="M9 9h6"/>
+          <path d="M9 13h6"/>
+          <path d="M9 17h3"/>
+        </svg>
+        <span class="text-xs text-muted-foreground">智能体</span>
+      </a>
+
+      <!-- 外贸 -->
+      <a href="trade.html" data-dom-id="nav-trade" class="flex flex-col items-center gap-0.5 px-3 py-1">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="2" y1="12" x2="22" y2="12"/>
+          <path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/>
+        </svg>
+        <span class="text-xs text-muted-foreground">外贸</span>
+      </a>
+
+      <!-- 我的 -->
+      <a href="#" data-dom-id="nav-profile" class="flex flex-col items-center gap-0.5 px-3 py-1">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span class="text-xs text-muted-foreground">我的</span>
+      </a>
+    </div>
+    <div style="height: env(safe-area-inset-bottom, 0);"></div>
+  </div>
+
+  <!-- ========== New Task Modal (simplified placeholder) ========== -->
+  <div id="new-task-modal" class="hidden fixed inset-0 z-50">
+    <div class="absolute inset-0 bg-black/40" onclick="closeNewTaskModal()"></div>
+    <div class="absolute bottom-0 left-1/2 -translate-x-1/2 bg-card rounded-t-2xl w-full p-5 pb-8" style="max-width: 430px;">
+      <div class="w-10 h-1 bg-border rounded-full mx-auto mb-4"></div>
+      <h2 class="text-base font-bold text-foreground mb-4">新建采集任务</h2>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-muted-foreground mb-1">任务名称</label>
+          <input id="new-task-name" type="text" placeholder="输入任务名称" class="w-full px-3 py-2.5 text-sm bg-muted border border-border rounded-lg focus:outline-none focus:border-primary transition-colors text-foreground">
+        </div>
+        <div>
+          <label class="block text-xs text-muted-foreground mb-1">目标URL</label>
+          <input id="new-task-url" type="url" placeholder="https://example.com" class="w-full px-3 py-2.5 text-sm bg-muted border border-border rounded-lg focus:outline-none focus:border-primary transition-colors text-foreground">
+        </div>
+        <div>
+          <label class="block text-xs text-muted-foreground mb-1">任务类型</label>
+          <select id="new-task-type" class="w-full px-3 py-2.5 text-sm bg-muted border border-border rounded-lg focus:outline-none focus:border-primary transition-colors text-foreground">
+            <option value="generic">通用采集</option>
+            <option value="product">商品采集</option>
+            <option value="article">文章采集</option>
+            <option value="social">社媒采集</option>
+            <option value="api">API采集</option>
+          </select>
+        </div>
+        <button onclick="submitNewTask()" class="w-full py-2.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary/90 transition-colors">
+          创建任务
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== JavaScript ========== -->
+  <script>
+    const API_BASE = '/api';
+    let currentFilter = 'all';
+    let allTasks = [];
+    let activeMenuId = null;
+
+    // ========== Utility Functions ==========
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(str));
+      return div.innerHTML;
+    }
+
+    function timeAgo(timestamp) {
+      if (!timestamp) return '刚刚';
+      var now = new Date();
+      var past = new Date(timestamp);
+      var diffMs = now - past;
+      var diffMins = Math.floor(diffMs / 60000);
+      var diffHours = Math.floor(diffMs / 3600000);
+      var diffDays = Math.floor(diffMs / 86400000);
+
+      if (diffMins < 1) return '刚刚';
+      if (diffMins < 60) return diffMins + '分钟前';
+      if (diffHours < 24) return diffHours + '小时前';
+      if (diffDays < 7) return diffDays + '天前';
+      return past.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+    }
+
+    function truncateUrl(url, maxLen) {
+      if (!url) return '';
+      maxLen = maxLen || 35;
+      if (url.length <= maxLen) return url;
+      return url.substring(0, maxLen - 3) + '...';
+    }
+
+    function getStatusLabel(status) {
+      var map = {
+        'running': '运行中',
+        'completed': '已完成',
+        'failed': '失败',
+        'pending': '等待中'
+      };
+      return map[status] || status || '未知';
+    }
+
+    function getStatusBadgeClass(status) {
+      var map = {
+        'running': 'badge-running',
+        'completed': 'badge-completed',
+        'failed': 'badge-failed',
+        'pending': 'badge-pending'
+      };
+      return map[status] || 'badge-pending';
+    }
+
+    function getStatusColor(status) {
+      var map = {
+        'running': '#2563eb',
+        'completed': '#10b981',
+        'failed': '#ef4444',
+        'pending': '#94a3b8'
+      };
+      return map[status] || '#94a3b8';
+    }
+
+    function getTypeLabel(type) {
+      var map = {
+        'product': '商品',
+        'article': '文章',
+        'social': '社媒',
+        'api': 'API',
+        'generic': '通用'
+      };
+      return map[type] || type || '通用';
+    }
+
+    function getTypeBadgeClass(type) {
+      var map = {
+        'product': 'type-product',
+        'article': 'type-article',
+        'social': 'type-social',
+        'api': 'type-api',
+        'generic': 'type-generic'
+      };
+      return map[type] || 'type-generic';
+    }
+
+    function getStatusIcon(status) {
+      switch (status) {
+        case 'running':
+          return '<svg class="spinner-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="' + getStatusColor(status) + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-6.22-8.56"/></svg>';
+        case 'completed':
+          return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+        case 'failed':
+          return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+        case 'pending':
+        default:
+          return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+      }
+    }
+
+    // ========== Update Status Bar Time ==========
+
+    function updateStatusTime() {
+      var now = new Date();
+      var h = now.getHours();
+      var m = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('status-time').textContent = h + ':' + m;
+    }
+    updateStatusTime();
+    setInterval(updateStatusTime, 30000);
+
+    // ========== Tab Switching ==========
+
+    function switchTab(el, filter) {
+      currentFilter = filter;
+
+      // Update tab visual state
+      document.querySelectorAll('.tab-item').forEach(function(tab) {
+        tab.classList.remove('active');
+        tab.classList.remove('text-white');
+        tab.classList.add('text-white/60');
+      });
+      el.classList.add('active');
+      el.classList.remove('text-white/60');
+      el.classList.add('text-white');
+
+      // Reload tasks with filter
+      loadCrawlerTasks();
+    }
+
+    // ========== Compute Stats ==========
+
+    function updateStats(tasks) {
+      var total = tasks.length;
+      var running = 0;
+      var completed = 0;
+      var failed = 0;
+      tasks.forEach(function(t) {
+        if (t.status === 'running') running++;
+        else if (t.status === 'completed') completed++;
+        else if (t.status === 'failed') failed++;
+      });
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-running').textContent = running;
+      document.getElementById('stat-completed').textContent = completed;
+      document.getElementById('stat-failed').textContent = failed;
+    }
+
+    // ========== Render Task Cards ==========
+
+    function renderTasks(tasks) {
+      var list = document.getElementById('task-list');
+      var empty = document.getElementById('empty-state');
+      var skeleton = document.getElementById('loading-skeleton');
+      var error = document.getElementById('error-state');
+
+      skeleton.classList.add('hidden');
+      error.classList.add('hidden');
+
+      if (!tasks || tasks.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+
+        var emptyTitle = document.getElementById('empty-title');
+        var emptyDesc = document.getElementById('empty-desc');
+        if (currentFilter === 'all') {
+          emptyTitle.textContent = '暂无采集任务';
+          emptyDesc.textContent = '点击右下角按钮创建新的采集任务';
+        } else if (currentFilter === 'running') {
+          emptyTitle.textContent = '暂无运行中的任务';
+          emptyDesc.textContent = '所有任务都已停止或完成';
+        } else if (currentFilter === 'completed') {
+          emptyTitle.textContent = '暂无已完成的任务';
+          emptyDesc.textContent = '还没有任务完成采集';
+        } else if (currentFilter === 'failed') {
+          emptyTitle.textContent = '暂无失败的任务';
+          emptyDesc.textContent = '所有任务运行正常';
+        }
+        return;
+      }
+
+      empty.classList.add('hidden');
+
+      list.innerHTML = tasks.map(function(task) {
+        var statusLabel = getStatusLabel(task.status);
+        var badgeClass = getStatusBadgeClass(task.status);
+        var typeLabel = getTypeLabel(task.taskType);
+        var typeClass = getTypeBadgeClass(task.taskType);
+        var statusIcon = getStatusIcon(task.status);
+        var ago = timeAgo(task.createdAt);
+        var resultCount = task.resultCount || 0;
+
+        return '<div class="bg-card rounded-xl border border-border p-4 relative">' +
+
+          /* Header row: name + action menu */
+          '<div class="flex items-start justify-between mb-2">' +
+            '<div class="flex items-center gap-2.5 flex-1 min-w-0">' +
+              '<div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background: ' + getStatusColor(task.status) + '15;">' +
+                statusIcon +
+              '</div>' +
+              '<div class="min-w-0">' +
+                '<p class="text-sm font-semibold text-foreground truncate">' + escapeHtml(task.name || '未命名任务') + '</p>' +
+                '<p class="text-xs text-muted-foreground truncate mt-0.5">' + escapeHtml(truncateUrl(task.targetUrl, 32)) + '</p>' +
+              '</div>' +
+            '</div>' +
+
+            /* Three-dot action button */
+            '<div class="relative shrink-0 ml-2">' +
+              '<button onclick="toggleActionMenu(\'' + task.id + '\', event)" class="w-7 h-7 rounded-md flex items-center justify-center hover:bg-muted transition-colors">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>' +
+              '</button>' +
+              '<div id="menu-' + task.id + '" class="action-menu bg-card rounded-lg border border-border shadow-lg overflow-hidden">' +
+                '<button onclick="viewTaskDetail(\'' + task.id + '\')" class="w-full text-left px-3 py-2 text-xs text-foreground hover:bg-muted transition-colors whitespace-nowrap">查看详情</button>' +
+                '<button onclick="restartTask(\'' + task.id + '\')" class="w-full text-left px-3 py-2 text-xs text-foreground hover:bg-muted transition-colors whitespace-nowrap">重新运行</button>' +
+                '<button onclick="deleteTask(\'' + task.id + '\')" class="w-full text-left px-3 py-2 text-xs hover:bg-red-50 transition-colors whitespace-nowrap" style="color: #ef4444;">删除任务</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          /* Badges row */
+          '<div class="flex items-center gap-2 mb-3">' +
+            '<span class="text-xs px-2 py-0.5 rounded-md font-medium ' + badgeClass + '">' + statusLabel + '</span>' +
+            '<span class="text-xs px-2 py-0.5 rounded-md font-medium ' + typeClass + '">' + typeLabel + '</span>' +
+          '</div>' +
+
+          /* Footer: result count + time */
+          '<div class="flex items-center justify-between pt-2.5 border-t border-border">' +
+            '<div class="flex items-center gap-1.5 text-xs text-muted-foreground">' +
+              '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>' +
+              '已采集 ' + (resultCount > 0 ? resultCount + ' 条' : '0 条') +
+            '</div>' +
+            '<span class="text-xs text-muted-foreground">' + ago + '</span>' +
+          '</div>' +
+
+        '</div>';
+      }).join('');
+    }
+
+    // ========== Action Menu ==========
+
+    function toggleActionMenu(taskId, event) {
+      event.stopPropagation();
+
+      // Close any open menu
+      document.querySelectorAll('.action-menu.show').forEach(function(m) {
+        m.classList.remove('show');
+      });
+
+      var menu = document.getElementById('menu-' + taskId);
+      if (menu) {
+        menu.classList.toggle('show');
+        activeMenuId = taskId;
+      }
+    }
+
+    // Close menus when clicking elsewhere
+    document.addEventListener('click', function(e) {
+      if (activeMenuId && !e.target.closest('.action-menu') && !e.target.closest('[onclick*="toggleActionMenu"]')) {
+        document.querySelectorAll('.action-menu.show').forEach(function(m) {
+          m.classList.remove('show');
+        });
+        activeMenuId = null;
+      }
+    });
+
+    // ========== Task Actions ==========
+
+    function viewTaskDetail(taskId) {
+      document.querySelectorAll('.action-menu.show').forEach(function(m) { m.classList.remove('show'); });
+      activeMenuId = null;
+      alert('查看任务详情: ' + taskId);
+    }
+
+    function restartTask(taskId) {
+      document.querySelectorAll('.action-menu.show').forEach(function(m) { m.classList.remove('show'); });
+      activeMenuId = null;
+
+      fetch(API_BASE + '/crawler/' + taskId + '/restart', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data.success) {
+            loadCrawlerTasks();
+          } else {
+            alert('重新运行失败: ' + (data.message || '未知错误'));
+          }
+        })
+        .catch(function(err) {
+          alert('请求失败: ' + err.message);
+        });
+    }
+
+    function deleteTask(taskId) {
+      document.querySelectorAll('.action-menu.show').forEach(function(m) { m.classList.remove('show'); });
+      activeMenuId = null;
+
+      if (!confirm('确定要删除这个采集任务吗？')) return;
+
+      fetch(API_BASE + '/crawler/' + taskId, { method: 'DELETE' })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (data.success) {
+            loadCrawlerTasks();
+          } else {
+            alert('删除失败: ' + (data.message || '未知错误'));
+          }
+        })
+        .catch(function(err) {
+          alert('请求失败: ' + err.message);
+        });
+    }
+
+    // ========== New Task Modal ==========
+
+    function openNewTaskModal() {
+      document.getElementById('new-task-modal').classList.remove('hidden');
+    }
+
+    function closeNewTaskModal() {
+      document.getElementById('new-task-modal').classList.add('hidden');
+    }
+
+    function submitNewTask() {
+      var name = document.getElementById('new-task-name').value.trim();
+      var url = document.getElementById('new-task-url').value.trim();
+      var type = document.getElementById('new-task-type').value;
+
+      if (!name) { alert('请输入任务名称'); return; }
+      if (!url) { alert('请输入目标URL'); return; }
+
+      var payload = {
+        name: name,
+        targetUrl: url,
+        taskType: type,
+        config: {}
+      };
+
+      fetch(API_BASE + '/crawler', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          closeNewTaskModal();
+          if (data.success) {
+            document.getElementById('new-task-name').value = '';
+            document.getElementById('new-task-url').value = '';
+            document.getElementById('new-task-type').value = 'generic';
+            loadCrawlerTasks();
+          } else {
+            alert('创建失败: ' + (data.message || '未知错误'));
+          }
+        })
+        .catch(function(err) {
+          alert('请求失败: ' + err.message);
+        });
+    }
+
+    // ========== Load Data from API ==========
+
+    async function loadCrawlerTasks() {
+      var skeleton = document.getElementById('loading-skeleton');
+      var taskList = document.getElementById('task-list');
+      var emptyState = document.getElementById('empty-state');
+      var errorState = document.getElementById('error-state');
+
+      // Reset to loading state
+      skeleton.classList.remove('hidden');
+      taskList.innerHTML = '';
+      emptyState.classList.add('hidden');
+      errorState.classList.add('hidden');
+
+      // Build query params
+      var params = 'limit=20';
+      if (currentFilter !== 'all') {
+        params += '&status=' + encodeURIComponent(currentFilter);
+      }
+
+      try {
+        var response = await fetch(API_BASE + '/crawler?' + params, {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' }
+        });
+
+        if (!response.ok) {
+          throw new Error('服务器返回错误: ' + response.status);
+        }
+
+        var result = await response.json();
+
+        if (!result.success) {
+          throw new Error(result.message || '数据加载失败');
+        }
+
+        var tasks = (result.data && result.data.tasks) || [];
+
+        // Always load ALL tasks (no filter) for stats, then filter displayed cards
+        var statsTasks = tasks;
+
+        // If we are not showing "all", also fetch all tasks for stats
+        if (currentFilter !== 'all') {
+          try {
+            var allRes = await fetch(API_BASE + '/crawler?limit=20', {
+              method: 'GET',
+              headers: { 'Accept': 'application/json' }
+            });
+            if (allRes.ok) {
+              var allResult = await allRes.json();
+              if (allResult.success && allResult.data && allResult.data.tasks) {
+                statsTasks = allResult.data.tasks;
+              }
+            }
+          } catch (e) {
+            // Use current tasks for stats if all-fetch fails
+          }
+        }
+
+        updateStats(statsTasks);
+        renderTasks(tasks);
+
+      } catch (err) {
+        console.error('Crawler tasks load error:', err);
+
+        // Show error state
+        skeleton.classList.add('hidden');
+        taskList.innerHTML = '';
+        emptyState.classList.add('hidden');
+        errorState.classList.remove('hidden');
+
+        var errorMsg = err.message;
+        if (errorMsg.includes('Failed to fetch') || errorMsg.includes('NetworkError') || errorMsg.includes('fetch failed')) {
+          errorMsg = '无法连接到服务器，请检查网络后重试';
+        }
+        document.getElementById('error-message').textContent = errorMsg;
+
+        // Reset stats
+        document.getElementById('stat-total').innerHTML = '<span class="text-muted-foreground">--</span>';
+        document.getElementById('stat-running').innerHTML = '<span class="text-muted-foreground">--</span>';
+        document.getElementById('stat-completed').innerHTML = '<span class="text-muted-foreground">--</span>';
+        document.getElementById('stat-failed').innerHTML = '<span class="text-muted-foreground">--</span>';
+      }
+    }
+
+    // ========== Initial Load ==========
+    loadCrawlerTasks();
+
+    // Auto-refresh every 30 seconds for running tasks
+    setInterval(function() {
+      if (currentFilter === 'all' || currentFilter === 'running') {
+        loadCrawlerTasks();
+      }
+    }, 30000);
+  </script>
+
+    <style>
+    /* Skeleton loading animation */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s ease-in-out infinite;
+      border-radius: 6px;
+    }
+    .skeleton-card { height: 140px; margin-bottom: 10px; }
+
+    /* Spinner animation for running status */
+    @keyframes spin-slow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .spinner-icon {
+      animation: spin-slow 1.2s linear infinite;
+    }
+
+    /* Refresh spin */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { animation: spin 1s linear infinite; }
+
+    /* Pulse for FAB */
+    @keyframes pulse-ring {
+      0% { transform: scale(1); opacity: 0.4; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+    .fab-pulse::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: #2563eb;
+      animation: pulse-ring 2s ease-out infinite;
+    }
+
+    /* Tab active indicator transition */
+    .tab-item {
+      position: relative;
+      transition: color 0.2s ease;
+    }
+    .tab-item.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 20px;
+      height: 3px;
+      background: #2563eb;
+      border-radius: 2px;
+    }
+
+    /* Scrollbar hiding */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Action menu */
+    .action-menu {
+      display: none;
+      position: absolute;
+      right: 12px;
+      top: 100%;
+      z-index: 50;
+      min-width: 120px;
+    }
+    .action-menu.show { display: block; }
+
+    /* Status badge colors */
+    .badge-running { background: #eff6ff; color: #2563eb; }
+    .badge-completed { background: #ecfdf5; color: #059669; }
+    .badge-failed { background: #fef2f2; color: #ef4444; }
+    .badge-pending { background: #f8fafc; color: #94a3b8; }
+
+    /* Task type badge */
+    .type-product { background: #fef3c7; color: #92400e; }
+    .type-article { background: #dbeafe; color: #1e40af; }
+    .type-social { background: #fce7f3; color: #9d174d; }
+    .type-api { background: #e0e7ff; color: #3730a3; }
+    .type-generic { background: #f1f5f9; color: #475569; }
+  </style>
+</body>
+</html>

@@ -1,0 +1,11 @@
+
+# 冒烟测试账号凭据
+tests/e2e/smoke/credentials.json
+
+# 运行时数据（可能包含明文密钥 / 账户数据）
+data/*.json
+data/*.json.*
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/*.db.*

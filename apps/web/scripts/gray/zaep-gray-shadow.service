@@ -1,0 +1,12 @@
+[Unit]
+Description=ZAEP 灰度影子双跑（驱动 /api/gray/shadow 与 /api/gray/metrics）
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/zaep/gray.env
+WorkingDirectory=/opt/zaep/apps/web
+ExecStart=/usr/bin/node scripts/gray-shadow-runner.mjs
+# 失败即非零退出，交给 systemd 记录并触发 OnFailure 告警
+TimeoutStartSec=300
