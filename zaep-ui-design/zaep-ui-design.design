@@ -1,0 +1,77 @@
+{
+  "data": [
+    {
+      "id": "page-dashboard",
+      "title": "仪表盘首页",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1782414200000,
+      "canvasData": {
+        "x": 620,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/dashboard.html",
+        "interactions": [
+          {
+            "domId": "nav-agent-console",
+            "targetPageId": "page-agent-console",
+            "transitionLabel": "navigate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-agent-console",
+      "title": "AI智能体控制台",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1782414200000,
+      "canvasData": {
+        "x": 1240,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/agent-console.html",
+        "interactions": [
+          {
+            "domId": "back-to-dashboard",
+            "targetPageId": "page-dashboard",
+            "hideEdge": true,
+            "transitionLabel": "返回"
+          }
+        ]
+      }
+    },
+    {
+      "id": "page-login",
+      "title": "登录页",
+      "type": "page",
+      "version": 1,
+      "createdAt": 1782414200000,
+      "canvasData": {
+        "x": 0,
+        "y": 0,
+        "group": 0
+      },
+      "devMetadata": {
+        "htmlSrc": "pages/login.html",
+        "interactions": [
+          {
+            "domId": "login-submit",
+            "targetPageId": "page-dashboard",
+            "transitionLabel": "login-success"
+          }
+        ]
+      }
+    }
+  ],
+  "config": {
+    "autoLayout": true,
+    "deviceType": "desktop",
+    "projectName": "智元AI中台 UI 设计",
+    "designLibrary": null
+  }
+}

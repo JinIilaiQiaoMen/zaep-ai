@@ -1,0 +1,753 @@
+{
+  "summary": {
+    "total": 92,
+    "passed": 92,
+    "failed": 0,
+    "elapsedSec": "120.7",
+    "base": "http://127.0.0.1:5002",
+    "ts": "2026-07-11T13:24:08.384Z"
+  },
+  "results": [
+    {
+      "route": "/login",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[鉴权] 重定向至登录(鉴权拦截，符合预期)"
+    },
+    {
+      "route": "/auth/signin",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[鉴权] 重定向至登录(鉴权拦截，符合预期)"
+    },
+    {
+      "route": "/onboarding",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[鉴权] 正常渲染"
+    },
+    {
+      "route": "/",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[总览] 正常渲染"
+    },
+    {
+      "route": "/dashboard",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[总览] 正常渲染"
+    },
+    {
+      "route": "/status",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[总览] 正常渲染"
+    },
+    {
+      "route": "/self-check",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[总览] 正常渲染"
+    },
+    {
+      "route": "/agent-console/agents",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[智能体] 正常渲染"
+    },
+    {
+      "route": "/agent-console/chat",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[智能体] 正常渲染"
+    },
+    {
+      "route": "/agent-console/collaboration",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[智能体] 正常渲染"
+    },
+    {
+      "route": "/agent-console/knowledge",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[知识库] 正常渲染"
+    },
+    {
+      "route": "/agent-console/tasks",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[智能体] 正常渲染"
+    },
+    {
+      "route": "/agent-console/workflows",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工作流] 正常渲染"
+    },
+    {
+      "route": "/agent-console/workflow-studio",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工作流] 正常渲染"
+    },
+    {
+      "route": "/agent-console/knowledge",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[知识库] 正常渲染"
+    },
+    {
+      "route": "/agent-console/knowledge",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[知识库] 正常渲染"
+    },
+    {
+      "route": "/ai-hub/usage",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[AI Hub] 正常渲染"
+    },
+    {
+      "route": "/ai-hub/models",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[AI Hub] 正常渲染"
+    },
+    {
+      "route": "/ai-hub/routing",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[AI Hub] 正常渲染"
+    },
+    {
+      "route": "/ai-hub/usage",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[AI Hub] 正常渲染"
+    },
+    {
+      "route": "/ai-hub/cost",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[AI Hub] 正常渲染"
+    },
+    {
+      "route": "/ai-hub/datasources",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[AI Hub] 正常渲染"
+    },
+    {
+      "route": "/data/batch",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[数据] 正常渲染"
+    },
+    {
+      "route": "/data/batch",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[数据] 正常渲染"
+    },
+    {
+      "route": "/data/crawler",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[数据] 正常渲染"
+    },
+    {
+      "route": "/data/extract",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[数据] 正常渲染"
+    },
+    {
+      "route": "/enterprise/performance",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[企业HR] 正常渲染"
+    },
+    {
+      "route": "/enterprise/organization",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[企业HR] 正常渲染"
+    },
+    {
+      "route": "/enterprise/attendance",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[企业HR] 正常渲染"
+    },
+    {
+      "route": "/enterprise/performance",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[企业HR] 正常渲染"
+    },
+    {
+      "route": "/enterprise/recruitment",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[企业HR] 正常渲染"
+    },
+    {
+      "route": "/enterprise/salary",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[企业HR] 正常渲染"
+    },
+    {
+      "route": "/enterprise/assets",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[企业HR] 正常渲染"
+    },
+    {
+      "route": "/marketing/cross-border",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[营销] 正常渲染"
+    },
+    {
+      "route": "/marketing/analytics",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[营销] 正常渲染"
+    },
+    {
+      "route": "/marketing/cross-border",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[营销] 正常渲染"
+    },
+    {
+      "route": "/marketing/emails",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[营销] 正常渲染"
+    },
+    {
+      "route": "/marketing/publish",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[营销] 正常渲染"
+    },
+    {
+      "route": "/marketing/supply-chain",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[营销] 正常渲染"
+    },
+    {
+      "route": "/openclaw-controller",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[OpenClaw] 正常渲染"
+    },
+    {
+      "route": "/openclaw-diagnose",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[OpenClaw] 正常渲染"
+    },
+    {
+      "route": "/openclaw-integration",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[OpenClaw] 正常渲染"
+    },
+    {
+      "route": "/openclaw-supervisor",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[OpenClaw] 正常渲染"
+    },
+    {
+      "route": "/monitoring",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[运维] 正常渲染"
+    },
+    {
+      "route": "/system-monitor",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[运维] 正常渲染"
+    },
+    {
+      "route": "/support/monitoring",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[支持] 正常渲染"
+    },
+    {
+      "route": "/support/accounts",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[支持] 正常渲染"
+    },
+    {
+      "route": "/support/compliance",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[支持] 正常渲染"
+    },
+    {
+      "route": "/support/governance",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[支持] 正常渲染"
+    },
+    {
+      "route": "/support/knowledge",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[支持] 正常渲染"
+    },
+    {
+      "route": "/support/monitoring",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[支持] 正常渲染"
+    },
+    {
+      "route": "/support/pricing",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[支持] 正常渲染"
+    },
+    {
+      "route": "/support/subscription",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[支持] 正常渲染"
+    },
+    {
+      "route": "/support/pricing",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[支持] 正常渲染"
+    },
+    {
+      "route": "/trade/dashboard",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/customers",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/orders",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/products",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/suppliers",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/companies",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/leads",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/dashboard",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/global-dashboard",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/due-diligence",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/supply-chain",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/trade/batch-search",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[外贸] 正常渲染"
+    },
+    {
+      "route": "/api-configs",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工具] 正常渲染"
+    },
+    {
+      "route": "/api-monitor",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工具] 正常渲染"
+    },
+    {
+      "route": "/api-test",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工具] 正常渲染"
+    },
+    {
+      "route": "/help",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工具] 正常渲染"
+    },
+    {
+      "route": "/privacy",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工具] 正常渲染"
+    },
+    {
+      "route": "/terms",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工具] 正常渲染"
+    },
+    {
+      "route": "/router-test",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工具] 正常渲染"
+    },
+    {
+      "route": "/auto-save-test",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工具] 正常渲染"
+    },
+    {
+      "route": "/repair-loop-test",
+      "kind": "page",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[工具] 正常渲染"
+    },
+    {
+      "route": "/api/auth",
+      "kind": "api",
+      "status": 401,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 401"
+    },
+    {
+      "route": "/api/agents",
+      "kind": "api",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 200"
+    },
+    {
+      "route": "/api/chat",
+      "kind": "api",
+      "status": 405,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 405"
+    },
+    {
+      "route": "/api/knowledge",
+      "kind": "api",
+      "status": 400,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 400"
+    },
+    {
+      "route": "/api/knowledge-bases",
+      "kind": "api",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 200"
+    },
+    {
+      "route": "/api/workflows",
+      "kind": "api",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 200"
+    },
+    {
+      "route": "/api/workflow-executions",
+      "kind": "api",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 200"
+    },
+    {
+      "route": "/api/tasks",
+      "kind": "api",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 200"
+    },
+    {
+      "route": "/api/collaboration",
+      "kind": "api",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 200"
+    },
+    {
+      "route": "/api/trade",
+      "kind": "api",
+      "status": 404,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 404"
+    },
+    {
+      "route": "/api/trade-data",
+      "kind": "api",
+      "status": 404,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 404"
+    },
+    {
+      "route": "/api/customers",
+      "kind": "api",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "[API] API 状态 200"
+    },
+    {
+      "route": "/login",
+      "kind": "deep",
+      "name": "登录页渲染",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "鉴权拦截(符合预期)"
+    },
+    {
+      "route": "/agent-console/chat",
+      "kind": "deep",
+      "name": "对话输入区",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "元素可见"
+    },
+    {
+      "route": "/agent-console/knowledge",
+      "kind": "deep",
+      "name": "知识库列表",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "元素可见"
+    },
+    {
+      "route": "/trade/customers",
+      "kind": "deep",
+      "name": "外贸客户列表",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "元素可见"
+    },
+    {
+      "route": "/agent-console/workflows",
+      "kind": "deep",
+      "name": "工作流列表",
+      "status": 200,
+      "ok": true,
+      "errors": [],
+      "note": "元素可见"
+    }
+  ]
+}

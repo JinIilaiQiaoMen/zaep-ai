@@ -1,0 +1,144 @@
+{
+  "project": {
+    "name": "智元AI中台 UI 设计",
+    "operation": "create",
+    "operatingMode": "free-explore",
+    "deviceType": "desktop",
+    "designRead": "enterprise AI dashboard / tech-savvy executives / deep dark premium tech / high density / avoid generic blue-purple neon",
+    "designDials": {
+      "layoutVariance": 2,
+      "motionIntensity": 2,
+      "visualDensity": 4
+    },
+    "styleDefinitionBrief": "Deep dark premium dashboard with indigo-cyan accent gradients, glassmorphism cards, clean data density for enterprise AI platform.",
+    "styleContinuityAnchors": {
+      "colorSystem": "dark bg #0a0b14 with indigo #6366f1 primary + cyan #22d3ee accent",
+      "surfaceTreatment": "layered dark surfaces with subtle border, glassmorphism on elevated panels",
+      "typographySystem": "Inter + Noto Sans SC sans-serif stack, tight headings, relaxed body",
+      "ctaTreatment": "indigo gradient buttons with subtle glow"
+    },
+    "generationTree": {
+      "root": {
+        "nodeId": "gen-project-shell",
+        "kind": "project-shell",
+        "pageIds": ["page-dashboard", "page-agent-console", "page-login"],
+        "output": "partials/project-shell.html",
+        "status": "planned",
+        "children": [
+          {
+            "nodeId": "gen-page-dashboard",
+            "kind": "page-leaf",
+            "pageIds": ["page-dashboard"],
+            "output": "pages/dashboard.html",
+            "status": "planned",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-agent-console",
+            "kind": "page-leaf",
+            "pageIds": ["page-agent-console"],
+            "output": "pages/agent-console.html",
+            "status": "planned",
+            "children": []
+          },
+          {
+            "nodeId": "gen-page-login",
+            "kind": "page-leaf",
+            "pageIds": ["page-login"],
+            "output": "pages/login.html",
+            "status": "planned",
+            "children": []
+          }
+        ]
+      }
+    }
+  },
+  "designSource": {
+    "operatingMode": "free-explore",
+    "styleConstraints": {
+      "radiusMax": 16,
+      "staticShadowAlphaMax": 0.05
+    }
+  },
+  "pages": [
+    {
+      "nodeId": "page-dashboard",
+      "title": "仪表盘首页",
+      "htmlSrc": "pages/dashboard.html",
+      "pageIndex": 1,
+      "pageType": "information-dense",
+      "requirements": "Enterprise AI dashboard homepage with sidebar navigation, stats cards, module grid, recent activity, system status panel. Dark theme with indigo-cyan accents, glassmorphism surfaces.",
+      "visualNorthStar": "Dark premium command center feel - data-rich but visually breathable, glowing accent indicators for live status",
+      "compositionPattern": "sidebar + header + main content grid, asymmetric with heavier left sidebar",
+      "continuityAnchors": {
+        "sidebarNav": "dark layered sidebar with indigo active indicator",
+        "headerBar": "glassmorphism header with search, notifications, user avatar",
+        "cardStyle": "border + dark surface, no heavy shadow, subtle hover glow",
+        "accentGlow": "indigo-cyan gradient for active elements and CTAs"
+      },
+      "soulElement": "Stats cards use subtle gradient borders that glow on hover, creating a living data feel. Welcome banner has an animated gradient mesh background.",
+      "imagePlan": [],
+      "chartsRequired": false
+    },
+    {
+      "nodeId": "page-agent-console",
+      "title": "AI智能体控制台",
+      "htmlSrc": "pages/agent-console.html",
+      "pageIndex": 2,
+      "pageType": "information-dense",
+      "requirements": "AI agent chat console with split layout: left agent sidebar list, center chat area with message bubbles, right context/tool panel. Streaming-style message display, agent avatars with status indicators.",
+      "visualNorthStar": "Premium AI chat interface - dark surfaces with neon accent message bubbles, typing indicator with pulse animation",
+      "compositionPattern": "three-column split: agent list | chat messages | context panel",
+      "continuityAnchors": {
+        "sidebarNav": "dark layered sidebar with indigo active indicator",
+        "headerBar": "glassmorphism header with search, notifications, user avatar",
+        "cardStyle": "border + dark surface, no heavy shadow, subtle hover glow",
+        "accentGlow": "indigo-cyan gradient for active elements and CTAs"
+      },
+      "soulElement": "User messages have a subtle cyan glow, AI responses have indigo gradient borders. Agent avatars pulse when thinking. The typing indicator uses animated dots with a gradient trail.",
+      "imagePlan": [],
+      "chartsRequired": false
+    },
+    {
+      "nodeId": "page-login",
+      "title": "登录页",
+      "htmlSrc": "pages/login.html",
+      "pageIndex": 3,
+      "pageType": "showcase",
+      "requirements": "Fullscreen login page with split layout: left side features abstract gradient mesh visual with brand identity, right side has login form with email/password fields, social login buttons. Dark premium feel.",
+      "visualNorthStar": "Premium SaaS login - asymmetric split with an artistic gradient mesh left panel, clean form on dark surface right panel",
+      "compositionPattern": "asymmetric 60/40 split: brand visual left, form right",
+      "continuityAnchors": {
+        "cardStyle": "border + dark surface, no heavy shadow, subtle hover glow",
+        "accentGlow": "indigo-cyan gradient for primary CTA button",
+        "inputStyle": "dark input fields with subtle border, glow on focus"
+      },
+      "soulElement": "Left panel features an animated gradient mesh that subtly shifts colors. The brand logo area has a soft indigo glow. Form inputs have a gradient border animation on focus.",
+      "imagePlan": [],
+      "chartsRequired": false
+    }
+  ],
+  "assets": [],
+  "wiringPlan": [
+    {
+      "sourcePageId": "page-login",
+      "targetPageId": "page-dashboard",
+      "domId": "login-submit",
+      "label": "login-success"
+    },
+    {
+      "sourcePageId": "page-dashboard",
+      "targetPageId": "page-agent-console",
+      "domId": "nav-agent-console",
+      "label": "navigate"
+    }
+  ],
+  "hiddenInteractionPlan": [
+    {
+      "sourcePageId": "page-agent-console",
+      "targetPageId": "page-dashboard",
+      "domId": "back-to-dashboard",
+      "hideEdge": true
+    }
+  ]
+}

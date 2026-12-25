@@ -1,0 +1,83 @@
+src/app/api/tasks/route.ts(14,40): error TS2339: Property 'cleanupStuckTasks' does not exist on type '{ getTasks: () => Promise<{ id: string; createdAt: Date; updatedAt: Date | null; description: string; createdBy: string; title: string; assignedAgentId: string | null; status: string; priority: string; metadata: unknown; completedAt: Date | null; }[]>; ... 8 more ...; getAll: (opts?: any) => Promise<...>; }'.
+src/app/api/tasks/route.ts(26,33): error TS2551: Property 'getTaskStats' does not exist on type '{ getTasks: () => Promise<{ id: string; createdAt: Date; updatedAt: Date | null; description: string; createdBy: string; title: string; assignedAgentId: string | null; status: string; priority: string; metadata: unknown; completedAt: Date | null; }[]>; ... 8 more ...; getAll: (opts?: any) => Promise<...>; }'. Did you mean 'getTasks'?
+src/app/api/trade/supply-chain/route.ts(334,28): error TS2339: Property 'category' does not exist on type 'TradeSupplier'.
+src/app/api/trade/supply-chain/route.ts(337,28): error TS2339: Property 'avgLeadTime' does not exist on type 'TradeSupplier'.
+src/app/api/trade/supply-chain/route.ts(338,30): error TS2339: Property 'fulfillmentRate' does not exist on type 'TradeSupplier'.
+src/app/api/trade/supply-chain/route.ts(533,90): error TS2339: Property 'fulfillmentRate' does not exist on type 'TradeSupplier'.
+src/app/api/trade/supply-chain/route.ts(551,23): error TS2552: Cannot find name 'products'. Did you mean 'product'?
+src/app/api/workflows/import/route.ts(138,50): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'string | undefined'.
+src/app/api/workflows/import/route.ts(144,64): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'string | undefined'.
+src/app/api/workflows/import/route.ts(149,64): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'string | undefined'.
+src/app/api/xiaohongshu/auto-reply/route.ts(151,19): error TS2741: Property 'userId' is missing in type '{ id: any; commentId: any; noteId: any; noteTitle: any; commentContent: any; userName: any; isRead: false; isReplied: false; commentTime: string; }' but required in type 'CommentNotification'.
+src/app/api/xiaohongshu/auto-reply/route.ts(172,19): error TS2741: Property 'userId' is missing in type '{ id: any; commentId: any; noteId: any; noteTitle: any; commentContent: any; userName: any; isRead: false; isReplied: false; commentTime: string; }' but required in type 'CommentNotification'.
+src/app/api/xiaohongshu/auto-reply/route.ts(193,17): error TS2741: Property 'userId' is missing in type '{ id: any; commentId: any; noteId: any; noteTitle: any; commentContent: any; userName: any; isRead: false; isReplied: false; commentTime: string; }' but required in type 'CommentNotification'.
+src/components/chat/SafeMarkdown.tsx(45,27): error TS2322: Type '(options?: void | Options | undefined) => void | Transformer<Root, Root>' is not assignable to type 'Pluggable'.
+src/lib/db-client.ts(685,22): error TS18046: 'cols' is of type 'unknown'.
+src/lib/db-client.ts(797,22): error TS18046: 'cols' is of type 'unknown'.
+src/lib/music/chinese-instruments.ts(201,5): error TS2739: Type '{ GQ: { accompaniment: "DZ"[]; arrangement: string; }; ER: { accompaniment: "GQ"[]; arrangement: string; }; DZ: { accompaniment: "GQ"[]; arrangement: string; }; }' is missing the following properties from type 'Record<ChineseInstrumentCode, { accompaniment: ChineseInstrumentCode[]; arrangement: string; }>': PP, GQIN, XUN, BZ
+src/lib/music/chinese-instruments.ts(206,5): error TS2739: Type '{ GQ: { accompaniment: ("ER" | "BZ")[]; arrangement: string; }; BZ: { accompaniment: ("GQ" | "DZ")[]; arrangement: string; }; }' is missing the following properties from type 'Record<ChineseInstrumentCode, { accompaniment: ChineseInstrumentCode[]; arrangement: string; }>': ER, DZ, PP, GQIN, XUN
+src/lib/music/chinese-instruments.ts(210,5): error TS2739: Type '{ DZ: { accompaniment: ("ER" | "PP")[]; arrangement: string; }; ER: { accompaniment: "DZ"[]; arrangement: string; }; }' is missing the following properties from type 'Record<ChineseInstrumentCode, { accompaniment: ChineseInstrumentCode[]; arrangement: string; }>': GQ, PP, GQIN, XUN, BZ
+src/lib/music/chinese-instruments.ts(214,5): error TS2739: Type '{ GQIN: { accompaniment: "XUN"[]; arrangement: string; }; XUN: { accompaniment: "GQIN"[]; arrangement: string; }; GQ: { accompaniment: never[]; arrangement: string; }; }' is missing the following properties from type 'Record<ChineseInstrumentCode, { accompaniment: ChineseInstrumentCode[]; arrangement: string; }>': ER, DZ, PP, BZ
+src/lib/music/chinese-instruments.ts(219,5): error TS2739: Type '{ PP: { accompaniment: ("GQ" | "DZ")[]; arrangement: string; }; DZ: { accompaniment: "PP"[]; arrangement: string; }; }' is missing the following properties from type 'Record<ChineseInstrumentCode, { accompaniment: ChineseInstrumentCode[]; arrangement: string; }>': GQ, ER, GQIN, XUN, BZ
+src/lib/music/chinese-instruments.ts(223,5): error TS2739: Type '{ ER: { accompaniment: "XUN"[]; arrangement: string; }; XUN: { accompaniment: "ER"[]; arrangement: string; }; }' is missing the following properties from type 'Record<ChineseInstrumentCode, { accompaniment: ChineseInstrumentCode[]; arrangement: string; }>': GQ, DZ, PP, GQIN, BZ
+src/lib/music/chinese-instruments.ts(242,9): error TS2740: Type '{}' is missing the following properties from type 'Record<ChineseInstrumentCode, number>': GQ, ER, DZ, PP, and 3 more.
+src/lib/music/genre-presets.ts(109,42): error TS2322: Type '"arch"' is not assignable to type '"linear" | "exponential" | "s_shape" | "wave"'.
+src/lib/music/genre-presets.ts(124,41): error TS2322: Type '"arch"' is not assignable to type '"linear" | "exponential" | "s_shape" | "wave"'.
+src/lib/music/genre-presets.ts(212,42): error TS2322: Type '"arch"' is not assignable to type '"linear" | "exponential" | "s_shape" | "wave"'.
+src/lib/music/genre-presets.ts(227,41): error TS2322: Type '"arch"' is not assignable to type '"linear" | "exponential" | "s_shape" | "wave"'.
+src/lib/music/genre-presets.ts(330,42): error TS2322: Type '"arch"' is not assignable to type '"linear" | "exponential" | "s_shape" | "wave"'.
+src/lib/music/genre-presets.ts(433,42): error TS2322: Type '"arch"' is not assignable to type '"linear" | "exponential" | "s_shape" | "wave"'.
+src/lib/music/genre-presets.ts(521,42): error TS2322: Type '"arch"' is not assignable to type '"linear" | "exponential" | "s_shape" | "wave"'.
+src/lib/music/genre-presets.ts(536,43): error TS2322: Type '"arch"' is not assignable to type '"linear" | "exponential" | "s_shape" | "wave"'.
+src/lib/music/song-generator.test.ts(20,17): error TS2339: Property 'title' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(21,17): error TS2339: Property 'sections' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(22,17): error TS2339: Property 'totalBars' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(23,17): error TS2339: Property 'totalDuration' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(28,31): error TS2339: Property 'title' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(29,31): error TS2339: Property 'genre' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(30,31): error TS2339: Property 'mood' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(31,31): error TS2339: Property 'key' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(32,32): error TS2339: Property 'bpm' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(33,31): error TS2339: Property 'timeSignature' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(34,44): error TS2339: Property 'totalDuration' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(34,68): error TS2339: Property 'totalBars' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(38,10): error TS2339: Property 'form' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(38,24): error TS7006: Parameter 'section' implicitly has an 'any' type.
+src/lib/music/song-generator.test.ts(38,33): error TS7006: Parameter 'i' implicitly has an 'any' type.
+src/lib/music/song-generator.test.ts(44,22): error TS2339: Property 'tensionArcOverview' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(48,10): error TS2339: Property 'dynamicsSummary' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(48,47): error TS7006: Parameter 'line' implicitly has an 'any' type.
+src/lib/music/song-generator.test.ts(51,14): error TS2339: Property 'dynamicsSummary' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(52,35): error TS2339: Property 'dynamicsSummary' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(57,10): error TS2339: Property 'cadencePoints' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(57,44): error TS7006: Parameter 'line' implicitly has an 'any' type.
+src/lib/music/song-generator.test.ts(63,10): error TS2339: Property 'arrangementNotes' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(63,35): error TS7006: Parameter 'note' implicitly has an 'any' type.
+src/lib/music/song-generator.test.ts(69,41): error TS2345: Argument of type 'EnhancedSongResult' is not assignable to parameter of type 'CompleteSong'.
+src/lib/music/song-generator.test.ts(86,19): error TS2339: Property 'genre' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(87,19): error TS2339: Property 'sections' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(99,27): error TS2339: Property 'form' does not exist on type 'EnhancedSongResult'.
+src/lib/music/song-generator.test.ts(99,36): error TS7006: Parameter 's' implicitly has an 'any' type.
+src/lib/music/song-generator.test.ts(104,39): error TS7006: Parameter 'e' implicitly has an 'any' type.
+src/lib/music/song-generator.ts(231,23): error TS2554: Expected 3-4 arguments, but got 2.
+src/lib/music/song-generator.ts(255,26): error TS2339: Property 'targetBpm' does not exist on type 'TransferResult'.
+src/lib/music/song-generator.ts(255,58): error TS2339: Property 'targetBpm' does not exist on type 'TransferResult'.
+src/lib/music/song-generator.ts(288,42): error TS2339: Property 'chordProgression' does not exist on type 'TransferResult'.
+src/lib/music/song-generator.ts(289,41): error TS2339: Property 'chordProgression' does not exist on type 'TransferResult'.
+src/lib/music/song-generator.ts(289,62): error TS7006: Parameter 'c' implicitly has an 'any' type.
+src/lib/music/song-generator.ts(301,7): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+src/lib/music/song-generator.ts(313,7): error TS2322: Type 'number | undefined' is not assignable to type 'number'.
+src/lib/music/song-generator.ts(350,9): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+src/lib/music/song-generator.ts(440,54): error TS2339: Property 'quality' does not exist on type 'Chord'.
+src/lib/music/song-generator.ts(451,7): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+src/lib/music/song-generator.ts(624,20): error TS2339: Property 'rest' does not exist on type 'MelodyNote'.
+src/lib/music/song-generator.ts(672,23): error TS2339: Property 'bpm' does not exist on type 'ArrangedSection'.
+src/lib/music/style-analyzer.ts(478,16): error TS2339: Property 'bpmConfidence' does not exist on type '{ bpm: number; confidence: number; }'.
+src/lib/music/style-analyzer.ts(498,23): error TS2339: Property 'keyConfidence' does not exist on type '{ key: string; scale: ScaleType; confidence: number; }'.
+src/lib/music/style-transfer.ts(91,7): error TS2741: Property 'ballad' is missing in type '{ pop: { baseType: string; extensions: string[]; }; chinese: { baseType: string; extensions: string[]; }; electronic: { baseType: string; extensions: string[]; }; rock: { baseType: string; extensions: string[]; }; folk: { ...; }; rnb: { ...; }; hiphop: { ...; }; }' but required in type 'Record<MusicGenre, { baseType: string; extensions: string[]; }>'.
+src/lib/music/style-transfer.ts(101,7): error TS2741: Property 'ballad' is missing in type '{ pop: { swing: number; syncopation: number; density: number; }; chinese: { swing: number; syncopation: number; density: number; }; electronic: { swing: number; syncopation: number; density: number; }; rock: { ...; }; folk: { ...; }; rnb: { ...; }; hiphop: { ...; }; }' but required in type 'Record<MusicGenre, { swing: number; syncopation: number; density: number; }>'.
+src/lib/music/style-transfer.ts(116,7): error TS2322: Type '"major" | "minor"' is not assignable to type 'ScaleType'.
+src/lib/music/style-transfer.ts(123,16): error TS2322: Type 'StyleAnalysisResult | MusicGenre' is not assignable to type 'object'.
+src/lib/music/style-transfer.ts(136,5): error TS2322: Type '"major" | "minor"' is not assignable to type 'ScaleType'.
+src/lib/music/style-transfer.ts(227,58): error TS1117: An object literal cannot have multiple properties with the same name.
+src/lib/scheduler/task-scheduler.ts(116,43): error TS2353: Object literal may only specify known properties, and 'filters' does not exist in type '{ status?: string | undefined; type?: string | undefined; createdBy?: string | undefined; isTemplate?: boolean | undefined; search?: string | undefined; limit?: number | undefined; offset?: number | undefined; }'.

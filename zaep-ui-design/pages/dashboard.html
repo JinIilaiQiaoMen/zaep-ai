@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智元AI中台 - 工作台</title>
+    <style id="theme-vars">
+/* 智元企业AI中台 (ZAEP) - Brand Design Tokens */
+/* Deep tech dark dashboard aesthetic */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+
+:root {
+  /* ── Color: Background ── */
+  --color-bg-app: #0a0b14;
+  --color-bg-panel: #111225;
+  --color-bg-card: #161833;
+  --color-bg-elevated: #1e2147;
+  --color-bg-hover: rgba(255, 255, 255, 0.04);
+  --color-bg-active: rgba(255, 255, 255, 0.06);
+
+  /* ── Color: Primary (Indigo) ── */
+  --color-primary: #6366f1;
+  --color-primary-hover: #818cf8;
+  --color-primary-muted: rgba(99, 102, 241, 0.15);
+  --color-primary-subtle: rgba(99, 102, 241, 0.08);
+  --color-primary-foreground: #ffffff;
+
+  /* ── Color: Accent (Cyan) ── */
+  --color-accent: #22d3ee;
+  --color-accent-muted: rgba(34, 211, 238, 0.15);
+  --color-accent-subtle: rgba(34, 211, 238, 0.06);
+  --color-accent-foreground: #0a0b14;
+
+  /* ── Color: Text ── */
+  --color-text-primary: #f1f2f6;
+  --color-text-secondary: #a0a3b8;
+  --color-text-muted: #6b6f8a;
+  --color-text-tertiary: #4a4e6a;
+  --color-text-inverse: #0a0b14;
+
+  /* ── Color: Border ── */
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-subtle: rgba(255, 255, 255, 0.04);
+  --color-border-hover: rgba(255, 255, 255, 0.12);
+
+  /* ── Color: State ── */
+  --state-success: #34d399;
+  --state-success-muted: rgba(52, 211, 153, 0.15);
+  --state-warning: #fbbf24;
+  --state-warning-muted: rgba(251, 191, 36, 0.15);
+  --state-error: #f87171;
+  --state-error-muted: rgba(248, 113, 113, 0.15);
+  --state-info: #60a5fa;
+  --state-info-muted: rgba(96, 165, 250, 0.15);
+
+  /* ── Gradient ── */
+  --gradient-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a78bfa 100%);
+  --gradient-accent: linear-gradient(135deg, #6366f1 0%, #22d3ee 100%);
+  --gradient-glow: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+
+  /* ── Radius ── */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* ── Shadow ── */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-glow: 0 0 20px rgba(99, 102, 241, 0.15);
+
+  /* ── Typography ── */
+  --font-sans: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.25rem;
+  --text-3xl: 1.5rem;
+  --text-4xl: 2rem;
+
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.02em;
+
+  /* ── Spacing ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* ── Transition ── */
+  --transition-base: 200ms ease;
+  --transition-fast: 150ms ease;
+  --transition-slow: 300ms ease;
+
+  /* ── Alpha helpers ── */
+  --alpha-glow: 0.08;
+}
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-primary: var(--color-primary);
+    --color-primary-foreground: var(--color-primary-foreground);
+    --color-accent: var(--color-accent);
+    --color-accent-foreground: var(--color-accent-foreground);
+    --color-border: var(--color-border);
+  }
+  @layer base {
+    body { background: var(--color-background); color: var(--color-text-primary); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen antialiased" style="font-family: var(--font-sans);">
+    <main class="flex min-h-screen split-layout">
+
+      <!-- ======== LEFT PANEL: Brand Visual ======== -->
+      <section class="brand-panel gradient-mesh flex flex-col items-center justify-center relative overflow-hidden"
+               style="width: 60%; min-height: 100vh;">
+
+        <!-- Decorative overlay elements -->
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+          <div class="absolute top-[15%] left-[10%] w-64 h-64 rounded-full opacity-20"
+               style="background: radial-gradient(circle, rgba(99,102,241,0.4), transparent 70%);"></div>
+          <div class="absolute bottom-[20%] right-[15%] w-80 h-80 rounded-full opacity-15"
+               style="background: radial-gradient(circle, rgba(34,211,238,0.35), transparent 70%);"></div>
+          <div class="absolute top-[60%] left-[50%] w-48 h-48 rounded-full opacity-10"
+               style="background: radial-gradient(circle, rgba(139,92,246,0.4), transparent 70%);"></div>
+        </div>
+
+        <!-- Centered brand content -->
+        <div class="relative z-10 flex flex-col items-center text-center px-12 max-w-xl">
+
+          <!-- Brand Logo: "Z" in gradient circle -->
+          <div class="logo-glow flex items-center justify-center rounded-full mb-8"
+               style="width: 96px; height: 96px; background: linear-gradient(135deg, #6366f1 0%, #22d3ee 100%);">
+            <span class="text-white font-bold" style="font-size: 2.75rem; font-family: var(--font-display); line-height: 1;">Z</span>
+          </div>
+
+          <!-- Brand Name -->
+          <h1 class="text-white font-bold mb-4"
+              style="font-size: 2.5rem; font-family: var(--font-display); letter-spacing: -0.025em; line-height: 1.2;">
+            智元企业AI中台
+          </h1>
+
+          <!-- Tagline -->
+          <p class="text-white font-medium mb-12"
+             style="font-size: 1.125rem; opacity: 0.65; font-family: var(--font-sans);">
+            一站式AI智能化管理平台
+          </p>
+
+          <!-- Feature Highlights -->
+          <div class="flex items-center gap-10 mb-16">
+            <!-- Feature 1: 智能体引擎 -->
+            <div class="flex flex-col items-center gap-2">
+              <div class="flex items-center justify-center rounded-xl"
+                   style="width: 48px; height: 48px; background: rgba(99, 102, 241, 0.15);">
+                <i data-lucide="bot" class="w-5 h-5" style="color: #818cf8;"></i>
+              </div>
+              <span class="text-white text-sm" style="opacity: 0.75; font-family: var(--font-sans);">智能体引擎</span>
+            </div>
+            <!-- Feature 2: 企业知识库 -->
+            <div class="flex flex-col items-center gap-2">
+              <div class="flex items-center justify-center rounded-xl"
+                   style="width: 48px; height: 48px; background: rgba(34, 211, 238, 0.15);">
+                <i data-lucide="book-open" class="w-5 h-5" style="color: #22d3ee;"></i>
+              </div>
+              <span class="text-white text-sm" style="opacity: 0.75; font-family: var(--font-sans);">企业知识库</span>
+            </div>
+            <!-- Feature 3: 工作流自动化 -->
+            <div class="flex flex-col items-center gap-2">
+              <div class="flex items-center justify-center rounded-xl"
+                   style="width: 48px; height: 48px; background: rgba(139, 92, 246, 0.15);">
+                <i data-lucide="workflow" class="w-5 h-5" style="color: #a78bfa;"></i>
+              </div>
+              <span class="text-white text-sm" style="opacity: 0.75; font-family: var(--font-sans);">工作流自动化</span>
+            </div>
+          </div>
+
+          <!-- Bottom slogan -->
+          <p class="text-white italic"
+             style="font-size: 0.9375rem; opacity: 0.4; font-family: var(--font-sans); letter-spacing: 0.02em;">
+            "让AI成为企业核心竞争力"
+          </p>
+        </div>
+      </section>
+
+      <!-- ======== RIGHT PANEL: Login Form ======== -->
+      <section class="form-panel flex flex-col items-center justify-center"
+               style="width: 40%; min-height: 100vh; background: var(--color-bg-panel);">
+
+        <!-- Form Card -->
+        <div class="w-full max-w-md px-10 py-10 rounded-2xl"
+             style="background: var(--color-bg-card); border: 1px solid var(--color-border);">
+
+          <!-- Heading -->
+          <h2 class="text-white font-bold mb-2"
+              style="font-size: 1.75rem; font-family: var(--font-display); letter-spacing: -0.02em; line-height: 1.25;">
+            欢迎回来
+          </h2>
+          <p class="mb-8"
+             style="color: var(--color-text-secondary); font-size: 0.875rem; font-family: var(--font-sans);">
+            登录到智元AI中台
+          </p>
+
+          <!-- Email Field -->
+          <div class="mb-5">
+            <label class="block mb-2 font-medium"
+                   style="color: var(--color-text-primary); font-size: 0.8125rem; font-family: var(--font-sans);">
+              邮箱地址
+            </label>
+            <div class="input-gradient-border rounded-lg flex items-center px-4"
+                 style="background: var(--color-bg-elevated); height: 44px;">
+              <i data-lucide="mail" class="w-4 h-4 mr-3 flex-shrink-0" style="color: var(--color-text-tertiary);"></i>
+              <input type="email" placeholder="your@email.com"
+                     class="bg-transparent outline-none flex-1 text-sm"
+                     style="color: var(--color-text-primary); font-family: var(--font-sans);"
+                     autocomplete="email">
+            </div>
+          </div>
+
+          <!-- Password Field -->
+          <div class="mb-5">
+            <label class="block mb-2 font-medium"
+                   style="color: var(--color-text-primary); font-size: 0.8125rem; font-family: var(--font-sans);">
+              密码
+            </label>
+            <div class="input-gradient-border rounded-lg flex items-center px-4"
+                 style="background: var(--color-bg-elevated); height: 44px;">
+              <i data-lucide="lock" class="w-4 h-4 mr-3 flex-shrink-0" style="color: var(--color-text-tertiary);"></i>
+              <input type="password" placeholder="输入密码"
+                     class="bg-transparent outline-none flex-1 text-sm"
+                     style="color: var(--color-text-primary); font-family: var(--font-sans);"
+                     id="password-input"
+                     autocomplete="current-password">
+              <button type="button" onclick="togglePassword()" class="flex-shrink-0 ml-2 p-1 rounded cursor-pointer"
+                      style="background: transparent; border: none; color: var(--color-text-tertiary); transition: color 200ms ease;"
+                      onmouseenter="this.style.color='var(--color-text-secondary)'" onmouseleave="this.style.color='var(--color-text-tertiary)'"
+                      aria-label="显示/隐藏密码">
+                <i data-lucide="eye" class="w-4 h-4" id="eye-icon"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Remember Me + Forgot Password -->
+          <div class="flex items-center justify-between mb-7">
+            <label class="flex items-center gap-2 cursor-pointer" style="font-size: 0.8125rem; font-family: var(--font-sans);">
+              <input type="checkbox"
+                     class="rounded"
+                     style="accent-color: var(--color-primary); width: 16px; height: 16px;">
+              <span style="color: var(--color-text-secondary);">记住我</span>
+            </label>
+            <a href="#" class="font-medium"
+               style="color: var(--color-primary); font-size: 0.8125rem; font-family: var(--font-sans); transition: opacity 200ms ease;"
+               onmouseenter="this.style.opacity='0.75'" onmouseleave="this.style.opacity='1'">
+              忘记密码?
+            </a>
+          </div>
+
+          <!-- Login Button -->
+          <button data-dom-id="login-submit"
+                  class="btn-primary w-full rounded-lg font-semibold text-white flex items-center justify-center cursor-pointer"
+                  style="height: 46px; font-size: 0.9375rem; font-family: var(--font-sans); letter-spacing: 0.08em; border: none;">
+            登 录
+          </button>
+
+          <!-- Divider -->
+          <div class="flex items-center gap-4 my-7">
+            <div class="flex-1 h-px" style="background: var(--color-border);"></div>
+            <span style="color: var(--color-text-tertiary); font-size: 0.75rem; font-family: var(--font-sans); white-space: nowrap;">
+              或使用以下方式登录
+            </span>
+            <div class="flex-1 h-px" style="background: var(--color-border);"></div>
+          </div>
+
+          <!-- Social Login -->
+          <div class="flex gap-3">
+            <!-- GitHub -->
+            <button class="btn-social flex-1 rounded-lg flex items-center justify-center gap-2 cursor-pointer"
+                    style="height: 42px; background: var(--color-bg-elevated);">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--color-text-secondary);">
+                <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
+                <path d="M9 18c-4.51 2-5-2-7-2"/>
+              </svg>
+              <span style="color: var(--color-text-secondary); font-size: 0.8125rem; font-family: var(--font-sans);">GitHub</span>
+            </button>
+            <!-- Google -->
+            <button class="btn-social flex-1 rounded-lg flex items-center justify-center gap-2 cursor-pointer"
+                    style="height: 42px; background: var(--color-bg-elevated);">
+              <svg width="18" height="18" viewBox="0 0 24 24" style="color: var(--color-text-secondary);">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4"/>
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+              </svg>
+              <span style="color: var(--color-text-secondary); font-size: 0.8125rem; font-family: var(--font-sans);">Google</span>
+            </button>
+          </div>
+
+          <!-- Register Link -->
+          <p class="text-center mt-7" style="font-size: 0.8125rem; font-family: var(--font-sans);">
+            <span style="color: var(--color-text-tertiary);">还没有账号？</span>
+            <a href="#" class="font-semibold ml-1"
+               style="color: var(--color-primary); transition: opacity 200ms ease;"
+               onmouseenter="this.style.opacity='0.75'" onmouseleave="this.style.opacity='1'">
+              立即注册
+            </a>
+          </p>
+        </div>
+
+        <!-- Bottom copyright -->
+        <p class="mt-6" style="color: var(--color-text-tertiary); font-size: 0.6875rem; font-family: var(--font-sans); opacity: 0.5;">
+          &copy; 2025 智元科技 Z.ai - All rights reserved.
+        </p>
+      </section>
+
+    </main>
+
+    <script>
+      // Toggle password visibility
+      function togglePassword() {
+        const input = document.getElementById('password-input');
+        const icon = document.getElementById('eye-icon');
+        if (input.type === 'password') {
+          input.type = 'text';
+          icon.setAttribute('data-lucide', 'eye-off');
+        } else {
+          input.type = 'password';
+          icon.setAttribute('data-lucide', 'eye');
+        }
+        lucide.createIcons();
+      }
+
+      // Initialize Lucide icons
+      lucide.createIcons();
+    </script>
+
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+
+      /* ---------- Gradient Mesh Animation ---------- */
+      @keyframes meshShift {
+        0%   { background-position: 0% 0%; }
+        25%  { background-position: 100% 50%; }
+        50%  { background-position: 50% 100%; }
+        75%  { background-position: 0% 50%; }
+        100% { background-position: 0% 0%; }
+      }
+
+      .gradient-mesh {
+        background:
+          radial-gradient(ellipse at 20% 50%, rgba(99, 102, 241, 0.5) 0%, transparent 50%),
+          radial-gradient(ellipse at 80% 20%, rgba(139, 92, 246, 0.4) 0%, transparent 50%),
+          radial-gradient(ellipse at 60% 80%, rgba(34, 211, 238, 0.3) 0%, transparent 50%),
+          radial-gradient(ellipse at 10% 80%, rgba(99, 102, 241, 0.3) 0%, transparent 50%),
+          radial-gradient(ellipse at 90% 60%, rgba(139, 92, 246, 0.25) 0%, transparent 40%),
+          radial-gradient(ellipse at 50% 50%, rgba(30, 27, 75, 0.9) 0%, rgba(10, 11, 20, 1) 100%);
+        background-size: 200% 200%;
+        animation: meshShift 20s ease-in-out infinite;
+      }
+
+      /* ---------- Logo Glow Pulse ---------- */
+      @keyframes logoGlow {
+        0%, 100% { box-shadow: 0 0 30px rgba(99, 102, 241, 0.15), 0 0 60px rgba(34, 211, 238, 0.08); }
+        50%      { box-shadow: 0 0 45px rgba(99, 102, 241, 0.25), 0 0 80px rgba(34, 211, 238, 0.12); }
+      }
+
+      .logo-glow {
+        animation: logoGlow 3s ease-in-out infinite;
+      }
+
+      /* ---------- Gradient Focus Border ---------- */
+      @keyframes borderGlow {
+        0%   { background-position: 0% 50%; }
+        100% { background-position: 200% 50%; }
+      }
+
+      .input-gradient-border {
+        position: relative;
+        background: var(--color-bg-elevated);
+        border: 1px solid var(--color-border);
+        transition: border-color var(--transition-base), box-shadow var(--transition-base);
+      }
+
+      .input-gradient-border:focus-within {
+        border-color: transparent;
+        box-shadow: 0 0 0 1px var(--color-primary), 0 0 12px rgba(99, 102, 241, var(--alpha-glow));
+      }
+
+      /* ---------- Button Hover Glow ---------- */
+      .btn-primary {
+        background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        transition: box-shadow var(--transition-base), transform var(--transition-base);
+      }
+
+      .btn-primary:hover {
+        box-shadow: 0 0 24px rgba(99, 102, 241, var(--alpha-glow));
+        transform: translateY(-1px);
+      }
+
+      .btn-primary:active {
+        transform: translateY(0);
+      }
+
+      /* ---------- Social Button Hover ---------- */
+      .btn-social {
+        border: 1px solid var(--color-border);
+        transition: border-color var(--transition-base), background var(--transition-base);
+      }
+
+      .btn-social:hover {
+        border-color: var(--color-border-hover);
+        background: var(--color-bg-hover);
+      }
+
+      /* ---------- Responsive: Mobile / Tablet ---------- */
+      @media (max-width: 1024px) {
+        .split-layout {
+          flex-direction: column;
+        }
+        .brand-panel {
+          display: none;
+        }
+        .form-panel {
+          width: 100%;
+          min-height: 100vh;
+        }
+      }
+    </style>
+
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+
+      /* ── Dashboard Layout ── */
+      .app-layout {
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* ── Sidebar ── */
+      .sidebar {
+        width: var(--sidebar-width);
+        min-width: var(--sidebar-width);
+        background: var(--color-bg-panel);
+        border-right: 1px solid var(--color-border);
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        z-index: 10;
+      }
+      .sidebar::-webkit-scrollbar { width: 4px; }
+      .sidebar::-webkit-scrollbar-track { background: transparent; }
+      .sidebar::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 4px; }
+
+      .sidebar-logo {
+        padding: var(--space-5) var(--space-5);
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        border-bottom: 1px solid var(--color-border);
+      }
+      .logo-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-md);
+        background: var(--gradient-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: var(--text-lg);
+        color: #fff;
+        flex-shrink: 0;
+      }
+      .logo-text {
+        display: flex;
+        flex-direction: column;
+        line-height: var(--leading-tight);
+      }
+      .logo-text .brand {
+        font-family: var(--font-display);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--color-text-primary);
+        letter-spacing: var(--tracking-tight);
+      }
+      .logo-text .sub {
+        font-size: var(--text-xs);
+        color: var(--color-text-muted);
+        letter-spacing: var(--tracking-wide);
+      }
+
+      .nav-section {
+        padding: var(--space-3) var(--space-3) 0;
+      }
+      .nav-group-label {
+        font-size: var(--text-xs);
+        font-weight: 500;
+        color: var(--color-text-muted);
+        text-transform: uppercase;
+        letter-spacing: var(--tracking-wide);
+        padding: var(--space-2) var(--space-3);
+        margin-top: var(--space-2);
+      }
+      .nav-item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-2) var(--space-3);
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: background var(--transition-fast), color var(--transition-fast);
+        font-size: var(--text-sm);
+        color: var(--color-text-secondary);
+        text-decoration: none;
+        position: relative;
+      }
+      .nav-item:hover {
+        background: var(--color-bg-hover);
+        color: var(--color-text-primary);
+      }
+      .nav-item.active {
+        background: var(--color-primary-muted);
+        color: var(--color-primary);
+      }
+      .nav-item.active::before {
+        content: '';
+        position: absolute;
+        left: -12px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 3px;
+        height: 20px;
+        background: var(--color-primary);
+        border-radius: 0 3px 3px 0;
+      }
+      .nav-item svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+      .nav-item .chevron {
+        margin-left: auto;
+        width: 14px;
+        height: 14px;
+        opacity: 0.5;
+        transition: transform var(--transition-fast);
+      }
+      .nav-item.expanded .chevron {
+        transform: rotate(90deg);
+      }
+      .nav-children {
+        overflow: hidden;
+        max-height: 0;
+        transition: max-height var(--transition-slow);
+      }
+      .nav-children.open {
+        max-height: 200px;
+      }
+      .nav-child {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-1) var(--space-3) var(--space-1) calc(var(--space-3) + 24px);
+        font-size: var(--text-sm);
+        color: var(--color-text-muted);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+      }
+      .nav-child:hover {
+        color: var(--color-text-secondary);
+        background: var(--color-bg-hover);
+      }
+      .nav-child.active {
+        color: var(--color-primary);
+      }
+      .nav-child::before {
+        content: '';
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.6;
+      }
+
+      .sidebar-user {
+        margin-top: auto;
+        padding: var(--space-4) var(--space-5);
+        border-top: 1px solid var(--color-border);
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+      }
+      .user-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--gradient-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        color: #fff;
+        flex-shrink: 0;
+      }
+      .user-info {
+        display: flex;
+        flex-direction: column;
+      }
+      .user-info .name {
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--color-text-primary);
+      }
+      .user-info .role {
+        font-size: var(--text-xs);
+        color: var(--color-text-muted);
+      }
+
+      /* ── Header ── */
+      .header {
+        position: fixed;
+        top: 0;
+        left: var(--sidebar-width);
+        right: 0;
+        height: var(--header-height);
+        background: rgba(17, 18, 37, 0.8);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--color-border);
+        display: flex;
+        align-items: center;
+        padding: 0 var(--space-6);
+        gap: var(--space-4);
+        z-index: 5;
+      }
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        min-width: 140px;
+      }
+      .header-left h1 {
+        font-family: var(--font-display);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        color: var(--color-text-primary);
+        letter-spacing: var(--tracking-tight);
+      }
+      .header-center {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        max-width: 480px;
+        margin: 0 auto;
+      }
+      .search-bar {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        width: 100%;
+        background: var(--color-bg-input);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        padding: var(--space-2) var(--space-4);
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+        cursor: pointer;
+        transition: border-color var(--transition-fast);
+      }
+      .search-bar:hover {
+        border-color: var(--color-border-hover);
+      }
+      .search-bar svg {
+        width: 16px;
+        height: 16px;
+      }
+      .search-bar .shortcut {
+        margin-left: auto;
+        font-size: var(--text-xs);
+        color: var(--color-text-muted);
+        background: var(--color-bg-hover);
+        padding: 1px 6px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+      }
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .header-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background var(--transition-fast);
+        color: var(--color-text-secondary);
+        position: relative;
+        border: none;
+        background: transparent;
+      }
+      .header-btn:hover {
+        background: var(--color-bg-hover);
+        color: var(--color-text-primary);
+      }
+      .header-btn svg {
+        width: 18px;
+        height: 18px;
+      }
+      .notification-badge {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--color-error);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+      }
+      .header-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--gradient-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: var(--text-xs);
+        font-weight: 600;
+        color: #fff;
+        cursor: pointer;
+        margin-left: var(--space-1);
+      }
+
+      /* ── Main Content ── */
+      .main-content {
+        flex: 1;
+        margin-left: var(--sidebar-width);
+        padding-top: var(--header-height);
+        overflow-y: auto;
+        height: 100vh;
+      }
+      .main-content::-webkit-scrollbar { width: 6px; }
+      .main-content::-webkit-scrollbar-track { background: transparent; }
+      .main-content::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 4px; }
+
+      .content-wrapper {
+        padding: var(--space-6);
+        max-width: var(--content-max-width);
+        margin: 0 auto;
+      }
+
+      /* ── Welcome Banner ── */
+      .welcome-banner {
+        position: relative;
+        background: var(--gradient-glow);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-xl);
+        padding: var(--space-8) var(--space-8);
+        overflow: hidden;
+        margin-bottom: var(--space-6);
+      }
+      .welcome-banner::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -20%;
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(circle, rgba(99, 102, 241, 0.08) 0%, transparent 70%);
+        pointer-events: none;
+      }
+      .welcome-banner::after {
+        content: '';
+        position: absolute;
+        bottom: -30%;
+        left: 30%;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(circle, rgba(34, 211, 238, 0.06) 0%, transparent 70%);
+        pointer-events: none;
+      }
+      .welcome-text {
+        position: relative;
+        z-index: 1;
+      }
+      .welcome-text h2 {
+        font-family: var(--font-display);
+        font-size: var(--text-4xl);
+        font-weight: 700;
+        color: var(--color-text-primary);
+        letter-spacing: var(--tracking-tight);
+        line-height: var(--leading-tight);
+        margin: 0 0 var(--space-2);
+      }
+      .welcome-text .date {
+        font-size: var(--text-sm);
+        color: var(--color-text-secondary);
+        margin: 0 0 var(--space-6);
+      }
+      .quick-actions {
+        display: flex;
+        gap: var(--space-3);
+        flex-wrap: wrap;
+      }
+      .quick-action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-4);
+        border-radius: var(--radius-lg);
+        font-size: var(--text-sm);
+        font-weight: 500;
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        border: 1px solid var(--color-border);
+        background: var(--color-bg-card);
+        color: var(--color-text-secondary);
+      }
+      .quick-action-btn:hover {
+        background: var(--color-bg-hover);
+        color: var(--color-text-primary);
+        border-color: var(--color-border-hover);
+      }
+      .quick-action-btn.primary {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: var(--color-primary-foreground);
+      }
+      .quick-action-btn.primary:hover {
+        opacity: 0.9;
+        box-shadow: var(--shadow-glow);
+      }
+      .quick-action-btn svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      /* ── Stats Cards ── */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--space-4);
+        margin-bottom: var(--space-6);
+      }
+      .stat-card {
+        background: var(--color-bg-card);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        padding: var(--space-5);
+        transition: border-color var(--transition-fast);
+        position: relative;
+        overflow: hidden;
+      }
+      .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: var(--gradient-primary);
+        opacity: 0;
+        transition: opacity var(--transition-fast);
+      }
+      .stat-card:hover {
+        border-color: var(--color-border-hover);
+      }
+      .stat-card:hover::before {
+        opacity: 0.5;
+      }
+      .stat-card .stat-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: var(--space-4);
+      }
+      .stat-card .stat-icon svg {
+        width: 20px;
+        height: 20px;
+      }
+      .stat-card .stat-number {
+        font-family: var(--font-display);
+        font-size: var(--text-4xl);
+        font-weight: 700;
+        color: var(--color-text-primary);
+        letter-spacing: var(--tracking-tight);
+        line-height: 1;
+        margin-bottom: var(--space-1);
+      }
+      .stat-card .stat-label {
+        font-size: var(--text-sm);
+        color: var(--color-text-muted);
+      }
+
+      /* ── Module Grid ── */
+      .module-section {
+        margin-bottom: var(--space-6);
+      }
+      .section-title {
+        font-family: var(--font-display);
+        font-size: var(--text-lg);
+        font-weight: 600;
+        color: var(--color-text-primary);
+        letter-spacing: var(--tracking-tight);
+        margin: 0 0 var(--space-4);
+      }
+      .module-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--space-4);
+      }
+      .module-card {
+        background: var(--color-bg-card);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        padding: var(--space-5);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+      }
+      .module-card:hover {
+        background: var(--color-bg-hover);
+        border-color: var(--color-border-hover);
+      }
+      .module-card .module-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .module-card .module-icon svg {
+        width: 22px;
+        height: 22px;
+      }
+      .module-card .module-title {
+        font-size: var(--text-base);
+        font-weight: 600;
+        color: var(--color-text-primary);
+      }
+      .module-card .module-desc {
+        font-size: var(--text-sm);
+        color: var(--color-text-muted);
+        line-height: var(--leading-relaxed);
+        flex: 1;
+      }
+      .module-card .module-arrow {
+        width: 20px;
+        height: 20px;
+        color: var(--color-text-muted);
+        align-self: flex-end;
+      }
+
+      /* ── Two-column Bottom ── */
+      .bottom-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--space-4);
+      }
+      .panel {
+        background: var(--color-bg-card);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        padding: var(--space-5);
+      }
+      .panel-title {
+        font-family: var(--font-display);
+        font-size: var(--text-base);
+        font-weight: 600;
+        color: var(--color-text-primary);
+        margin: 0 0 var(--space-4);
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .panel-title svg {
+        width: 18px;
+        height: 18px;
+        color: var(--color-text-muted);
+      }
+
+      .recent-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .recent-item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        padding: var(--space-3) 0;
+        border-bottom: 1px solid var(--color-border);
+        font-size: var(--text-sm);
+        transition: background var(--transition-fast);
+      }
+      .recent-item:last-child {
+        border-bottom: none;
+      }
+      .recent-item:hover {
+        background: var(--color-bg-hover);
+        margin: 0 calc(var(--space-3) * -1);
+        padding: var(--space-3);
+        border-radius: var(--radius-sm);
+      }
+      .recent-num {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--color-bg-elevated);
+        color: var(--color-text-muted);
+        font-size: var(--text-xs);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .recent-item:nth-child(1) .recent-num { background: var(--color-primary-muted); color: var(--color-primary); }
+      .recent-item:nth-child(2) .recent-num { background: var(--color-accent-muted); color: var(--color-accent); }
+      .recent-name {
+        flex: 1;
+        color: var(--color-text-secondary);
+      }
+      .recent-time {
+        color: var(--color-text-muted);
+        font-size: var(--text-xs);
+      }
+
+      .status-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-4);
+      }
+      .status-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: var(--text-sm);
+      }
+      .status-label {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        color: var(--color-text-secondary);
+      }
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .status-dot.green { background: var(--color-success); box-shadow: 0 0 6px rgba(52, 211, 153, 0.4); }
+      .status-dot.yellow { background: var(--color-warning); box-shadow: 0 0 6px rgba(251, 191, 36, 0.4); }
+      .status-dot.red { background: var(--color-error); box-shadow: 0 0 6px rgba(248, 113, 113, 0.4); }
+      .status-value {
+        color: var(--color-text-muted);
+        font-size: var(--text-xs);
+      }
+      .memory-bar-container {
+        margin-top: var(--space-2);
+      }
+      .memory-bar-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: var(--text-xs);
+        color: var(--color-text-muted);
+        margin-bottom: var(--space-2);
+      }
+      .memory-bar {
+        width: 100%;
+        height: 6px;
+        background: var(--color-bg-elevated);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .memory-bar-fill {
+        height: 100%;
+        border-radius: 3px;
+        background: var(--gradient-primary);
+        transition: width var(--transition-slow);
+      }
+
+      /* ── Responsive ── */
+      @media (max-width: 1024px) {
+        .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        .module-grid { grid-template-columns: repeat(2, 1fr); }
+        .bottom-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 768px) {
+        .sidebar { display: none; }
+        .header { left: 0; }
+        .main-content { margin-left: 0; }
+        .stats-grid { grid-template-columns: 1fr 1fr; }
+        .module-grid { grid-template-columns: 1fr 1fr; }
+        .welcome-banner { padding: var(--space-6); }
+        .welcome-text h2 { font-size: var(--text-2xl); }
+      }
+      @media (max-width: 480px) {
+        .stats-grid { grid-template-columns: 1fr; }
+        .module-grid { grid-template-columns: 1fr; }
+        .quick-actions { flex-direction: column; }
+        .quick-action-btn { width: 100%; justify-content: center; }
+      }
+    </style>
+</body>
+</html>
+
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.1/dist/index.global.js"></script>
+    <script src="https://unpkg.com/lucide@1.8.0/dist/umd/lucide.min.js"></script>
+    <style type="text/tailwindcss">
+  @theme inline {
+    --color-primary: var(--color-primary);
+    --color-primary-foreground: var(--color-primary-foreground);
+    --color-accent: var(--color-accent);
+    --color-accent-foreground: var(--color-accent-foreground);
+    --color-border: var(--color-border);
+  }
+  @layer base {
+    body { background: var(--color-background); color: var(--color-text-primary); }
+    td, th { @apply break-words; word-break: break-all; word-break: auto-phrase; }
+    th { @apply whitespace-nowrap; }
+  }
+    </style>
+    <style>
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      [data-icon] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        background-color: currentColor;
+      }
+    </style>
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <div class="app-layout">
+
+      <!-- ── Left Sidebar ── -->
+      <aside class="sidebar">
+        <div class="sidebar-logo">
+          <div class="logo-icon">Z</div>
+          <div class="logo-text">
+            <span class="brand">智元企业AI中台</span>
+            <span class="sub">ZAEP</span>
+          </div>
+        </div>
+
+        <nav class="nav-section">
+          <!-- 首页 -->
+          <div class="nav-group-label">导航</div>
+          <a class="nav-item active" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>首页</span>
+          </a>
+
+          <!-- 智能体控制台 (expandable) -->
+          <a class="nav-item expanded" data-dom-id="nav-agent-console" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <span>智能体控制台</span>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </a>
+          <div class="nav-children open">
+            <div class="nav-child active">对话面板</div>
+            <div class="nav-child">Agent管理</div>
+            <div class="nav-child">工作流监控</div>
+            <div class="nav-child">工具中心</div>
+          </div>
+
+          <!-- 外贸业务 -->
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>外贸业务</span>
+          </a>
+
+          <!-- 企业管理 -->
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>企业管理</span>
+          </a>
+
+          <!-- 智能营销 -->
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>智能营销</span>
+          </a>
+
+          <!-- 数据采集 -->
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>数据采集</span>
+          </a>
+
+          <!-- 支撑系统 -->
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            <span>支撑系统</span>
+          </a>
+
+          <!-- AI能力中台 -->
+          <a class="nav-item" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v10h20V10a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z"/><circle cx="12" cy="15" r="2"/></svg>
+            <span>AI能力中台</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-user">
+          <div class="user-avatar">C</div>
+          <div class="user-info">
+            <span class="name">CEO</span>
+            <span class="role">管理员</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ── Header ── -->
+      <header class="header">
+        <div class="header-left">
+          <button class="header-btn" aria-label="返回">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <h1>工作台</h1>
+        </div>
+
+        <div class="header-center">
+          <div class="search-bar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>搜索功能、页面、设置...</span>
+            <span class="shortcut">⌘K</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button class="header-btn" aria-label="切换主题">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button class="header-btn" aria-label="通知">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notification-badge">2</span>
+          </button>
+          <button class="header-btn" aria-label="设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <div class="header-avatar" title="CEO">C</div>
+        </div>
+      </header>
+
+      <!-- ── Main Content ── -->
+      <main class="main-content">
+        <div class="content-wrapper">
+
+          <!-- 1. Welcome Banner -->
+          <section class="welcome-banner">
+            <div class="welcome-text">
+              <h2>欢迎回来，CEO</h2>
+              <p class="date">2026年6月26日 星期五</p>
+              <div class="quick-actions">
+                <button class="quick-action-btn primary">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  发布任务
+                </button>
+                <button class="quick-action-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  生成邮件
+                </button>
+                <button class="quick-action-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  内容发布
+                </button>
+                <button class="quick-action-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  数据采集
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Stats Cards Row -->
+          <section class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon" style="background: var(--color-indigo-muted);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-indigo)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              </div>
+              <div class="stat-number">12</div>
+              <div class="stat-label">活跃智能体</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background: var(--color-violet-muted);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-violet)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </div>
+              <div class="stat-number">5</div>
+              <div class="stat-label">待处理任务</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background: var(--color-cyan-muted);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <div class="stat-number">1,284</div>
+              <div class="stat-label">客户总数</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background: var(--color-amber-muted);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </div>
+              <div class="stat-number">8</div>
+              <div class="stat-label">待审核内容</div>
+            </div>
+          </section>
+
+          <!-- 3. Module Navigation Grid -->
+          <section class="module-section">
+            <h3 class="section-title">功能导航</h3>
+            <div class="module-grid">
+              <!-- 数据监控中心 -->
+              <div class="module-card">
+                <div class="module-icon" style="background: var(--color-blue-muted);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                </div>
+                <div class="module-title">数据监控中心</div>
+                <div class="module-desc">实时监控业务数据、AI运行指标和系统健康状态</div>
+                <svg class="module-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </div>
+
+              <!-- 智能体控制台 -->
+              <div class="module-card">
+                <div class="module-icon" style="background: var(--color-violet-muted);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-violet)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                </div>
+                <div class="module-title">智能体控制台</div>
+                <div class="module-desc">管理AI Agent对话、工作流、工具调用与监控</div>
+                <svg class="module-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </div>
+
+              <!-- 外贸业务 -->
+              <div class="module-card">
+                <div class="module-icon" style="background: var(--color-emerald-muted);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-emerald)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </div>
+                <div class="module-title">外贸业务</div>
+                <div class="module-desc">客户管理、询盘处理、订单跟踪与报价自动化</div>
+                <svg class="module-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </div>
+
+              <!-- 企业管理 -->
+              <div class="module-card">
+                <div class="module-icon" style="background: var(--color-amber-muted);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                </div>
+                <div class="module-title">企业管理</div>
+                <div class="module-desc">组织架构、权限管理、员工信息与审批流程</div>
+                <svg class="module-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </div>
+
+              <!-- 智能营销 -->
+              <div class="module-card">
+                <div class="module-icon" style="background: var(--color-pink-muted);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-pink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
+                <div class="module-title">智能营销</div>
+                <div class="module-desc">AI驱动的营销策略、内容生成与客户触达</div>
+                <svg class="module-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </div>
+
+              <!-- 数据获取 -->
+              <div class="module-card">
+                <div class="module-icon" style="background: var(--color-cyan-muted);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                </div>
+                <div class="module-title">数据获取</div>
+                <div class="module-desc">自动化数据采集、爬虫管理与数据处理管道</div>
+                <svg class="module-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </div>
+
+              <!-- AI能力中台 -->
+              <div class="module-card">
+                <div class="module-icon" style="background: var(--color-indigo-muted);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="var(--color-indigo)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v10h20V10a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4z"/><circle cx="12" cy="15" r="2"/></svg>
+                </div>
+                <div class="module-title">AI能力中台</div>
+                <div class="module-desc">模型管理、能力编排、API接口与模型评测</div>
+                <svg class="module-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Two-column Bottom Row -->
+          <section class="bottom-grid">
+            <!-- 最近使用 -->
+            <div class="panel">
+              <h3 class="panel-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                最近使用
+              </h3>
+              <ul class="recent-list">
+                <li class="recent-item">
+                  <span class="recent-num">1</span>
+                  <span class="recent-name">外贸客户跟进报告 - 6月第三周</span>
+                  <span class="recent-time">10分钟前</span>
+                </li>
+                <li class="recent-item">
+                  <span class="recent-num">2</span>
+                  <span class="recent-name">AI邮件生成 - 合作伙伴邀请函</span>
+                  <span class="recent-time">1小时前</span>
+                </li>
+                <li class="recent-item">
+                  <span class="recent-num">3</span>
+                  <span class="recent-name">数据采集任务 - 行业分析报告</span>
+                  <span class="recent-time">3小时前</span>
+                </li>
+                <li class="recent-item">
+                  <span class="recent-num">4</span>
+                  <span class="recent-name">Agent对话 - 市场趋势分析</span>
+                  <span class="recent-time">昨天</span>
+                </li>
+                <li class="recent-item">
+                  <span class="recent-num">5</span>
+                  <span class="recent-name">智能营销内容 - 产品发布文案</span>
+                  <span class="recent-time">昨天</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- 系统状态 -->
+            <div class="panel">
+              <h3 class="panel-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                系统状态
+              </h3>
+              <div class="status-list">
+                <div class="status-item">
+                  <span class="status-label">
+                    <span class="status-dot green"></span>
+                    AI模型服务
+                  </span>
+                  <span class="status-value">运行正常</span>
+                </div>
+                <div class="status-item">
+                  <span class="status-label">
+                    <span class="status-dot green"></span>
+                    数据库连接
+                  </span>
+                  <span class="status-value">运行正常</span>
+                </div>
+                <div class="status-item">
+                  <span class="status-label">
+                    <span class="status-dot green"></span>
+                    消息队列
+                  </span>
+                  <span class="status-value">运行正常</span>
+                </div>
+                <div class="status-item">
+                  <span class="status-label">
+                    <span class="status-dot yellow"></span>
+                    GPU资源池
+                  </span>
+                  <span class="status-value">负载较高</span>
+                </div>
+                <div class="status-item">
+                  <span class="status-label">
+                    <span class="status-dot green"></span>
+                    CDN加速
+                  </span>
+                  <span class="status-value">运行正常</span>
+                </div>
+              </div>
+              <div class="memory-bar-container">
+                <div class="memory-bar-label">
+                  <span>内存使用</span>
+                  <span>68%</span>
+                </div>
+                <div class="memory-bar">
+                  <div class="memory-bar-fill" style="width: 68%;"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+
+    </div>
+
+    <script>
+      // Sidebar expand/collapse for nav groups with children
+      document.querySelectorAll('.nav-item').forEach(item => {
+        const children = item.nextElementSibling;
+        if (children && children.classList.contains('nav-children')) {
+          item.addEventListener('click', function(e) {
+            e.preventDefault();
+            this.classList.toggle('expanded');
+            children.classList.toggle('open');
+          });
+        }
+      });
+    </script>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

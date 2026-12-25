@@ -1,0 +1,39 @@
+{
+  "root": {
+    "nodeId": "gen-project-shell",
+    "kind": "project-shell",
+    "pageIds": ["page-dashboard", "page-agent-console", "page-login"],
+    "output": "partials/project-shell.html",
+    "sharedRegions": ["global-css-variables", "font-loading", "base-body-styles"],
+    "status": "planned",
+    "children": [
+      {
+        "nodeId": "gen-page-dashboard",
+        "kind": "page-leaf",
+        "pageIds": ["page-dashboard"],
+        "output": "pages/dashboard.html",
+        "privateRegions": ["sidebar-navigation", "header", "stats-cards", "module-grid", "activity-feed", "system-status"],
+        "status": "planned",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-agent-console",
+        "kind": "page-leaf",
+        "pageIds": ["page-agent-console"],
+        "output": "pages/agent-console.html",
+        "privateRegions": ["agent-list-sidebar", "chat-messages", "context-panel"],
+        "status": "planned",
+        "children": []
+      },
+      {
+        "nodeId": "gen-page-login",
+        "kind": "page-leaf",
+        "pageIds": ["page-login"],
+        "output": "pages/login.html",
+        "privateRegions": ["brand-visual-panel", "login-form"],
+        "status": "planned",
+        "children": []
+      }
+    ]
+  }
+}
