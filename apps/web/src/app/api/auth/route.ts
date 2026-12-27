@@ -304,10 +304,17 @@ export async function POST(request: NextRequest) {
         throw AppError.validation("缺少必要参数：email, password");
       }
 
-      // --- Bypass: 云端部署的硬编码管理员账号，始终可用 ---
-      const DB_BYPASS_EMAIL = process.env.ADMIN_BYPASS_EMAIL || "admin@zaep.com";
-      const DB_BYPASS_PASSWORD = process.env.ADMIN_BYPASS_PASSWORD || "zaep-admin-2026";
-      const isBypassLogin = data.email === DB_BYPASS_EMAIL && data.password === DB_BYPASS_PASSWORD;
+      // --- 兜底通道：仅在环境变量显式配置时启用，不接受任何硬编码默认值 ---
+      // 未配置这两个变量时该分支完全不生效，登录一律走数据库密码校验。
+      const bypassEmail = process.env.ADMIN_BYPASS_EMAIL;
+      const bypassPassword = process.env.ADMIN_BYPASS_PASSWORD;
+      const isBypassLogin = Boolean(
+        bypassEmail &&
+          bypassPassword &&
+          bypassPassword.length >= 12 &&
+          data.email === bypassEmail &&
+          data.password === bypassPassword,
+      );
 
       let user: UserRow | null = null;
       let dbError: unknown = null;
@@ -325,7 +332,7 @@ export async function POST(request: NextRequest) {
       if (isBypassLogin && !user) {
         const bypassUser = {
           id: "user_bypass_admin",
-          email: DB_BYPASS_EMAIL,
+          email: bypassEmail ?? "",
           name: "系统管理员",
           role: "super_admin",
           password: "",
@@ -464,13 +471,18 @@ export async function GET(request: NextRequest) {
     }
 
     if (!user) {
-      // bypass token（云端 db 不可达）→ 用 payload 构造响应
-      const bypassRole = userPayload.role || "super_admin";
+      // 库中查不到记录（账号已被删除）或库不可达时，不能仅凭令牌自证身份：
+      // 只放行显式配置的兜底账号，其余一律视为会话失效，避免已删除账号继续持有会话。
+      const bypassEmail = process.env.ADMIN_BYPASS_EMAIL;
+      if (!bypassEmail || userPayload.email !== bypassEmail) {
+        throw AppError.unauthorized("会话已失效，请重新登录");
+      }
+
       const bypassUser = {
         id: userPayload.id,
-        email: userPayload.email,
-        name: userPayload.name || userPayload.email.split("@")[0] || "云端管理员",
-        role: bypassRole,
+        email: bypassEmail,
+        name: userPayload.name || bypassEmail.split("@")[0] || "系统管理员",
+        role: "super_admin",
         password: "",
         isActive: true,
         organizationId: userPayload.organizationId ?? null,
@@ -480,10 +492,10 @@ export async function GET(request: NextRequest) {
         lastLoginAt: new Date(),
       } as unknown as UserRow;
 
-      const permissions = userPayload.permissions || effectivePermissionsForRole(bypassRole);
+      const permissions = effectivePermissionsForRole(bypassUser.role);
       return successResponse(
         { ...sanitizeUser(bypassUser), permissions, _bypass: true },
-        "获取用户信息成功（云端安全模式）",
+        "获取用户信息成功（兜底管理员）",
       );
     }
 

@@ -33,7 +33,17 @@ function getEncryptionKey(): Buffer {
     );
     return generateDevKey();
   }
-  
+
+  // 兼容性约束：历史上只用前 MIN_KEY_LENGTH 个字符作为密钥字节，已落库的密文全部
+  // 依赖这一派生方式，改变取字节方式会让旧数据无法解密。因此超长密钥只能显式告警，
+  // 不能静默丢弃——否则轮换时只改后半段会看起来成功、实际密钥未变。
+  if (key.length > MIN_KEY_LENGTH) {
+    console.warn(
+      `[Crypto] 警告: ENCRYPTION_KEY 长度为 ${key.length}，实际只有前 ${MIN_KEY_LENGTH} 个字符参与加密。` +
+      `轮换密钥时必须确保前 ${MIN_KEY_LENGTH} 个字符发生变化，否则等同于未轮换。`
+    );
+  }
+
   return Buffer.from(key.slice(0, MIN_KEY_LENGTH), 'utf8');
 }
 
@@ -121,16 +131,29 @@ export function encryptIfNeeded(value: string | null | undefined): string {
 }
 
 /**
+ * 解密失败错误
+ * 用于替代"解密失败就把密文当明文返回"的静默降级
+ */
+export class DecryptError extends Error {
+  constructor(message = '敏感字段解密失败：ENCRYPTION_KEY 可能与写入时不一致') {
+    super(message);
+    this.name = 'DecryptError';
+  }
+}
+
+/**
  * 安全地解密敏感字段
- * 如果字段为空或不是加密格式，直接返回原值
+ * 如果字段为空或不是加密格式，直接返回原值；解密失败则显式抛错
  */
 export function decryptIfNeeded(value: string | null | undefined): string {
   if (!value) return '';
+  if (!isEncrypted(value)) return value;
   try {
-    return isEncrypted(value) ? decrypt(value) : value;
+    return decrypt(value);
   } catch (error) {
     console.error('[Crypto] Decrypt failed:', error);
-    return value; // 解密失败返回原值
+    // 不返回密文：否则上层无法区分"解不开"与"本来就是这个值"
+    throw new DecryptError();
   }
 }
 
@@ -260,7 +283,11 @@ export function verifyPassword(password: string, storedPassword: string): boolea
       algorithm
     ).toString('hex');
 
-    return hash === verifyHash;
+    // 常量时间比较：字符串全等会在首个不同字符处提前返回，泄漏哈希前缀信息
+    const actual = Buffer.from(hash, 'hex');
+    const expected = Buffer.from(verifyHash, 'hex');
+    if (actual.length !== expected.length) return false;
+    return crypto.timingSafeEqual(actual, expected);
   } catch {
     return false;
   }

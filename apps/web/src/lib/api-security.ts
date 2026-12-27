@@ -16,10 +16,38 @@ export interface RateLimitConfig {
 
 const rateLimitStore = new Map<string, { count: number; resetTime: number }>();
 
+/** 存储条目上限，超过时先清理已过期记录，避免长期运行内存无界增长 */
+const MAX_RATE_LIMIT_ENTRIES = 10000;
+
+/**
+ * 限流计数键。
+ * 必须带上 windowMs 与 maxRequests：否则登录（10次/15分）与注册（5次/小时）会落在
+ * 同一个键上，先触发的一方决定窗口与阈值，两个限流互相污染。
+ */
+function buildRateLimitKey(ip: string, config: RateLimitConfig): string {
+  return `rate_limit:${config.windowMs}:${config.maxRequests}:${ip}`;
+}
+
+function pruneExpiredRateLimits(now: number): void {
+  for (const [key, record] of rateLimitStore) {
+    if (now > record.resetTime) rateLimitStore.delete(key);
+  }
+}
+
+/**
+ * 解析限流用的客户端地址。
+ * 取 x-forwarded-for 的最后一段：该段由可信代理追加，客户端无法伪造更靠右的值；
+ * 直接取第一段会被客户端任意填写，换一个值即可绕过限流。
+ */
 function getClientIP(request: NextRequest): string {
   const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded ? forwarded.split(",")[0].trim() : "unknown";
-  return ip;
+  if (forwarded) {
+    const hops = forwarded.split(",").map((hop) => hop.trim()).filter(Boolean);
+    if (hops.length > 0) return hops[hops.length - 1];
+  }
+  const realIp = request.headers.get("x-real-ip");
+  if (realIp && realIp.trim()) return realIp.trim();
+  return "unknown";
 }
 
 export function rateLimit(
@@ -28,11 +56,14 @@ export function rateLimit(
   return async (req: NextRequest): Promise<{ allowed: boolean; remaining: number; resetIn: number }> => {
     const ip = getClientIP(req);
     const now = Date.now();
-    const key = `rate_limit:${ip}`;
+    const key = buildRateLimitKey(ip, config);
 
     const record = rateLimitStore.get(key);
 
     if (!record || now > record.resetTime) {
+      if (rateLimitStore.size >= MAX_RATE_LIMIT_ENTRIES) {
+        pruneExpiredRateLimits(now);
+      }
       rateLimitStore.set(key, {
         count: 1,
         resetTime: now + config.windowMs,
@@ -92,9 +123,13 @@ export function sanitizeInput(input: string): string {
     .trim();
 }
 
-export function createRateLimitHeaders(remaining: number, resetIn: number): Record<string, string> {
+export function createRateLimitHeaders(
+  limit: number,
+  remaining: number,
+  resetIn: number,
+): Record<string, string> {
   return {
-    "X-RateLimit-Limit": "100",
+    "X-RateLimit-Limit": limit.toString(),
     "X-RateLimit-Remaining": remaining.toString(),
     "X-RateLimit-Reset": (Date.now() + resetIn).toString(),
   };

@@ -39,7 +39,7 @@ describe('Token Generation', () => {
     const pair = await generateTokenPair(user);
     expect(pair.accessToken).toBeDefined();
     expect(pair.refreshToken).toBeDefined();
-    expect(pair.expiresIn).toBe(24 * 60 * 60 * 1000);
+    expect(pair.expiresIn).toBe(60 * 60 * 1000);
   });
 
   it('should generate different access and refresh tokens', async () => {

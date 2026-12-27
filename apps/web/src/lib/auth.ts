@@ -171,7 +171,9 @@ export async function generateTokenPair(user: UserPayload): Promise<{ accessToke
   return {
     accessToken,
     refreshToken,
-    expiresIn: 24 * 60 * 60 * 1000,
+    // 必须与 accessToken 的实际 TTL（generateAccessToken 中的 1h）保持一致，
+    // 否则客户端按 24 小时调度刷新，会长时间持有一枚已过期的令牌
+    expiresIn: 60 * 60 * 1000,
   };
 }
 
