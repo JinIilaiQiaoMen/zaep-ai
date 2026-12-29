@@ -155,7 +155,10 @@ const postgresAdapter: Adapter = {
   },
 };
 
-export const authOptions: AuthOptions = {
+// 注意：不要 export authOptions。Route Handler 只允许导出 HTTP 方法等约定字段，
+// 导出额外符号会让 Next 生成的 .next/types 校验失败（Property 'authOptions' is
+// incompatible with index signature）。本文件之外也没有任何地方引用它。
+const authOptions: AuthOptions = {
   adapter: postgresAdapter,
 
   providers: [

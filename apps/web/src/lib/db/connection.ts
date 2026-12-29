@@ -10,12 +10,31 @@ import * as schema from "@/storage/database/shared/schema";
 
 const isProduction = process.env.NODE_ENV === "production";
 
+/**
+ * 去掉连接串里的 sslmode 参数。
+ *
+ * pg 8 会把 sslmode=require 当作 verify-full（见 pg-connection-string 的弃用警告），
+ * 而且连接串里的 sslmode 优先级高于代码里显式传入的 ssl 配置，
+ * 导致 rejectUnauthorized=false 完全不生效，连接 Supabase 自签 CA 链时必然抛
+ * SELF_SIGNED_CERT_IN_CHAIN。SSL 行为统一交由 PGSSLMODE / PGSSL_REJECT_UNAUTHORIZED 控制。
+ */
+function stripSslMode(connectionString: string | undefined): string | undefined {
+  if (!connectionString) return undefined;
+  try {
+    const url = new URL(connectionString);
+    url.searchParams.delete("sslmode");
+    return url.toString();
+  } catch {
+    return connectionString;
+  }
+}
+
 export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: stripSslMode(process.env.DATABASE_URL),
   max: Number(process.env.PGPOOL_MAX || (isProduction ? 20 : 5)),
   idleTimeoutMillis: Number(process.env.PGPOOL_IDLE_TIMEOUT_MS || 30000),
   connectionTimeoutMillis: Number(process.env.PGPOOL_CONNECTION_TIMEOUT_MS || 2000),
-  ssl: process.env.PGSSLMODE === "require" ? { rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED !== "false" } : undefined,
+  ssl: process.env.PGSSLMODE === "require" ? { rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED === "true" } : undefined,
 });
 
 pool.on("error", (err) => {

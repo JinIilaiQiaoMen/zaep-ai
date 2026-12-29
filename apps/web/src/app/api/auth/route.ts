@@ -86,7 +86,9 @@ async function findUserById(id: string): Promise<UserRow | null> {
  * 显式创建默认管理员：仅在 users 表为空时插入。
  * 该能力由环境变量 DEFAULT_ADMIN_PASSWORD 显式开启，绝不写本地 JSON 文件。
  */
-export async function ensureDefaultAdminUser(): Promise<{ created: boolean; userId?: string }> {
+// 不导出：Route Handler 只允许导出 HTTP 方法等约定字段，
+// 导出额外符号会让 Next 生成的 .next/types 校验失败。
+async function ensureDefaultAdminUser(): Promise<{ created: boolean; userId?: string }> {
   const adminPassword = process.env.DEFAULT_ADMIN_PASSWORD;
   const isProduction = process.env.NODE_ENV === "production";
 
