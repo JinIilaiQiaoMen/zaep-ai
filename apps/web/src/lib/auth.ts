@@ -51,6 +51,8 @@ export interface UserPayload {
   userId?: string;
   /** 所属组织；用于服务端会话注入灰度租户，客户端不可覆盖 */
   organizationId?: string;
+  /** 内置只读演示访客标记：仅由服务端在环境变量启用时签发，middleware 据此强制写保护 */
+  demo?: boolean;
 }
 
 export async function createToken(payload: UserPayload): Promise<string> {

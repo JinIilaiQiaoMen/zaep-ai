@@ -23,6 +23,7 @@ const PUBLIC_PATHS = [
   '/api/landing',
   '/api/onboarding',
   '/landing',
+  '/intro',
   '/onboarding',
   '/login',
   '/register',
@@ -66,6 +67,25 @@ function isStaticAsset(pathname: string): boolean {
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some(path => pathname.startsWith(path));
+}
+
+/** HTTP 安全方法：不产生服务端状态变更，访客可正常访问。 */
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * 访客模式下允许以 POST 发起的“查询语义”路径关键词。
+ * 部分列表/检索/统计接口用 POST 承载复杂筛选条件，这些本质是只读请求。
+ * 仅按路径末段匹配；这是浏览体验白名单，不是强安全边界（强隔离应使用只读数据库账号）。
+ */
+const DEMO_READONLY_POST_HINTS = [
+  'list', 'search', 'query', 'page', 'filter', 'stats', 'statistics',
+  'metrics', 'aggregate', 'detail', 'tree', 'options', 'count', 'export', 'preview', 'check',
+];
+
+function isDemoReadonlyQueryRequest(pathname: string): boolean {
+  const lastSegment = pathname.split('/').pop()?.toLowerCase() ?? '';
+  if (!lastSegment) return false;
+  return DEMO_READONLY_POST_HINTS.some((hint) => lastSegment.includes(hint));
 }
 
 function getRequiredPermission(pathname: string, method: string): PermissionCheck | null {
@@ -135,6 +155,30 @@ export async function middleware(request: NextRequest) {
       const user = await verifyToken(token);
 
       if (user) {
+        // 只读演示访客硬闸门：独立于 RBAC 与各路由内部实现，默认拒绝一切状态变更方法，
+        // 仅放行安全方法与查询语义的 POST。/api/auth 等公开路径在更前面已直接放行，
+        // 因此登录、登出、刷新令牌不受影响。
+        if (
+          user.demo === true &&
+          !SAFE_METHODS.has(request.method) &&
+          !(request.method === 'POST' && isDemoReadonlyQueryRequest(pathname))
+        ) {
+          logger.warn('只读访客写操作被拦截', {
+            requestId,
+            userId: user.userId || user.id,
+            method: request.method,
+            path: pathname,
+          });
+          return withReqId(NextResponse.json(
+            {
+              success: false,
+              error: '演示账号为只读模式，新增、修改、删除、执行等操作已禁用。',
+              code: 'DEMO_READ_ONLY',
+            },
+            { status: 403 }
+          ));
+        }
+
         const requiredPerm = getRequiredPermission(pathname, request.method);
         if (requiredPerm && !checkPermission(user.role, user.permissions, requiredPerm)) {
           logger.warn('权限不足', { requestId, userId: user.userId, path: pathname, required: requiredPerm });

@@ -21,6 +21,12 @@ import { generateTokenPair, verifyRefreshToken, verifyToken, type UserPayload } 
 import { hashPassword, verifyPassword, needsPasswordUpgrade } from "@/lib/crypto";
 import { getUserEffectivePermissions } from "@/lib/rbac";
 import { rateLimit } from "@/lib/api-security";
+import {
+  matchDemoGuest,
+  isDemoGuestEmail,
+  buildDemoGuestPayload,
+  buildDemoGuestUser,
+} from "@/lib/demo-guest";
 import { db } from "@/lib/db";
 import { organizations, users } from "@/storage/database/shared/schema";
 
@@ -215,6 +221,12 @@ export async function POST(request: NextRequest) {
       const password = data.password;
       const name = data.name;
       const organizationName = data.organizationName;
+
+      // 演示访客保留邮箱由环境变量控制，禁止通过注册接口抢注，避免覆盖免库访客身份。
+      if (isDemoGuestEmail(email)) {
+        throw AppError.validation("该邮箱为系统保留的演示账号，无法注册");
+      }
+
       const passwordHash = hashPassword(password);
 
       // 组织与用户必须同事务写入：组织创建成功但用户落库失败会留下孤儿组织
@@ -304,6 +316,25 @@ export async function POST(request: NextRequest) {
 
       if (!data.email || !data.password) {
         throw AppError.validation("缺少必要参数：email, password");
+      }
+
+      // --- 只读演示访客：环境变量显式启用，优先于数据库校验 ---
+      // 不查询/不写入 PostgreSQL，因此数据库未迁移或不可达时审核者仍可登录浏览；
+      // 写操作由 middleware 依据 JWT 中的 demo 标记统一拦截。
+      if (matchDemoGuest(data.email, data.password)) {
+        const guestPayload = buildDemoGuestPayload();
+        const guestTokens = await generateTokenPair(guestPayload);
+
+        return withAuthCookies(
+          successResponse(
+            {
+              user: buildDemoGuestUser(),
+              ...guestTokens,
+            },
+            "登录成功（只读访客）",
+          ),
+          guestTokens,
+        );
       }
 
       // --- 兜底通道：仅在环境变量显式配置时启用，不接受任何硬编码默认值 ---
@@ -420,6 +451,20 @@ export async function POST(request: NextRequest) {
         throw AppError.unauthorized("无效或已过期的 refreshToken");
       }
 
+      // 演示访客续期：refresh token 只含 id/email，按保留邮箱重建只读身份，不查库。
+      if (isDemoGuestEmail(decoded.email)) {
+        const guestPayload = buildDemoGuestPayload();
+        const guestTokens = await generateTokenPair(guestPayload);
+
+        return withAuthCookies(
+          successResponse(
+            { user: buildDemoGuestUser(), ...guestTokens },
+            "Token刷新成功（只读访客）",
+          ),
+          guestTokens,
+        );
+      }
+
       const user = await findUserById(decoded.id);
       if (!user) {
         throw AppError.unauthorized("用户不存在");
@@ -463,6 +508,11 @@ export async function GET(request: NextRequest) {
     const userPayload = await verifyToken(token);
     if (!userPayload) {
       throw AppError.unauthorized("无效或已过期的访问令牌");
+    }
+
+    // 演示访客会话恢复：JWT 已由服务端签名，直接回放只读身份，不依赖数据库。
+    if (userPayload.demo === true || isDemoGuestEmail(userPayload.email)) {
+      return successResponse(buildDemoGuestUser(), "获取用户信息成功（只读访客）");
     }
 
     let user: UserRow | null = null;
