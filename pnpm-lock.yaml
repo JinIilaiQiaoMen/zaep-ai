@@ -185,6 +185,21 @@ importers:
       pg:
         specifier: ^8.16.3
         version: 8.20.0
+      pg-connection-string:
+        specifier: 2.12.0
+        version: 2.12.0
+      pg-pool:
+        specifier: 3.13.0
+        version: 3.13.0(pg@8.20.0)
+      pg-protocol:
+        specifier: 1.13.0
+        version: 1.13.0
+      pg-types:
+        specifier: 2.2.0
+        version: 2.2.0
+      pgpass:
+        specifier: 1.0.5
+        version: 1.0.5
       playwright:
         specifier: ^1.58.2
         version: 1.60.0

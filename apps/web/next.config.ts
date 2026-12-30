@@ -69,7 +69,18 @@ const nextConfig: NextConfig = {
   },
 
   // 运行期保持外部化的原生/重依赖；better-sqlite3 仅用于一次性导入工具，不再进入 standalone 运行路径
-  serverExternalPackages: ['playwright', 'playwright-core', 'pdf-parse', 'pdfjs-dist'],
+  // pg 显式外部化：pnpm 严格布局 + FaaS(Turbopack 产物) 曾把 pg 复制为
+  // .next/node_modules/pg-<hash> 却漏掉 pg-types 等传递依赖，导致 /api/auth、
+  // /api/health 等路由在模块加载期抛 "Cannot find module 'pg-types'"。
+  // 配合 package.json 中显式声明的 pg-* 直接依赖，交由 Node 原生解析与文件追踪。
+  serverExternalPackages: [
+    'pg',
+    'pg-native',
+    'playwright',
+    'playwright-core',
+    'pdf-parse',
+    'pdfjs-dist',
+  ],
 
   headers: async () => [
     {
