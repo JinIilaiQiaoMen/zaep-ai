@@ -45,6 +45,12 @@ export API_SECRET_KEY="${API_SECRET_KEY:?API_SECRET_KEY must be set in environme
 export SESSION_SECRET_KEY="${SESSION_SECRET_KEY:?SESSION_SECRET_KEY must be set in environment}"
 export PASSWORD_SALT="${PASSWORD_SALT:?PASSWORD_SALT must be set in environment}"
 
+# 只读演示访客（可选）：仅当三项齐全且密码 >=8 位时，应用内登录通道才启用。
+# 不使用 :? 强制校验，避免未配置演示账号时阻断正常构建；脚本本身不提供默认密码。
+export DEMO_GUEST_EMAIL="${DEMO_GUEST_EMAIL:-}"
+export DEMO_GUEST_PASSWORD="${DEMO_GUEST_PASSWORD:-}"
+export DEMO_GUEST_NAME="${DEMO_GUEST_NAME:-}"
+
 export S3_ENDPOINT=''
 export S3_ACCESS_KEY=''
 export S3_SECRET_KEY=''
@@ -125,6 +131,30 @@ elif [ -d "${APP_STANDALONE}/node_modules" ]; then
 else
   echo "[build] WARN: no node_modules found in standalone tree"
 fi
+
+# --- 补齐 Next 运行期同级依赖 ---
+# pnpm 下 standalone 里 node_modules/next 是真实目录，next 自己的依赖留在 .pnpm 的
+# 同级位置，tracing 不会把它们带进 dist。运行期 next 的 require-hook 会从自身同级
+# node_modules 解析 styled-jsx 等包，缺失时启动即报
+# Cannot find module 'styled-jsx/package.json'。这里从已 hoist 的 node_modules 补齐。
+TOPUP_PKGS="styled-jsx client-only react react-dom scheduler @next/env @swc/helpers caniuse-lite"
+for pkg in ${TOPUP_PKGS}; do
+  if [ -e "${DIST_DIR}/node_modules/${pkg}" ]; then
+    continue
+  fi
+  PKG_SRC=""
+  for root in "${REPO_ROOT}/node_modules" "${WEB_DIR}/node_modules"; do
+    if [ -e "${root}/${pkg}" ]; then PKG_SRC="${root}/${pkg}"; break; fi
+  done
+  if [ -n "${PKG_SRC}" ]; then
+    mkdir -p "$(dirname "${DIST_DIR}/node_modules/${pkg}")"
+    cp -RL "${PKG_SRC}" "${DIST_DIR}/node_modules/${pkg}" 2>/dev/null \
+      || cp -R "${PKG_SRC}" "${DIST_DIR}/node_modules/${pkg}"
+    echo "[build] topped up ${pkg} from ${PKG_SRC}"
+  else
+    echo "[build] WARN: ${pkg} not found in hoisted node_modules"
+  fi
+done
 
 if [ -d "${WEB_DIR}/.next/static" ]; then
   mkdir -p "${DIST_DIR}/.next"
@@ -209,6 +239,9 @@ ENCRYPTION_KEY='${ENCRYPTION_KEY}'
 API_SECRET_KEY='${API_SECRET_KEY}'
 SESSION_SECRET_KEY='${SESSION_SECRET_KEY}'
 PASSWORD_SALT='${PASSWORD_SALT}'
+DEMO_GUEST_EMAIL='${DEMO_GUEST_EMAIL}'
+DEMO_GUEST_PASSWORD='${DEMO_GUEST_PASSWORD}'
+DEMO_GUEST_NAME='${DEMO_GUEST_NAME}'
 HOSTNAME=0.0.0.0
 PORT=8000
 RTEOF
@@ -246,3 +279,15 @@ if [ ! -d "${DIST_DIR}/node_modules/next" ]; then
   exit 1
 fi
 echo "[build] verified ${DIST_DIR}/server.js and node_modules/next"
+
+# 运行期自检 2：模拟 next 从自身位置解析 styled-jsx（启动时 require-hook 会做同样解析），
+# 缺失同级依赖时能在构建阶段就暴露，而不是等到远端启动才发现。
+if ( cd "${DIST_DIR}" && node -e "require.resolve('styled-jsx/package.json', { paths: ['./node_modules/next'] });" ) > /tmp/zaep-boot-check.log 2>&1; then
+  echo "[build] verified styled-jsx resolvable from next inside dist"
+else
+  echo "[build] ERROR: styled-jsx not resolvable from next inside dist:"
+  tail -n 30 /tmp/zaep-boot-check.log || true
+  echo "[build] dist/node_modules entries:"
+  ls "${DIST_DIR}/node_modules" 2>/dev/null | head -n 40
+  exit 1
+fi
