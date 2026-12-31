@@ -139,10 +139,11 @@ if [ -d "${WEB_DIR}/node_modules" ]; then
       for pkg_dir in "${PNPM_SRC}"/${pkg}@*; do
         [ -d "${pkg_dir}" ] || continue
         inner="${pkg_dir}/node_modules/${pkg}"
-        if [ -d "${inner}" ] && [ ! -e "${DIST_DIR}/node_modules/${pkg}" ]; then
+        if [ -d "${inner}" ]; then
+          rm -rf "${DIST_DIR}/node_modules/${pkg}"
           cp -RL "${inner}" "${DIST_DIR}/node_modules/${pkg}" 2>/dev/null \
             || cp -R "${inner}" "${DIST_DIR}/node_modules/${pkg}"
-          echo "[build] flattened ${pkg}"
+          echo "[build] flattened ${pkg} (forced)"
           break
         fi
       done
