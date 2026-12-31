@@ -137,7 +137,7 @@ fi
 # 同级位置，tracing 不会把它们带进 dist。运行期 next 的 require-hook 会从自身同级
 # node_modules 解析 styled-jsx 等包，缺失时启动即报
 # Cannot find module 'styled-jsx/package.json'。这里从已 hoist 的 node_modules 补齐。
-TOPUP_PKGS="styled-jsx client-only react react-dom scheduler @next/env @swc/helpers caniuse-lite"
+TOPUP_PKGS="styled-jsx client-only react react-dom scheduler @next/env @swc/helpers caniuse-lite pg pg-types pg-connection-string pg-pool postgres-array postgres-bytea postgres-date postgres-interval"
 for pkg in ${TOPUP_PKGS}; do
   if [ -e "${DIST_DIR}/node_modules/${pkg}" ]; then
     continue
