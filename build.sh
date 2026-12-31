@@ -159,20 +159,14 @@ done
 # --- pnpm .pnpm 嵌套依赖补齐 ---
 # standalone 里 pg 是 .pnpm/pg@8.20.0/node_modules/pg 的符号链接，解引用后
 # pg 的 require('pg-types') 解析到 .pnpm/pg@8.20.0/node_modules/pg-types，
-# 但这个嵌套路径不在 dist 里。直接从 .pnpm 把 pg 生态包整体平铺到顶层。
+# 但这个嵌套路径不在 dist 里。直接把整个 .pnpm 复制到 dist，确保所有嵌套依赖可用。
 PNPM_SRC="${WEB_DIR}/.next/standalone/node_modules/.pnpm"
 if [ -d "${PNPM_SRC}" ]; then
-  echo "[build] flattening pg ecosystem from .pnpm"
-  for pkg_dir in "${PNPM_SRC}"/pg@* "${PNPM_SRC}"/pg-*@* "${PNPM_SRC}"/postgres-*@*; do
-    [ -d "${pkg_dir}" ] || continue
-    pkg_name=$(basename "${pkg_dir}" | sed 's/@[0-9].*$//')
-    inner="${pkg_dir}/node_modules/${pkg_name}"
-    if [ -d "${inner}" ] && [ ! -e "${DIST_DIR}/node_modules/${pkg_name}" ]; then
-      cp -RL "${inner}" "${DIST_DIR}/node_modules/${pkg_name}" 2>/dev/null \
-        || cp -R "${inner}" "${DIST_DIR}/node_modules/${pkg_name}"
-      echo "[build] flattened ${pkg_name}"
-    fi
-  done
+  echo "[build] copying .pnpm to dist"
+  mkdir -p "${DIST_DIR}/node_modules/.pnpm"
+  cp -R "${PNPM_SRC}/." "${DIST_DIR}/node_modules/.pnpm/" 2>/dev/null \
+    || echo "[build] WARN: .pnpm copy failed"
+  echo "[build] .pnpm copied"
 fi
 
 if [ -d "${WEB_DIR}/.next/static" ]; then
