@@ -120,16 +120,18 @@ echo "[build] copied standalone (dereferenced)"
 echo "[build] standalone root tree:"
 ls -la "${STANDALONE_ROOT}" 2>/dev/null | head -n 15
 
-if [ -d "${STANDALONE_ROOT}/node_modules" ]; then
-  echo "[build] copying root-level node_modules"
-  cp -RL "${STANDALONE_ROOT}/node_modules" "${DIST_DIR}/node_modules" 2>/tmp/zaep-cp2.log \
-    || { echo "[build] cp -RL node_modules failed:"; tail -n 20 /tmp/zaep-cp2.log; cp -R "${STANDALONE_ROOT}/node_modules" "${DIST_DIR}/node_modules"; }
-elif [ -d "${APP_STANDALONE}/node_modules" ]; then
-  echo "[build] copying app-level node_modules"
-  cp -RL "${APP_STANDALONE}/node_modules" "${DIST_DIR}/node_modules" 2>/tmp/zaep-cp3.log \
-    || { echo "[build] cp -RL app node_modules failed:"; tail -n 20 /tmp/zaep-cp3.log; cp -R "${APP_STANDALONE}/node_modules" "${DIST_DIR}/node_modules"; }
+# --- 用远程构建的 node_modules 覆盖 dist/node_modules ---
+# standalone 的 pnpm 符号链接布局导致 pg-types 等嵌套依赖无法解析。
+# 远程构建后的 apps/web/node_modules 是完整的依赖树，直接覆盖 dist。
+if [ -d "${WEB_DIR}/node_modules" ]; then
+  echo "[build] replacing dist node_modules with remote-built one"
+  rm -rf "${DIST_DIR}/node_modules"
+  mkdir -p "${DIST_DIR}/node_modules"
+  cp -RL "${WEB_DIR}/node_modules/." "${DIST_DIR}/node_modules/" 2>/dev/null \
+    || cp -R "${WEB_DIR}/node_modules/." "${DIST_DIR}/node_modules/"
+  echo "[build] node_modules replaced"
 else
-  echo "[build] WARN: no node_modules found in standalone tree"
+  echo "[build] WARN: remote node_modules not found"
 fi
 
 # --- 补齐 Next 运行期同级依赖 ---
