@@ -122,13 +122,21 @@ ls -la "${STANDALONE_ROOT}" 2>/dev/null | head -n 15
 
 # --- 用远程构建的 node_modules 覆盖 dist/node_modules ---
 # standalone 的 pnpm 符号链接布局导致 pg-types 等嵌套依赖无法解析。
-# 远程构建后的 apps/web/node_modules 是完整的依赖树，直接覆盖 dist。
+# 远程构建后的 apps/web/node_modules 是符号链接，指向根 node_modules/.pnpm。
+# 必须同时复制 .pnpm 到 dist，否则符号链接解引用后嵌套依赖找不到。
 if [ -d "${WEB_DIR}/node_modules" ]; then
   echo "[build] replacing dist node_modules with remote-built one"
   rm -rf "${DIST_DIR}/node_modules"
   mkdir -p "${DIST_DIR}/node_modules"
   cp -RL "${WEB_DIR}/node_modules/." "${DIST_DIR}/node_modules/" 2>/dev/null \
     || cp -R "${WEB_DIR}/node_modules/." "${DIST_DIR}/node_modules/"
+  # 复制根 .pnpm（pnpm 的真实依赖存储）
+  if [ -d "${REPO_ROOT}/node_modules/.pnpm" ]; then
+    echo "[build] copying root .pnpm"
+    mkdir -p "${DIST_DIR}/node_modules/.pnpm"
+    cp -R "${REPO_ROOT}/node_modules/.pnpm/." "${DIST_DIR}/node_modules/.pnpm/" 2>/dev/null \
+      || echo "[build] WARN: .pnpm copy failed"
+  fi
   echo "[build] node_modules replaced"
 else
   echo "[build] WARN: remote node_modules not found"
