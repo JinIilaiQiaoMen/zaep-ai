@@ -33,7 +33,10 @@ export const pool = new Pool({
   connectionString: stripSslMode(process.env.DATABASE_URL),
   max: Number(process.env.PGPOOL_MAX || (isProduction ? 20 : 5)),
   idleTimeoutMillis: Number(process.env.PGPOOL_IDLE_TIMEOUT_MS || 30000),
-  connectionTimeoutMillis: Number(process.env.PGPOOL_CONNECTION_TIMEOUT_MS || 2000),
+  // 2000ms 对跨区域 Supabase pooler 太短（TCP+TLS+认证经常超过 2s），
+  // 会导致 "Connection terminated due to connection timeout" 而非真正的连接失败。
+  connectionTimeoutMillis: Number(process.env.PGPOOL_CONNECTION_TIMEOUT_MS || 15000),
+  keepAlive: true,
   ssl: process.env.PGSSLMODE === "require" ? { rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED === "true" } : undefined,
 });
 

@@ -1,0 +1,243 @@
+/* 介绍页专用样式：仅作用于 .zi-root 下的元素，不影响应用其他页面 */
+
+.zi-root {
+  --zi-bg: #05070d;
+  --zi-panel: rgba(13, 20, 34, 0.72);
+  --zi-line: rgba(148, 163, 184, 0.14);
+  --zi-line-strong: rgba(148, 163, 184, 0.28);
+  --zi-cyan: #3ee0ef;
+  --zi-violet: #a78bfa;
+  --zi-lime: #9ae66e;
+  --zi-dim: #8b98ad;
+  position: relative;
+  isolation: isolate;
+  color: #dfe6ef;
+  background:
+    radial-gradient(900px 520px at 14% -10%, rgba(56, 189, 248, 0.16), transparent 62%),
+    radial-gradient(760px 460px at 92% 2%, rgba(167, 139, 250, 0.14), transparent 60%),
+    radial-gradient(1100px 620px at 50% 108%, rgba(62, 224, 239, 0.08), transparent 64%),
+    var(--zi-bg);
+}
+
+/* 细网格背景，向下渐隐 */
+.zi-root::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 64px 64px;
+  -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 32%, transparent 76%);
+  mask-image: radial-gradient(120% 90% at 50% 0%, #000 32%, transparent 76%);
+}
+
+.zi-mono {
+  font-family: "JetBrains Mono", "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.02em;
+  font-feature-settings: "tnum" 1;
+}
+
+.zi-panel {
+  border: 1px solid var(--zi-line);
+  background: linear-gradient(180deg, rgba(17, 25, 40, 0.92), rgba(8, 13, 22, 0.92));
+  box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.9);
+}
+
+.zi-hairline {
+  border: 1px solid var(--zi-line);
+}
+
+.zi-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--zi-line-strong);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.6875rem;
+  color: #b6c2d4;
+  background: rgba(148, 163, 184, 0.06);
+}
+
+.zi-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--zi-line-strong), transparent);
+}
+
+/* 入场与状态动画 */
+.zi-rise {
+  animation: zi-rise 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.zi-rise-2 {
+  animation-delay: 0.08s;
+}
+.zi-rise-3 {
+  animation-delay: 0.16s;
+}
+@keyframes zi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.zi-fade {
+  animation: zi-fade 0.32s ease-out both;
+}
+@keyframes zi-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.zi-caret::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 0.95em;
+  margin-left: 3px;
+  vertical-align: -0.12em;
+  background: var(--zi-cyan);
+  animation: zi-blink 1.1s steps(1) infinite;
+}
+@keyframes zi-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.zi-globe {
+  transform-origin: 50% 50%;
+  animation: zi-spin 34s linear infinite;
+}
+@keyframes zi-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.zi-pulse-dot {
+  position: relative;
+}
+.zi-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  opacity: 0.5;
+  animation: zi-ping 1.8s ease-out infinite;
+}
+@keyframes zi-ping {
+  from {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+/* 交互元素 */
+.zi-tab {
+  position: relative;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.zi-tab:hover {
+  background: rgba(148, 163, 184, 0.07);
+}
+.zi-tab[data-active="true"] {
+  background: rgba(62, 224, 239, 0.09);
+  border-color: rgba(62, 224, 239, 0.35);
+  color: #ecfeff;
+}
+.zi-tab[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 12%;
+  bottom: 12%;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--zi-cyan);
+}
+
+.zi-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.6rem;
+  padding: 0.65rem 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+.zi-btn:active {
+  transform: translateY(1px);
+}
+.zi-btn-primary {
+  background: linear-gradient(135deg, #38e1f0, #7dd3fc 45%, #a78bfa);
+  color: #04121a;
+  box-shadow: 0 10px 30px -12px rgba(56, 225, 240, 0.65);
+}
+.zi-btn-primary:hover {
+  filter: brightness(1.06);
+}
+.zi-btn-ghost {
+  border: 1px solid var(--zi-line-strong);
+  color: #cfd9e6;
+  background: rgba(148, 163, 184, 0.05);
+}
+.zi-btn-ghost:hover {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: rgba(148, 163, 184, 0.42);
+}
+
+.zi-focus:focus-visible {
+  outline: 2px solid var(--zi-cyan);
+  outline-offset: 2px;
+}
+
+.zi-link {
+  color: #b6c2d4;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+.zi-link:hover {
+  color: #f1f5f9;
+}
+
+.zi-cell {
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+.zi-cell:hover {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zi-root *,
+  .zi-root *::before,
+  .zi-root *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

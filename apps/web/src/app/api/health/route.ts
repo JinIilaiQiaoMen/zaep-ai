@@ -4,8 +4,15 @@ import { checkDbHealth, ensureDbInitialized, getAppliedMigrationsList } from "@/
 import { getRateLimitStats } from "@/lib/rate-limit";
 
 export const GET = withErrorHandler(async (request: NextRequest) => {
-  // 主动触发惰性初始化，避免「库可用但探针报未初始化」的误导
-  await ensureDbInitialized();
+  // 主动触发惰性初始化，避免「库可用但探针报未初始化」的误导。
+  // 初始化失败不能直接抛 500：探针的职责是如实报告 degraded 并给出原因，
+  // 否则监控只能看到 "Internal Server Error"，无法区分是库挂了还是应用崩了。
+  let initError: string | null = null;
+  try {
+    await ensureDbInitialized();
+  } catch (error) {
+    initError = error instanceof Error ? error.message : String(error);
+  }
   const [dbHealth, migrations] = await Promise.all([
     checkDbHealth(),
     getAppliedMigrationsList(),
@@ -25,7 +32,7 @@ export const GET = withErrorHandler(async (request: NextRequest) => {
         size: dbHealth.size,
         tables: dbHealth.tables,
         latencyMs: dbHealth.latencyMs,
-        error: dbHealth.error,
+        error: dbHealth.error || initError || undefined,
         migrationsApplied: migrations.length,
         lastMigration: migrations.length > 0 ? migrations[migrations.length - 1].id : null,
       },
