@@ -137,7 +137,7 @@ fi
 # 同级位置，tracing 不会把它们带进 dist。运行期 next 的 require-hook 会从自身同级
 # node_modules 解析 styled-jsx 等包，缺失时启动即报
 # Cannot find module 'styled-jsx/package.json'。这里从已 hoist 的 node_modules 补齐。
-TOPUP_PKGS="styled-jsx client-only react react-dom scheduler @next/env @swc/helpers caniuse-lite pg pg-types pg-connection-string pg-pool postgres-array postgres-bytea postgres-date postgres-interval"
+TOPUP_PKGS="styled-jsx client-only react react-dom scheduler @next/env @swc/helpers caniuse-lite"
 for pkg in ${TOPUP_PKGS}; do
   if [ -e "${DIST_DIR}/node_modules/${pkg}" ]; then
     continue
@@ -155,6 +155,25 @@ for pkg in ${TOPUP_PKGS}; do
     echo "[build] WARN: ${pkg} not found in hoisted node_modules"
   fi
 done
+
+# --- pnpm .pnpm 嵌套依赖补齐 ---
+# standalone 里 pg 是 .pnpm/pg@8.20.0/node_modules/pg 的符号链接，解引用后
+# pg 的 require('pg-types') 解析到 .pnpm/pg@8.20.0/node_modules/pg-types，
+# 但这个嵌套路径不在 dist 里。直接从 .pnpm 把 pg 生态包整体平铺到顶层。
+PNPM_SRC="${WEB_DIR}/.next/standalone/node_modules/.pnpm"
+if [ -d "${PNPM_SRC}" ]; then
+  echo "[build] flattening pg ecosystem from .pnpm"
+  for pkg_dir in "${PNPM_SRC}"/pg@* "${PNPM_SRC}"/pg-*@* "${PNPM_SRC}"/postgres-*@*; do
+    [ -d "${pkg_dir}" ] || continue
+    pkg_name=$(basename "${pkg_dir}" | sed 's/@[0-9].*$//')
+    inner="${pkg_dir}/node_modules/${pkg_name}"
+    if [ -d "${inner}" ] && [ ! -e "${DIST_DIR}/node_modules/${pkg_name}" ]; then
+      cp -RL "${inner}" "${DIST_DIR}/node_modules/${pkg_name}" 2>/dev/null \
+        || cp -R "${inner}" "${DIST_DIR}/node_modules/${pkg_name}"
+      echo "[build] flattened ${pkg_name}"
+    fi
+  done
+fi
 
 if [ -d "${WEB_DIR}/.next/static" ]; then
   mkdir -p "${DIST_DIR}/.next"
