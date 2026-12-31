@@ -123,19 +123,30 @@ ls -la "${STANDALONE_ROOT}" 2>/dev/null | head -n 15
 # --- 用远程构建的 node_modules 覆盖 dist/node_modules ---
 # standalone 的 pnpm 符号链接布局导致 pg-types 等嵌套依赖无法解析。
 # 远程构建后的 apps/web/node_modules 是符号链接，指向根 node_modules/.pnpm。
-# 必须同时复制 .pnpm 到 dist，否则符号链接解引用后嵌套依赖找不到。
+# 不能复制整个 .pnpm（文件数超限），只把 pg 生态包平铺到顶层。
 if [ -d "${WEB_DIR}/node_modules" ]; then
   echo "[build] replacing dist node_modules with remote-built one"
   rm -rf "${DIST_DIR}/node_modules"
   mkdir -p "${DIST_DIR}/node_modules"
   cp -RL "${WEB_DIR}/node_modules/." "${DIST_DIR}/node_modules/" 2>/dev/null \
     || cp -R "${WEB_DIR}/node_modules/." "${DIST_DIR}/node_modules/"
-  # 复制根 .pnpm（pnpm 的真实依赖存储）
-  if [ -d "${REPO_ROOT}/node_modules/.pnpm" ]; then
-    echo "[build] copying root .pnpm"
-    mkdir -p "${DIST_DIR}/node_modules/.pnpm"
-    cp -R "${REPO_ROOT}/node_modules/.pnpm/." "${DIST_DIR}/node_modules/.pnpm/" 2>/dev/null \
-      || echo "[build] WARN: .pnpm copy failed"
+  # 平铺 pg 生态包（从 .pnpm 复制真实目录到顶层）
+  PNPM_SRC="${REPO_ROOT}/node_modules/.pnpm"
+  if [ -d "${PNPM_SRC}" ]; then
+    echo "[build] flattening pg ecosystem"
+    for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval; do
+      # 在 .pnpm 里找匹配的目录
+      for pkg_dir in "${PNPM_SRC}"/${pkg}@*; do
+        [ -d "${pkg_dir}" ] || continue
+        inner="${pkg_dir}/node_modules/${pkg}"
+        if [ -d "${inner}" ] && [ ! -e "${DIST_DIR}/node_modules/${pkg}" ]; then
+          cp -RL "${inner}" "${DIST_DIR}/node_modules/${pkg}" 2>/dev/null \
+            || cp -R "${inner}" "${DIST_DIR}/node_modules/${pkg}"
+          echo "[build] flattened ${pkg}"
+          break
+        fi
+      done
+    done
   fi
   echo "[build] node_modules replaced"
 else
@@ -165,19 +176,6 @@ for pkg in ${TOPUP_PKGS}; do
     echo "[build] WARN: ${pkg} not found in hoisted node_modules"
   fi
 done
-
-# --- pnpm .pnpm 嵌套依赖补齐 ---
-# standalone 里 pg 是 .pnpm/pg@8.20.0/node_modules/pg 的符号链接，解引用后
-# pg 的 require('pg-types') 解析到 .pnpm/pg@8.20.0/node_modules/pg-types，
-# 但这个嵌套路径不在 dist 里。直接把整个 .pnpm 复制到 dist，确保所有嵌套依赖可用。
-PNPM_SRC="${WEB_DIR}/.next/standalone/node_modules/.pnpm"
-if [ -d "${PNPM_SRC}" ]; then
-  echo "[build] copying .pnpm to dist"
-  mkdir -p "${DIST_DIR}/node_modules/.pnpm"
-  cp -R "${PNPM_SRC}/." "${DIST_DIR}/node_modules/.pnpm/" 2>/dev/null \
-    || echo "[build] WARN: .pnpm copy failed"
-  echo "[build] .pnpm copied"
-fi
 
 if [ -d "${WEB_DIR}/.next/static" ]; then
   mkdir -p "${DIST_DIR}/.next"
