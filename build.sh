@@ -287,6 +287,9 @@ if [ ! -f "${ENTRY}" ] && [ -f "./.next/standalone/apps/web/server.js" ]; then
   ENTRY="./.next/standalone/apps/web/server.js"
 fi
 
+# 平台 /opt/bytefaas/node_modules 会优先解析 next，导致 styled-jsx 等运行时依赖
+# 从平台 node_modules 找不到。显式指定 NODE_PATH 让 require 优先用 dist 自己的。
+export NODE_PATH="$(pwd)/node_modules"
 exec node "${ENTRY}"
 RUNEOF
 chmod 755 "${DIST_DIR}/run.sh"
