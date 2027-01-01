@@ -135,7 +135,7 @@ if pnpm deploy --prod --filter @zaep/web "${DEPLOY_OUT}" > /tmp/zaep-deploy.log 
   # 从 deploy 输出中提取 pg 生态包到顶层 node_modules
   if [ -d "${DEPLOY_OUT}/node_modules" ]; then
     echo "[build] flattening pg ecosystem from deploy output"
-    for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval styled-jsx client-only react react-dom scheduler @next/env @swc/helpers caniuse-lite; do
+    for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval styled-jsx client-only react react-dom scheduler; do
       # deploy 输出的 node_modules 是平铺的，直接复制
       if [ -d "${DEPLOY_OUT}/node_modules/${pkg}" ]; then
         rm -rf "${DIST_DIR}/node_modules/${pkg}"
@@ -144,6 +144,23 @@ if pnpm deploy --prod --filter @zaep/web "${DEPLOY_OUT}" > /tmp/zaep-deploy.log 
         echo "[build] flattened ${pkg}"
       fi
     done
+    # scoped 包单独处理
+    for scoped in @next/env @swc/helpers; do
+      if [ -d "${DEPLOY_OUT}/node_modules/${scoped}" ]; then
+        mkdir -p "$(dirname "${DIST_DIR}/node_modules/${scoped}")"
+        rm -rf "${DIST_DIR}/node_modules/${scoped}"
+        cp -RL "${DEPLOY_OUT}/node_modules/${scoped}" "${DIST_DIR}/node_modules/${scoped}" 2>/dev/null \
+          || cp -R "${DEPLOY_OUT}/node_modules/${scoped}" "${DIST_DIR}/node_modules/${scoped}"
+        echo "[build] flattened ${scoped}"
+      fi
+    done
+    # caniuse-lite 在 deploy 输出的 node_modules/caniuse-lite
+    if [ -d "${DEPLOY_OUT}/node_modules/caniuse-lite" ]; then
+      rm -rf "${DIST_DIR}/node_modules/caniuse-lite"
+      cp -RL "${DEPLOY_OUT}/node_modules/caniuse-lite" "${DIST_DIR}/node_modules/caniuse-lite" 2>/dev/null \
+        || cp -R "${DEPLOY_OUT}/node_modules/caniuse-lite" "${DIST_DIR}/node_modules/caniuse-lite"
+      echo "[build] flattened caniuse-lite"
+    fi
     # 验证 pg-types 可解析
     if ( cd "${DIST_DIR}" && node -e "require.resolve('pg-types', { paths: ['./node_modules/pg'] });" ) > /tmp/zaep-pg-check.log 2>&1; then
       echo "[build] verified pg-types resolvable from pg inside dist"
