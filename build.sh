@@ -135,7 +135,7 @@ if pnpm deploy --prod --filter @zaep/web "${DEPLOY_OUT}" > /tmp/zaep-deploy.log 
   # 从 deploy 输出中提取 pg 生态包到顶层 node_modules
   if [ -d "${DEPLOY_OUT}/node_modules" ]; then
     echo "[build] flattening pg ecosystem from deploy output"
-    for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval; do
+    for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval styled-jsx client-only react react-dom scheduler @next/env @swc/helpers caniuse-lite; do
       # deploy 输出的 node_modules 是平铺的，直接复制
       if [ -d "${DEPLOY_OUT}/node_modules/${pkg}" ]; then
         rm -rf "${DIST_DIR}/node_modules/${pkg}"
