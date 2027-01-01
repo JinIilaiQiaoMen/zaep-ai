@@ -293,20 +293,31 @@ fi
 
 export NODE_PATH="$(pwd)/node_modules"
 
-# 用 node 输出调试信息到 stderr（比 echo 更可靠）
+# 测试 /opt/bytefaas 是否可写，以及 dist 内容解压到了哪里
 node -e "
 const fs = require('fs');
 const path = require('path');
 console.error('[debug] cwd=' + process.cwd());
+console.error('[debug] __dirname=' + __dirname);
 console.error('[debug] server.js exists=' + fs.existsSync('./server.js'));
-console.error('[debug] /opt/bytefaas/node_modules/next exists=' + fs.existsSync('/opt/bytefaas/node_modules/next'));
+console.error('[debug] /opt/bytefaas/server.js exists=' + fs.existsSync('/opt/bytefaas/server.js'));
 console.error('[debug] ./node_modules/next exists=' + fs.existsSync('./node_modules/next'));
+console.error('[debug] /opt/bytefaas/node_modules/next exists=' + fs.existsSync('/opt/bytefaas/node_modules/next'));
 console.error('[debug] ./node_modules/styled-jsx exists=' + fs.existsSync('./node_modules/styled-jsx'));
 console.error('[debug] /opt/bytefaas/node_modules/styled-jsx exists=' + fs.existsSync('/opt/bytefaas/node_modules/styled-jsx'));
+// 测试 /opt/bytefaas 是否可写
 try {
-  console.error('[debug] next resolved from=' + require.resolve('next'));
+  fs.writeFileSync('/opt/bytefaas/.writetest', 'test');
+  console.error('[debug] /opt/bytefaas is WRITABLE');
+  fs.unlinkSync('/opt/bytefaas/.writetest');
 } catch(e) {
-  console.error('[debug] next resolve failed: ' + e.message);
+  console.error('[debug] /opt/bytefaas NOT writable: ' + e.code);
+}
+// 列出 ./node_modules 内容
+try {
+  console.error('[debug] ./node_modules entries: ' + fs.readdirSync('./node_modules').join(','));
+} catch(e) {
+  console.error('[debug] readdir ./node_modules failed: ' + e.message);
 }
 " >&2 || true
 
