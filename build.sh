@@ -293,16 +293,17 @@ fi
 
 export NODE_PATH="$(pwd)/node_modules"
 
-# 调试：列出运行时 node_modules 内容，确认平台是否合并了 dist 的 node_modules
-echo "[run] pwd=$(pwd)" >&2
-echo "[run] ls /opt/bytefaas/node_modules/ 2>&1 | head -30" >&2
-ls /opt/bytefaas/node_modules/ 2>&1 | head -30 >&2 || true
-echo "[run] ls ./node_modules/ 2>&1 | head -30" >&2
-ls ./node_modules/ 2>&1 | head -30 >&2 || true
-echo "[run] next version:" >&2
-cat ./node_modules/next/package.json 2>&1 | head -5 >&2 || true
+# 平台 /opt/bytefaas/node_modules 预装了残缺 next，会优先于 dist 的 node_modules。
+# 把 dist 的 node_modules 复制到 /tmp/app/node_modules（运行时 /tmp 可写），
+# 然后让 node 从 /tmp/app 加载 server.js，这样 require('next') 解析到 /tmp/app/node_modules/next。
+mkdir -p /tmp/app
+cp -r ./server.js /tmp/app/server.js 2>/dev/null || true
+cp -r ./node_modules /tmp/app/node_modules 2>/dev/null || true
+cp -r ./.next /tmp/app/.next 2>/dev/null || true
+cp -r ./public /tmp/app/public 2>/dev/null || true
+cd /tmp/app
 
-exec node "${ENTRY}"
+exec node server.js
 RUNEOF
 chmod 755 "${DIST_DIR}/run.sh"
 
