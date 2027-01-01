@@ -287,8 +287,17 @@ if [ ! -f "${ENTRY}" ] && [ -f "./.next/standalone/apps/web/server.js" ]; then
   ENTRY="./.next/standalone/apps/web/server.js"
 fi
 
-# 平台 /opt/bytefaas/node_modules 会优先解析 next，导致 styled-jsx 等运行时依赖
-# 从平台 node_modules 找不到。显式指定 NODE_PATH 让 require 优先用 dist 自己的。
+# 平台 /opt/bytefaas/node_modules 预装了残缺的 next（缺 styled-jsx 等），
+# server.js 里的 require('next') 会优先从平台 node_modules 解析。
+# 这里用 NODE_OPTIONS 强制 require 优先使用 dist 自己的 node_modules。
+# NODE_PATH 在 Node 18+ 对 CJS 有效，且优先级低于脚本目录但高于全局。
+# 配合下面的 sed 把 server.js 里的 require('next') 改成绝对路径，彻底避免平台 next 被加载。
+if [ -f "${ENTRY}" ]; then
+  sed -i "s|require('next')|require('$(pwd)/node_modules/next')|g" "${ENTRY}"
+  sed -i "s|require('next/dist/server/lib/start-server')|require('$(pwd)/node_modules/next/dist/server/lib/start-server')|g" "${ENTRY}"
+  echo "[build] patched ${ENTRY} to use absolute next path"
+fi
+
 export NODE_PATH="$(pwd)/node_modules"
 exec node "${ENTRY}"
 RUNEOF
