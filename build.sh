@@ -120,63 +120,38 @@ echo "[build] copied standalone (dereferenced)"
 echo "[build] standalone root tree:"
 ls -la "${STANDALONE_ROOT}" 2>/dev/null | head -n 15
 
-# --- 用远程构建的 node_modules 覆盖 dist/node_modules ---
+# --- 用 pnpm deploy 生成无符号链接的 node_modules ---
 # standalone 的 pnpm 符号链接布局导致 pg-types 等嵌套依赖无法解析。
-# 远程构建后的 apps/web/node_modules 是符号链接，指向根 node_modules/.pnpm。
-# 不能复制整个 .pnpm（文件数超限），只把 pg 生态包平铺到顶层。
-if [ -d "${WEB_DIR}/node_modules" ]; then
-  echo "[build] replacing dist node_modules with remote-built one"
-  rm -rf "${DIST_DIR}/node_modules"
-  mkdir -p "${DIST_DIR}/node_modules"
-  cp -RL "${WEB_DIR}/node_modules/." "${DIST_DIR}/node_modules/" 2>/dev/null \
-    || cp -R "${WEB_DIR}/node_modules/." "${DIST_DIR}/node_modules/"
-  # 平铺 pg 生态包（从 .pnpm 复制真实目录到顶层）
-  PNPM_SRC="${REPO_ROOT}/node_modules/.pnpm"
-  if [ -d "${PNPM_SRC}" ]; then
-    echo "[build] flattening pg ecosystem"
-    for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval; do
-      # 在 .pnpm 里找匹配的目录
-      for pkg_dir in "${PNPM_SRC}"/${pkg}@*; do
-        [ -d "${pkg_dir}" ] || continue
-        inner="${pkg_dir}/node_modules/${pkg}"
-        if [ -d "${inner}" ]; then
-          rm -rf "${DIST_DIR}/node_modules/${pkg}"
-          cp -RL "${inner}" "${DIST_DIR}/node_modules/${pkg}" 2>/dev/null \
-            || cp -R "${inner}" "${DIST_DIR}/node_modules/${pkg}"
-          echo "[build] flattened ${pkg} (forced)"
-          break
-        fi
-      done
-    done
-  fi
-  echo "[build] node_modules replaced"
-else
-  echo "[build] WARN: remote node_modules not found"
-fi
-
-# --- 补齐 Next 运行期同级依赖 ---
-# pnpm 下 standalone 里 node_modules/next 是真实目录，next 自己的依赖留在 .pnpm 的
-# 同级位置，tracing 不会把它们带进 dist。运行期 next 的 require-hook 会从自身同级
-# node_modules 解析 styled-jsx 等包，缺失时启动即报
-# Cannot find module 'styled-jsx/package.json'。这里从已 hoist 的 node_modules 补齐。
-TOPUP_PKGS="styled-jsx client-only react react-dom scheduler @next/env @swc/helpers caniuse-lite"
-for pkg in ${TOPUP_PKGS}; do
-  if [ -e "${DIST_DIR}/node_modules/${pkg}" ]; then
-    continue
-  fi
-  PKG_SRC=""
-  for root in "${REPO_ROOT}/node_modules" "${WEB_DIR}/node_modules"; do
-    if [ -e "${root}/${pkg}" ]; then PKG_SRC="${root}/${pkg}"; break; fi
-  done
-  if [ -n "${PKG_SRC}" ]; then
-    mkdir -p "$(dirname "${DIST_DIR}/node_modules/${pkg}")"
-    cp -RL "${PKG_SRC}" "${DIST_DIR}/node_modules/${pkg}" 2>/dev/null \
-      || cp -R "${PKG_SRC}" "${DIST_DIR}/node_modules/${pkg}"
-    echo "[build] topped up ${pkg} from ${PKG_SRC}"
+# pnpm deploy 会把依赖解析成真实目录（不含符号链接、不含 .pnpm 嵌套），
+# 运行时 require('pg-types') 能从顶层 node_modules 直接找到。
+DEPLOY_OUT="/tmp/zaep-deploy-output"
+rm -rf "${DEPLOY_OUT}"
+mkdir -p "${DEPLOY_OUT}"
+echo "[build] running pnpm deploy --prod"
+if pnpm deploy --prod --filter @zaep/web "${DEPLOY_OUT}" > /tmp/zaep-deploy.log 2>&1; then
+  echo "[build] pnpm deploy done"
+  if [ -d "${DEPLOY_OUT}/node_modules" ]; then
+    rm -rf "${DIST_DIR}/node_modules"
+    mkdir -p "${DIST_DIR}/node_modules"
+    cp -R "${DEPLOY_OUT}/node_modules/." "${DIST_DIR}/node_modules/" 2>/dev/null \
+      || cp -RL "${DEPLOY_OUT}/node_modules/." "${DIST_DIR}/node_modules/"
+    echo "[build] node_modules replaced with pnpm deploy output"
+    # 验证 pg-types 可解析
+    if ( cd "${DIST_DIR}" && node -e "require.resolve('pg-types', { paths: ['./node_modules/pg'] });" ) > /tmp/zaep-pg-check.log 2>&1; then
+      echo "[build] verified pg-types resolvable from pg inside dist"
+    else
+      echo "[build] ERROR: pg-types not resolvable from pg inside dist:"
+      cat /tmp/zaep-pg-check.log || true
+      ls "${DIST_DIR}/node_modules" | grep -E "^pg" || true
+      exit 1
+    fi
   else
-    echo "[build] WARN: ${pkg} not found in hoisted node_modules"
+    echo "[build] WARN: pnpm deploy output has no node_modules, fallback to standalone"
   fi
-done
+else
+  echo "[build] pnpm deploy failed, fallback to standalone node_modules:"
+  tail -n 20 /tmp/zaep-deploy.log || true
+fi
 
 if [ -d "${WEB_DIR}/.next/static" ]; then
   mkdir -p "${DIST_DIR}/.next"
