@@ -294,11 +294,13 @@ fi
 export NODE_PATH="$(pwd)/node_modules"
 
 # 调试：列出运行时 node_modules 内容，确认平台是否合并了 dist 的 node_modules
-echo "[run] pwd=$(pwd)"
-echo "[run] ls /opt/bytefaas/node_modules/ 2>&1 | head -30"
-ls /opt/bytefaas/node_modules/ 2>&1 | head -30 || true
-echo "[run] ls ./node_modules/ 2>&1 | head -30"
-ls ./node_modules/ 2>&1 | head -30 || true
+echo "[run] pwd=$(pwd)" >&2
+echo "[run] ls /opt/bytefaas/node_modules/ 2>&1 | head -30" >&2
+ls /opt/bytefaas/node_modules/ 2>&1 | head -30 >&2 || true
+echo "[run] ls ./node_modules/ 2>&1 | head -30" >&2
+ls ./node_modules/ 2>&1 | head -30 >&2 || true
+echo "[run] next version:" >&2
+cat ./node_modules/next/package.json 2>&1 | head -5 >&2 || true
 
 exec node "${ENTRY}"
 RUNEOF
