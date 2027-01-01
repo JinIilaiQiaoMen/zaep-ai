@@ -293,17 +293,24 @@ fi
 
 export NODE_PATH="$(pwd)/node_modules"
 
-# 平台 /opt/bytefaas/node_modules 预装了残缺 next，会优先于 dist 的 node_modules。
-# 把 dist 的 node_modules 复制到 /tmp/app/node_modules（运行时 /tmp 可写），
-# 然后让 node 从 /tmp/app 加载 server.js，这样 require('next') 解析到 /tmp/app/node_modules/next。
-mkdir -p /tmp/app
-cp -r ./server.js /tmp/app/server.js 2>/dev/null || true
-cp -r ./node_modules /tmp/app/node_modules 2>/dev/null || true
-cp -r ./.next /tmp/app/.next 2>/dev/null || true
-cp -r ./public /tmp/app/public 2>/dev/null || true
-cd /tmp/app
+# 用 node 输出调试信息到 stderr（比 echo 更可靠）
+node -e "
+const fs = require('fs');
+const path = require('path');
+console.error('[debug] cwd=' + process.cwd());
+console.error('[debug] server.js exists=' + fs.existsSync('./server.js'));
+console.error('[debug] /opt/bytefaas/node_modules/next exists=' + fs.existsSync('/opt/bytefaas/node_modules/next'));
+console.error('[debug] ./node_modules/next exists=' + fs.existsSync('./node_modules/next'));
+console.error('[debug] ./node_modules/styled-jsx exists=' + fs.existsSync('./node_modules/styled-jsx'));
+console.error('[debug] /opt/bytefaas/node_modules/styled-jsx exists=' + fs.existsSync('/opt/bytefaas/node_modules/styled-jsx'));
+try {
+  console.error('[debug] next resolved from=' + require.resolve('next'));
+} catch(e) {
+  console.error('[debug] next resolve failed: ' + e.message);
+}
+" >&2 || true
 
-exec node server.js
+exec node "${ENTRY}"
 RUNEOF
 chmod 755 "${DIST_DIR}/run.sh"
 
