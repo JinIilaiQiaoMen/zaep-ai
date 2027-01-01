@@ -289,19 +289,22 @@ fi
 
 # 平台 /opt/bytefaas/node_modules 预装了残缺的 next（缺 styled-jsx 等），
 # server.js 里的 require('next') 会优先从平台 node_modules 解析。
-# 这里用 NODE_OPTIONS 强制 require 优先使用 dist 自己的 node_modules。
-# NODE_PATH 在 Node 18+ 对 CJS 有效，且优先级低于脚本目录但高于全局。
-# 配合下面的 sed 把 server.js 里的 require('next') 改成绝对路径，彻底避免平台 next 被加载。
-if [ -f "${ENTRY}" ]; then
-  sed -i "s|require('next')|require('$(pwd)/node_modules/next')|g" "${ENTRY}"
-  sed -i "s|require('next/dist/server/lib/start-server')|require('$(pwd)/node_modules/next/dist/server/lib/start-server')|g" "${ENTRY}"
-  echo "[build] patched ${ENTRY} to use absolute next path"
-fi
+# server.js 已在构建阶段 patch 为绝对路径（见下方生成 run.sh 之前的 sed）。
 
 export NODE_PATH="$(pwd)/node_modules"
 exec node "${ENTRY}"
 RUNEOF
 chmod 755 "${DIST_DIR}/run.sh"
+
+# 在构建阶段把 dist/server.js 的 require('next') 改为绝对路径，
+# 避免运行时平台 /opt/bytefaas/node_modules 的残缺 next 被加载。
+# 运行时文件系统只读，不能在 run.sh 里 sed。
+# 运行时 dist 解压到 /opt/bytefaas/，node_modules 在 /opt/bytefaas/node_modules
+# 但平台预装的 node_modules 优先，所以这里用相对路径 __dirname 让 next 从 dist 自己的 node_modules 解析。
+if [ -f "${DIST_DIR}/server.js" ]; then
+  sed -i "s|require('next')|require(require('path').join(__dirname, 'node_modules', 'next'))|g" "${DIST_DIR}/server.js"
+  echo "[build] patched dist/server.js to use __dirname-relative next path"
+fi
 
 echo "[build] done. ${DIST_DIR} contents:"
 ls -la "${DIST_DIR}/"
