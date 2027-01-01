@@ -287,11 +287,26 @@ if [ ! -f "${ENTRY}" ] && [ -f "./.next/standalone/apps/web/server.js" ]; then
   ENTRY="./.next/standalone/apps/web/server.js"
 fi
 
-# 故意让 run.sh 失败，验证平台是否真的执行了 run.sh
-echo "=== run.sh executed ===" >&2
-echo "=== pwd=$(pwd) ===" >&2
-ls -la >&2
-exit 42
+# 平台预装的 /opt/bytefaas/node_modules/next 是残缺的（缺 styled-jsx 等）。
+# /opt/bytefaas 是 777 可写，把我们 dist/node_modules 里的缺失包补齐到平台 node_modules。
+for pkg in styled-jsx client-only react react-dom scheduler caniuse-lite; do
+  if [ -d "./node_modules/${pkg}" ] && [ ! -d "/opt/bytefaas/node_modules/${pkg}" ]; then
+    cp -R "./node_modules/${pkg}" "/opt/bytefaas/node_modules/${pkg}" 2>/dev/null && echo "[run] copied ${pkg} to platform node_modules" >&2 || true
+  fi
+done
+# scoped 包
+for scoped in @next/env @swc/helpers; do
+  if [ -d "./node_modules/${scoped}" ] && [ ! -d "/opt/bytefaas/node_modules/${scoped}" ]; then
+    mkdir -p "/opt/bytefaas/node_modules/$(dirname ${scoped})" 2>/dev/null || true
+    cp -R "./node_modules/${scoped}" "/opt/bytefaas/node_modules/${scoped}" 2>/dev/null && echo "[run] copied ${scoped} to platform node_modules" >&2 || true
+  fi
+done
+# pg 生态包（数据库连接用）
+for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval; do
+  if [ -d "./node_modules/${pkg}" ] && [ ! -d "/opt/bytefaas/node_modules/${pkg}" ]; then
+    cp -R "./node_modules/${pkg}" "/opt/bytefaas/node_modules/${pkg}" 2>/dev/null && echo "[run] copied ${pkg} to platform node_modules" >&2 || true
+  fi
+done
 
 exec node "${ENTRY}"
 RUNEOF
