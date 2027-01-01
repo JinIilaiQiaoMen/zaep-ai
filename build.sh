@@ -132,13 +132,40 @@ mkdir -p "${DEPLOY_OUT}"
 echo "[build] running pnpm deploy --prod"
 if pnpm deploy --prod --filter @zaep/web "${DEPLOY_OUT}" > /tmp/zaep-deploy.log 2>&1; then
   echo "[build] pnpm deploy done"
-  # 把 deploy 输出的整个 node_modules 打包成 tar.gz，放到 dist 里。
-  # 运行时在 run.sh 里解压到 /opt/bytefaas/node_modules，补齐平台残缺依赖。
-  # 打包成单个文件避免文件数超限（1000 文件上限）。
+  # 从 deploy 输出中提取运行时需要的包到 dist/node_modules（平铺）。
+  # 不打包整个 node_modules（太大），只复制实际需要的包。
   if [ -d "${DEPLOY_OUT}/node_modules" ]; then
-    echo "[build] packaging deploy node_modules into node_modules.tar.gz"
-    tar -czf "${DIST_DIR}/node_modules.tar.gz" -C "${DEPLOY_OUT}" node_modules 2>/dev/null
-    echo "[build] packaged node_modules.tar.gz size=$(du -sh ${DIST_DIR}/node_modules.tar.gz | cut -f1)"
+    echo "[build] flattening runtime packages from deploy output"
+    # 递归复制：对每个包，同时复制它的 node_modules 里的依赖（如果有）
+    copy_pkg() {
+      local pkg="$1"
+      if [ -d "${DEPLOY_OUT}/node_modules/${pkg}" ]; then
+        rm -rf "${DIST_DIR}/node_modules/${pkg}"
+        mkdir -p "$(dirname "${DIST_DIR}/node_modules/${pkg}")"
+        cp -RL "${DEPLOY_OUT}/node_modules/${pkg}" "${DIST_DIR}/node_modules/${pkg}" 2>/dev/null \
+          || cp -R "${DEPLOY_OUT}/node_modules/${pkg}" "${DIST_DIR}/node_modules/${pkg}"
+        echo "[build] flattened ${pkg}"
+      fi
+    }
+    # pg 生态 + 它们的传递依赖
+    for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval xtend; do
+      copy_pkg "${pkg}"
+    done
+    # next 运行时依赖
+    for pkg in styled-jsx client-only react react-dom scheduler caniuse-lite; do
+      copy_pkg "${pkg}"
+    done
+    # scoped 包
+    for scoped in @next/env @swc/helpers; do
+      copy_pkg "${scoped}"
+    done
+    # 验证 pg-types 可解析
+    if ( cd "${DIST_DIR}" && node -e "require.resolve('pg-types', { paths: ['./node_modules/pg'] });" ) > /tmp/zaep-pg-check.log 2>&1; then
+      echo "[build] verified pg-types resolvable from pg inside dist"
+    else
+      echo "[build] ERROR: pg-types not resolvable from pg inside dist:"
+      cat /tmp/zaep-pg-check.log || true
+    fi
   fi
 else
   echo "[build] WARNING: pnpm deploy failed, continuing without it"
@@ -254,11 +281,10 @@ if [ ! -f "${ENTRY}" ] && [ -f "./.next/standalone/apps/web/server.js" ]; then
 fi
 
 # 平台预装的 /opt/bytefaas/node_modules/next 是残缺的（缺 styled-jsx、xtend 等运行时依赖）。
-# /opt/bytefaas 是 777 可写，把 pnpm deploy 打包的 node_modules.tar.gz 解压到平台 node_modules。
-# 用 tar -xk 不覆盖已存在的文件（平台预装的 next 不动），只补齐缺失的包。
-if [ -f "./node_modules.tar.gz" ]; then
-  echo "[run] extracting node_modules.tar.gz to /opt/bytefaas/node_modules" >&2
-  tar -xzf ./node_modules.tar.gz -C /opt/bytefaas/ -k 2>/dev/null && echo "[run] extraction done" >&2 || echo "[run] extraction had conflicts (expected)" >&2
+# /opt/bytefaas 是 777 可写，把 dist/node_modules 里的缺失包同步到平台 node_modules。
+# 用 cp -Rn 不覆盖已存在的（平台预装的 next 不动），只新增缺失的包。
+if [ -d "./node_modules" ]; then
+  cp -Rn ./node_modules/. /opt/bytefaas/node_modules/ 2>/dev/null && echo "[run] synced node_modules to platform" >&2 || echo "[run] node_modules sync had some conflicts (expected)" >&2
 fi
 
 exec node "${ENTRY}"
