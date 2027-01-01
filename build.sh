@@ -124,18 +124,26 @@ ls -la "${STANDALONE_ROOT}" 2>/dev/null | head -n 15
 # standalone 的 pnpm 符号链接布局导致 pg-types 等嵌套依赖无法解析。
 # pnpm deploy 会把依赖解析成真实目录（不含符号链接、不含 .pnpm 嵌套），
 # 运行时 require('pg-types') 能从顶层 node_modules 直接找到。
+# 但 pnpm deploy 输出含完整 .pnpm 目录，文件数超限。
+# 策略：用 pnpm deploy 生成产物，然后只把 pg 生态包平铺到顶层 node_modules。
 DEPLOY_OUT="/tmp/zaep-deploy-output"
 rm -rf "${DEPLOY_OUT}"
 mkdir -p "${DEPLOY_OUT}"
 echo "[build] running pnpm deploy --prod"
 if pnpm deploy --prod --filter @zaep/web "${DEPLOY_OUT}" > /tmp/zaep-deploy.log 2>&1; then
   echo "[build] pnpm deploy done"
+  # 从 deploy 输出中提取 pg 生态包到顶层 node_modules
   if [ -d "${DEPLOY_OUT}/node_modules" ]; then
-    rm -rf "${DIST_DIR}/node_modules"
-    mkdir -p "${DIST_DIR}/node_modules"
-    cp -R "${DEPLOY_OUT}/node_modules/." "${DIST_DIR}/node_modules/" 2>/dev/null \
-      || cp -RL "${DEPLOY_OUT}/node_modules/." "${DIST_DIR}/node_modules/"
-    echo "[build] node_modules replaced with pnpm deploy output"
+    echo "[build] flattening pg ecosystem from deploy output"
+    for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval; do
+      # deploy 输出的 node_modules 是平铺的，直接复制
+      if [ -d "${DEPLOY_OUT}/node_modules/${pkg}" ]; then
+        rm -rf "${DIST_DIR}/node_modules/${pkg}"
+        cp -RL "${DEPLOY_OUT}/node_modules/${pkg}" "${DIST_DIR}/node_modules/${pkg}" 2>/dev/null \
+          || cp -R "${DEPLOY_OUT}/node_modules/${pkg}" "${DIST_DIR}/node_modules/${pkg}"
+        echo "[build] flattened ${pkg}"
+      fi
+    done
     # 验证 pg-types 可解析
     if ( cd "${DIST_DIR}" && node -e "require.resolve('pg-types', { paths: ['./node_modules/pg'] });" ) > /tmp/zaep-pg-check.log 2>&1; then
       echo "[build] verified pg-types resolvable from pg inside dist"
@@ -146,11 +154,12 @@ if pnpm deploy --prod --filter @zaep/web "${DEPLOY_OUT}" > /tmp/zaep-deploy.log 
       exit 1
     fi
   else
-    echo "[build] WARN: pnpm deploy output has no node_modules, fallback to standalone"
+    echo "[build] WARN: pnpm deploy output has no node_modules"
   fi
 else
-  echo "[build] pnpm deploy failed, fallback to standalone node_modules:"
+  echo "[build] pnpm deploy failed:"
   tail -n 20 /tmp/zaep-deploy.log || true
+  exit 1
 fi
 
 if [ -d "${WEB_DIR}/.next/static" ]; then
