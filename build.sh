@@ -292,6 +292,14 @@ fi
 # server.js 已在构建阶段 patch 为绝对路径（见下方生成 run.sh 之前的 sed）。
 
 export NODE_PATH="$(pwd)/node_modules"
+
+# 调试：列出运行时 node_modules 内容，确认平台是否合并了 dist 的 node_modules
+echo "[run] pwd=$(pwd)"
+echo "[run] ls /opt/bytefaas/node_modules/ 2>&1 | head -30"
+ls /opt/bytefaas/node_modules/ 2>&1 | head -30 || true
+echo "[run] ls ./node_modules/ 2>&1 | head -30"
+ls ./node_modules/ 2>&1 | head -30 || true
+
 exec node "${ENTRY}"
 RUNEOF
 chmod 755 "${DIST_DIR}/run.sh"
