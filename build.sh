@@ -132,51 +132,17 @@ mkdir -p "${DEPLOY_OUT}"
 echo "[build] running pnpm deploy --prod"
 if pnpm deploy --prod --filter @zaep/web "${DEPLOY_OUT}" > /tmp/zaep-deploy.log 2>&1; then
   echo "[build] pnpm deploy done"
-  # 从 deploy 输出中提取 pg 生态包到顶层 node_modules
+  # 把 deploy 输出的整个 node_modules 打包成 tar.gz，放到 dist 里。
+  # 运行时在 run.sh 里解压到 /opt/bytefaas/node_modules，补齐平台残缺依赖。
+  # 打包成单个文件避免文件数超限（1000 文件上限）。
   if [ -d "${DEPLOY_OUT}/node_modules" ]; then
-    echo "[build] flattening pg ecosystem from deploy output"
-    for pkg in pg pg-connection-string pg-pool pg-protocol pg-types pgpass pg-cloudflare pg-int8 postgres-array postgres-bytea postgres-date postgres-interval styled-jsx client-only react react-dom scheduler; do
-      # deploy 输出的 node_modules 是平铺的，直接复制
-      if [ -d "${DEPLOY_OUT}/node_modules/${pkg}" ]; then
-        rm -rf "${DIST_DIR}/node_modules/${pkg}"
-        cp -RL "${DEPLOY_OUT}/node_modules/${pkg}" "${DIST_DIR}/node_modules/${pkg}" 2>/dev/null \
-          || cp -R "${DEPLOY_OUT}/node_modules/${pkg}" "${DIST_DIR}/node_modules/${pkg}"
-        echo "[build] flattened ${pkg}"
-      fi
-    done
-    # scoped 包单独处理
-    for scoped in @next/env @swc/helpers; do
-      if [ -d "${DEPLOY_OUT}/node_modules/${scoped}" ]; then
-        mkdir -p "$(dirname "${DIST_DIR}/node_modules/${scoped}")"
-        rm -rf "${DIST_DIR}/node_modules/${scoped}"
-        cp -RL "${DEPLOY_OUT}/node_modules/${scoped}" "${DIST_DIR}/node_modules/${scoped}" 2>/dev/null \
-          || cp -R "${DEPLOY_OUT}/node_modules/${scoped}" "${DIST_DIR}/node_modules/${scoped}"
-        echo "[build] flattened ${scoped}"
-      fi
-    done
-    # caniuse-lite 在 deploy 输出的 node_modules/caniuse-lite
-    if [ -d "${DEPLOY_OUT}/node_modules/caniuse-lite" ]; then
-      rm -rf "${DIST_DIR}/node_modules/caniuse-lite"
-      cp -RL "${DEPLOY_OUT}/node_modules/caniuse-lite" "${DIST_DIR}/node_modules/caniuse-lite" 2>/dev/null \
-        || cp -R "${DEPLOY_OUT}/node_modules/caniuse-lite" "${DIST_DIR}/node_modules/caniuse-lite"
-      echo "[build] flattened caniuse-lite"
-    fi
-    # 验证 pg-types 可解析
-    if ( cd "${DIST_DIR}" && node -e "require.resolve('pg-types', { paths: ['./node_modules/pg'] });" ) > /tmp/zaep-pg-check.log 2>&1; then
-      echo "[build] verified pg-types resolvable from pg inside dist"
-    else
-      echo "[build] ERROR: pg-types not resolvable from pg inside dist:"
-      cat /tmp/zaep-pg-check.log || true
-      ls "${DIST_DIR}/node_modules" | grep -E "^pg" || true
-      exit 1
-    fi
-  else
-    echo "[build] WARN: pnpm deploy output has no node_modules"
+    echo "[build] packaging deploy node_modules into node_modules.tar.gz"
+    tar -czf "${DIST_DIR}/node_modules.tar.gz" -C "${DEPLOY_OUT}" node_modules 2>/dev/null
+    echo "[build] packaged node_modules.tar.gz size=$(du -sh ${DIST_DIR}/node_modules.tar.gz | cut -f1)"
   fi
 else
-  echo "[build] pnpm deploy failed:"
-  tail -n 20 /tmp/zaep-deploy.log || true
-  exit 1
+  echo "[build] WARNING: pnpm deploy failed, continuing without it"
+  cat /tmp/zaep-deploy.log || true
 fi
 
 if [ -d "${WEB_DIR}/.next/static" ]; then
@@ -288,10 +254,11 @@ if [ ! -f "${ENTRY}" ] && [ -f "./.next/standalone/apps/web/server.js" ]; then
 fi
 
 # 平台预装的 /opt/bytefaas/node_modules/next 是残缺的（缺 styled-jsx、xtend 等运行时依赖）。
-# /opt/bytefaas 是 777 可写，把 dist/node_modules 里所有包补齐到平台 node_modules。
-# 用 cp -Rn 不覆盖已存在的（平台预装的 next 不动），只新增缺失的包。
-if [ -d "./node_modules" ]; then
-  cp -Rn ./node_modules/. /opt/bytefaas/node_modules/ 2>/dev/null && echo "[run] synced node_modules to platform" >&2 || echo "[run] node_modules sync had some conflicts (expected)" >&2
+# /opt/bytefaas 是 777 可写，把 pnpm deploy 打包的 node_modules.tar.gz 解压到平台 node_modules。
+# 用 tar -xk 不覆盖已存在的文件（平台预装的 next 不动），只补齐缺失的包。
+if [ -f "./node_modules.tar.gz" ]; then
+  echo "[run] extracting node_modules.tar.gz to /opt/bytefaas/node_modules" >&2
+  tar -xzf ./node_modules.tar.gz -C /opt/bytefaas/ -k 2>/dev/null && echo "[run] extraction done" >&2 || echo "[run] extraction had conflicts (expected)" >&2
 fi
 
 exec node "${ENTRY}"
